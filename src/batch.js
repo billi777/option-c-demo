@@ -1,0 +1,77 @@
+// Render batching (generic, ADR 0012). The building GLB has one mesh per element (and per material slot), which
+// is what collision, picking, finishes and the level cutaway work with: hundreds of draw calls. The batcher
+// leaves those meshes exactly as they are (same objects, materials, visibility, raycasting) but moves them to a
+// non-rendered layer, and draws merged copies instead: one mesh per (material instance, shadow flags, attribute
+// layout). Whenever a source's effective visibility or material changes (finish switch, cutaway, highlight), the
+// batches are rebuilt from the sources on the next frame. Geometry is never altered, only copied for drawing.
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+export const SOURCE_LAYER = 1;   // raycasters must enable this layer (they do: layers.enableAll())
+
+function shown(o) {
+  for (let p = o; p; p = p.parent) if (!p.visible) return false;
+  return true;
+}
+
+export class RenderBatcher {
+  constructor(scene, sources) {
+    this.sources = sources;
+    this.group = new THREE.Group();
+    this.group.name = 'render-batches';
+    scene.add(this.group);
+    for (const s of sources) s.layers.set(SOURCE_LAYER);
+    this.signature = null;
+    this.rebuilds = 0;
+    this.stats = { sources: sources.length, batches: 0 };
+  }
+
+  currentSignature() {
+    let h = 0;
+    for (const s of this.sources) {
+      const v = shown(s) ? s.material.id + 1 : 0;
+      h = (Math.imul(h, 31) + v) | 0;
+    }
+    return h;
+  }
+
+  update() {
+    const sig = this.currentSignature();
+    if (sig !== this.signature) {
+      this.rebuild();
+      this.signature = sig;
+    }
+  }
+
+  rebuild() {
+    for (const b of this.group.children) b.geometry.dispose();
+    this.group.clear();
+    const buckets = new Map();
+    for (const s of this.sources) {
+      if (!shown(s)) continue;
+      s.updateWorldMatrix(true, false);
+      const g = s.geometry.clone();                        // indices kept: cheaper to merge and draw
+      // position + normal, and lightmap UVs where a room is baked (ADR 0013)
+      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv1'].includes(name)) g.deleteAttribute(name);
+      if (!g.attributes.normal) g.computeVertexNormals();
+      g.applyMatrix4(s.matrixWorld);
+      const key = `${s.material.id}|${s.castShadow ? 1 : 0}${s.receiveShadow ? 1 : 0}|${g.index ? 'i' : 'n'}${g.attributes.uv1 ? 'l' : ''}`;
+      if (!buckets.has(key)) buckets.set(key, { material: s.material, cast: s.castShadow, receive: s.receiveShadow, geoms: [] });
+      buckets.get(key).geoms.push(g);
+    }
+    for (const b of buckets.values()) {
+      const merged = b.geoms.length === 1 ? b.geoms[0] : mergeGeometries(b.geoms, false);
+      if (b.geoms.length > 1) b.geoms.forEach((g) => g.dispose());
+      if (!merged) continue;
+      merged.computeBoundingSphere();
+      const mesh = new THREE.Mesh(merged, b.material);
+      mesh.castShadow = b.cast;
+      mesh.receiveShadow = b.receive;
+      mesh.matrixAutoUpdate = false;
+      mesh.userData.batch = true;
+      this.group.add(mesh);
+    }
+    this.rebuilds++;
+    this.stats.batches = this.group.children.length;
+  }
+}
