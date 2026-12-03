@@ -7,6 +7,10 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
+// Calibration of LED-scene lightmaps against the Cycles reference (matched-camera luminance, see ADR 0021): the raw
+// bake over-brightens because the viewer also adds its own tone mapping and ambient fill on top of it.
+const SCENE_GAIN = 0.12;
+
 export async function loadBake(indexUrl) {
   const state = { loaded: false, settled: false, rooms: [], meshes: 0, bytes: 0, error: null };
   const api = { state, status: () => ({ ...state }), settled: () => state.settled, apply: () => 0 };
@@ -25,17 +29,27 @@ export async function loadBake(indexUrl) {
   const loader = new GLTFLoader();
   const texLoader = new THREE.TextureLoader();
   const byKey = new Map();
+  const bakes = [];
   try {
     for (const room of Object.values(idx.rooms)) {
-      const [gltf, tex] = await Promise.all([
+      const prep = (tex) => {
+        tex.colorSpace = THREE.SRGBColorSpace;   // sRGB-encoded irradiance / scale
+        tex.flipY = false;                       // glTF UV convention
+        tex.channel = 1;                         // TEXCOORD_1 -> uv1
+        tex.anisotropy = 4;
+        return tex;
+      };
+      // per-LED-scene lightmaps share one geometry and chart plan: only the texture (and its scale) differs
+      const sceneEntries = Object.entries(room.scenes || {});
+      const [gltf, tex, ...sceneTex] = await Promise.all([
         loader.loadAsync(new URL(room.glb, base).href),
-        texLoader.loadAsync(new URL(room.lightmap, base).href)]);
-      tex.colorSpace = THREE.SRGBColorSpace;     // sRGB-encoded irradiance / scale
-      tex.flipY = false;                         // glTF UV convention
-      tex.channel = 1;                           // TEXCOORD_1 -> uv1
-      tex.anisotropy = 4;
+        texLoader.loadAsync(new URL(room.lightmap, base).href),
+        ...sceneEntries.map(([, s]) => texLoader.loadAsync(new URL(s.lightmap, base).href))]);
+      prep(tex);
+      const scenes = {};
+      sceneEntries.forEach(([name, s], i) => { scenes[name] = { texture: prep(sceneTex[i]), scale: s.scale * SCENE_GAIN }; });
       const bake = { room: room.room, texture: tex, scale: room.scale, env: room.env_intensity ?? 0.3,
-        hemi: room.hemi_scale ?? 0 };
+        hemi: room.hemi_scale ?? 0, scenes, defaultScene: room.scene ?? null };
       const ids = new Set(room.elements);
       gltf.scene.traverse((o) => {
         if (!o.isMesh) return;
@@ -44,7 +58,10 @@ export async function loadBake(indexUrl) {
         if (p) byKey.set(`${ids.has(p.userData?.name) ? p.userData.name : p.name}|${o.material?.name}`, { geometry: o.geometry, bake });
       });
       state.rooms.push(room.room);
-      state.bytes += (room.bytes?.glb ?? 0) + (room.bytes?.lightmap ?? 0);
+      state.bytes += (room.bytes?.glb ?? 0) + (room.bytes?.lightmap ?? 0)
+        + sceneEntries.reduce((a, [, s]) => a + (s.bytes?.lightmap ?? 0), 0);
+      state.sceneNames = [...new Set([...(state.sceneNames ?? []), ...Object.keys(scenes)])];
+      bakes.push(bake);
     }
     state.loaded = true;
   } catch (err) {
@@ -69,6 +86,21 @@ export async function loadBake(indexUrl) {
     state.meshes = n;
     return n;
   };
+  /** Switch every baked room to an LED scene's lightmap (rooms without that scene keep their default). */
+  api.setScene = (meshes, name) => {
+    for (const b of bakes) {
+      const s = b.scenes[name];
+      if (s) { b.texture = s.texture; b.scale = s.scale; }
+    }
+    for (const o of meshes) {
+      const b = o.userData.bake;
+      if (!b) continue;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
+        if (m?.lightMap) { m.lightMap = b.texture; m.lightMapIntensity = b.scale; m.needsUpdate = false; }
+      }
+    }
+  };
+  api.hasScenes = () => (state.sceneNames ?? []).length > 0;
   return api;
 }
 

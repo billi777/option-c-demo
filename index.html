@@ -1,8 +1,9 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <link rel="icon" href="data:,">
   <meta charset="utf-8">
+  <meta name="dsg-public" content="1">
+  <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <meta name="theme-color" content="#1d2329">
   <title>Digital Showhome Viewer</title>
@@ -28,6 +29,7 @@
       <div id="state-label" class="muted"></div>
       <div id="readiness"></div>
       <div id="counts"></div>
+      <label class="muted" id="fps-label"><input type="checkbox" id="fps-toggle"> Show FPS counter (Shift+F)</label>
       <details id="register">
         <summary>Assumptions &amp; placeholders</summary>
         <div id="register-list"></div>
@@ -43,6 +45,8 @@
     <div class="group" id="levels" role="group" aria-label="Floors"></div>
     <select id="room" title="Go to a room (flies in from Drone, jumps in Walk)" aria-label="Go to room"></select>
     <div class="group">
+      <button id="ob-toggle" title="Show or hide the garden room (optional outbuilding)" hidden>Garden room</button>
+      <button id="pvw-save" title="Save Photo View: capture this exact camera, design settings and a screenshot">Save view</button>
       <button id="design-toggle" title="Design preview: finishes, furniture, quality">Design</button>
       <button id="reset" title="Reset camera">Reset</button>
       <button id="fullscreen" title="Fullscreen">⛶</button>
@@ -52,8 +56,25 @@
   <section id="design" class="card" hidden aria-label="Design preview">
     <h2>Design preview</h2>
     <div id="design-body"></div>
+    <div id="scale-body"></div>
+    <div id="lighting-body" hidden></div>
     <p class="muted">Visual / presentation options only: not architect-approved specifications.</p>
   </section>
+  <section id="pvw-card" class="card" hidden aria-label="Saved photo view">
+    <h2>Photo view saved</h2>
+    <img id="pvw-thumb" alt="Screenshot of the saved view">
+    <p id="pvw-info" class="muted"></p>
+    <div class="pvw-actions">
+      <button id="pvw-copy" title="Copy the camera preset (JSON) to the clipboard">Copy Camera JSON</button>
+      <button id="pvw-download" title="Download the JSON preset and the screenshot">Download Photo View</button>
+      <button id="pvw-restore" title="Return to exactly this camera and design">Restore</button>
+      <label class="pvw-load">Load…<input id="pvw-load" type="file" accept="application/json,.json" hidden></label>
+      <button id="pvw-close" title="Close">Close</button>
+    </div>
+    <p id="pvw-status" class="muted" role="status"></p>
+    <p class="muted">Stays on this device. Reusable in Blender Cycles (see ADR 0025).</p>
+  </section>
+  <div id="hud-br" aria-label="Map and performance"></div>
   <div id="help" class="muted"></div>
   <div id="private-badge" hidden></div>
   <div id="fov-indicator" hidden></div>

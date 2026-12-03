@@ -10,9 +10,15 @@ import { MaterialSystem } from './materials.js';
 import { setupLighting, tierOf, LEGACY_ID } from './lighting.js';
 import { buildFurniture } from './furniture.js';
 import { renderDesignPanel } from './design.js';
+import { setupPhotoView } from './photoview-ui.js';
 import { RenderBatcher } from './batch.js';
 import { buildExterior } from './environment.js';
+import { buildOutbuildings } from './outbuildings.js';
 import { loadLocalModels } from './localmodels.js';
+import { loadRoomPhotos, setupRoomPhotos } from './roomphotos.js';
+import { Minimap, levelAt } from './minimap.js';
+import { FpsCounter } from './fps.js';
+import { buildLeds } from './leds.js';
 
 const MANIFEST_FORMAT = 'dsg-viewer-manifest/1';
 const $ = (id) => document.getElementById(id);
@@ -201,6 +207,24 @@ async function main() {
   }
   light = setupLighting(renderer, scene, camera, box, { shadows: q.get('shadows') !== '0' });
   await light.setQuality(startQuality);
+  // render-resolution scale (ADR 0024): Native 100 % / Balanced 75 % / Performance 50 % of the 3D pixel ratio. Only the
+  // render resolution changes (not FOV, geometry, collision, UI or the minimap). Default by device, manual override kept.
+  const SCALES = { native: 1, balanced: 0.75, performance: 0.5 };
+  const scaleKey = (v) => (SCALES[v] ? v : ({ 100: 'native', 75: 'balanced', 50: 'performance' })[v] ?? null);
+  const stored = (() => { try { return localStorage.getItem('dsg.renderScale'); } catch { return null; } })();
+  const deviceDefault = touch || Math.min(screen.width, screen.height) < 700 ? 'balanced' : 'native';
+  let scaleChoice = scaleKey(q.get('scale')) ?? scaleKey(stored) ?? deviceDefault;
+  light.setRenderScale(SCALES[scaleChoice]);
+  const scaleBody = $('scale-body');
+  scaleBody.innerHTML = '<h3>Render resolution</h3><div class="design-row"><span>3D scale</span><select id="render-scale" title="Changes only the 3D render resolution: not the field of view, collision, interface or minimap"></select></div>';
+  const scaleSel = scaleBody.querySelector('select');
+  for (const [k, v] of Object.entries(SCALES)) scaleSel.add(new Option(`${k[0].toUpperCase()}${k.slice(1)} (${Math.round(v * 100)}%)`, k));
+  scaleSel.value = scaleChoice;
+  const setScale = (k) => {
+    scaleChoice = k; scaleSel.value = k; light.setRenderScale(SCALES[k]); light.invalidate?.();
+    try { localStorage.setItem('dsg.renderScale', k); } catch { /* private mode */ }
+  };
+  scaleSel.onchange = () => setScale(scaleSel.value);
   // provisional exterior (lawn, fence, planting, patio): quality-dependent, rebuilt when the tier changes
   let exterior = buildExterior({ scene, ground, box, manifest: m, tier: light.tier });
   const rebuildExterior = () => {
@@ -215,7 +239,7 @@ async function main() {
   const modeParam = ['off', 'essential', 'furnished', 'styled'].includes(q.get('furniture')) ? q.get('furniture') : null;
   const furnitureMode = modeParam ?? (touch ? furnSpec?.mobile_default : furnSpec?.default_mode) ?? 'off';
   // the self-test checks the public contract (budgets, counts), so it never loads private local models
-  const localModels = (q.get('local') === '0' || q.get('selftest') === '1') ? null : await loadLocalModels();
+  const localModels = (q.get('local') === '0' || q.get('selftest') === '1') ? null : await loadLocalModels((q.get('local') || '').split(',').filter((x) => x.startsWith('-')).map((x) => x.slice(1)));
   if (localModels) {
     const badge = $('private-badge');
     badge.hidden = false;
@@ -226,6 +250,42 @@ async function main() {
   await furn.setMode(furnitureMode);
   choices.furniture = furnitureMode;
   choices.quality = light.quality;
+
+  // ---- optional outbuildings (garden room): data from site.json; ON/OFF in the toolbar, ?garden=0|1 overrides
+  let obSync = () => {};
+  const obs = m.site?.outbuildings?.length ? await buildOutbuildings(m.site, scene, mats, { mobile: startQuality === 'mobile', base: new URL('.', url).href }) : null;
+  if (obs) {
+    if (q.has('garden')) for (const i of obs.items) obs.setOn(i.ob.id, q.get('garden') !== '0');
+    const btn = $('ob-toggle');
+    btn.hidden = false;
+    const label = obs.items[0].ob.label;
+    const sync = () => { const on = obs.items.some((i) => obs.isOn(i.ob.id)); btn.classList.toggle('active', on); btn.textContent = label; btn.title = `${label}: ${on ? 'ON (click to hide)' : 'OFF (click to show)'}`; btn.setAttribute('aria-pressed', String(on)); };
+    sync();
+    obSync = sync;
+    btn.onclick = () => { for (const i of obs.items) obs.toggle(i.ob.id); sync(); light?.invalidate(); };
+  }
+
+  // ---- architectural LED lighting (data: manifest.lighting from the property's lighting.json); absent = nothing is built
+  let leds = null;
+  let ledLevelOf = () => null;
+  if (m.lighting && q.get('leds') !== '0') {
+    leds = buildLeds(m.lighting, scene, {
+      tier: light.tier, levelOf: (p) => ledLevelOf(p),
+      onDaylight: (f) => light.setDaylight(f),
+      onBloom: (v) => light.setBloom(v),
+    });
+    const sceneName = m.lighting.scenes[q.get('lighting')] ? q.get('lighting') : m.lighting.default_scene;
+    const syncBake = (n) => { if (bake?.hasScenes?.()) { bake.setScene(meshes, n); leds.setBaked(true); } };
+    leds.setScene(sceneName);
+    syncBake(sceneName);
+    const body = $('lighting-body');
+    body.hidden = false;
+    body.innerHTML = '<h3>Lighting</h3><div class="design-row"><span>Scene</span><select id="lighting-scene"></select></div>';
+    const sel = body.querySelector('select');
+    for (const [id, sc] of Object.entries(m.lighting.scenes)) sel.add(new Option(sc.label, id));
+    sel.value = sceneName;
+    sel.onchange = () => { leds.setScene(sel.value); syncBake(sel.value); light.invalidate(); };
+  }
 
   // ---- floor (level) visibility: "All" or a cutaway at one level
   let cut = null;
@@ -240,6 +300,7 @@ async function main() {
     // floor shows its own furniture only, so nothing from a hidden floor floats above it (ADR 0016)
     furn.setLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id));
     light?.invalidate();
+    leds?.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id), cut === null ? null : m.levels.find((l) => l.order === cut)?.id);
   };
   const levelsEl = $('levels');
   const levelButtons = [];
@@ -275,7 +336,7 @@ async function main() {
   };
 
   const visibleOf = (kinds) => () => meshes.filter((o) => o.visible && o.userData.dsg && kinds.has(o.userData.dsg.kind)
-    && !o.userData.dsg.ghost);
+    && !o.userData.dsg.ghost).concat(obs ? obs.walkMeshes(kinds) : []);
   const walk = new WalkControls(camera, canvas, {
     colliders: visibleOf(COLLIDE_KINDS),
     grounds: () => [...visibleOf(GROUND_KINDS)(), ground],
@@ -483,6 +544,7 @@ async function main() {
     if (kind === 'furniture') { await furn.setMode(value || 'off'); light.invalidate(); }
     else if (kind === 'quality') {   // lighting and texture variants switch in place; selections are kept
       await light.setQuality(value || 'mobile');
+      leds?.setTier(light.tier);
       mats.setMobile(light.quality === 'mobile');
       rebuildExterior();
       await furn.setMobile(light.quality === 'mobile');
@@ -562,9 +624,80 @@ async function main() {
   canvas.addEventListener('wheel', release, { passive: true });
   ['mode-orbit', 'mode-walk', 'reset'].forEach((id) => $(id).addEventListener('click', release));
 
+  // ---- room photos (saved Cycles photographs): only when the local server offers them; ?pv=0 switches off
+  const pvData = q.get('pv') === '0' ? null : await loadRoomPhotos(m);
+  const pv = pvData ? setupRoomPhotos({
+    THREE, camera, orbit, walk, canvas, getMode: () => mode, setMode, setCut,
+    levelOrder, getRoomId: () => roomSel.value, getChoices: () => ({ ...choices }),
+    hold: (id) => { held = id; orbit.enabled = false; }, release,
+    roomName: (id) => m.rooms.find((r) => r.id === id)?.name ?? id,
+    levelName: (id) => (id === 'Exterior' ? 'Exterior and garden' : (m.levels.find((l) => l.id === id)?.name ?? id)),
+    showOutbuildings: (v) => { if (obs && v.garden_room) { for (const i of obs.items) obs.setOn(i.ob.id, true); obSync(); } },
+  }, pvData) : null;
+
+  // ---- Save Photo View (ADR 0025): exact camera + design configuration + screenshot as a reusable preset
+  const photoView = setupPhotoView({
+    manifest: m, camera, orbit, canvas, light,
+    getMode: () => mode, setMode, setCut, getCut: () => cut, levelOrder,
+    getChoices: () => Object.fromEntries(options.map((o) => [o.id, choices[o.id] ?? null])),   // null = "as designed"
+    restoreChoices: async (saved) => {
+      for (const opt of options) {
+        const v = saved[opt.id] ?? null;
+        if (v !== (choices[opt.id] ?? null) && (v === null || opt.choices.includes(v))) await setChoice(opt, v);
+      }
+      renderDesignPanel(designBody, options, mats, choices, setChoice);
+    },
+    getLightingScene: () => leds?.sceneName ?? null,
+    setLightingScene: (n) => { const s = $('lighting-scene'); if (leds && s && m.lighting.scenes[n]) { s.value = n; s.onchange(); } },
+    getFurnitureMode: () => choices.furniture ?? null,
+    getQuality: () => light.quality,
+    getScale: () => scaleChoice,
+    outbuildingOn: (id) => (obs ? obs.isOn(id) : false),
+    showOutbuilding: (id) => { if (obs) { obs.setOn(id, true); obSync(); } },
+    hold: (id) => { held = id; orbit.enabled = false; },
+    nowIso: () => new Date().toISOString(),
+  });
+
+  // ---- bottom-right HUD: minimap (2D canvas from manifest.minimap; reuses the room fly-in) and FPS counter
+  const hud = $('hud-br');
+  const fps = new FpsCounter({ host: hud, button: $('fps-toggle') });
+  const levelById = Object.fromEntries(m.levels.map((l) => [l.order, l.id]));
+  ledLevelOf = (p) => (cut !== null ? levelById[cut] : levelAt(m.levels, p.y - 1.0).id);
+  const fwd = new THREE.Vector3();
+  const mapState = () => {
+    // the real camera: walker feet in Walk (so the level follows stairs), else the Drone / fly camera
+    let x, z, y;
+    if (mode === 'walk' && !fly) { x = walk.feet.x; z = walk.feet.z; y = walk.feet.y; }
+    else { x = camera.position.x; z = camera.position.z; y = null; }
+    camera.getWorldDirection(fwd);
+    const flat = Math.hypot(fwd.x, fwd.z);
+    const fx = flat > 0.2 ? fwd.x / flat : 0, fz = flat > 0.2 ? fwd.z / flat : 0;
+    let levelId = null;
+    if (y !== null && cut === null) levelId = levelAt(m.levels, y).id;
+    else if (cut !== null) levelId = levelById[cut];
+    else if (fly) levelId = fly.cutLevel;
+    return { x, z, y, fx, fz, levelId };
+  };
+  const minimap = m.minimap && q.get('minimap') !== '0' ? new Minimap({
+    manifest: m, getState: mapState, host: hud, touch,
+    canGo: (id) => spawnRooms.some((r) => r.id === id),
+    onPick: (id) => {
+      if (fly) return;
+      release();
+      if (mode === 'walk') { walk.enabled = false; if (document.pointerLockElement) document.exitPointerLock(); }
+      flyToRoom(id);            // the existing smooth fly-in; it settles into Walk at the room's validated spawn
+    },
+  }) : null;
+  const syncHud = () => document.documentElement.style.setProperty('--hud-gap', `${$('toolbar').offsetHeight + 18}px`);
+  window.addEventListener('resize', syncHud);
+  new ResizeObserver(syncHud).observe($('toolbar'));      // the toolbar wraps / grows (mobile, Photos): keep the HUD clear of it
+  syncHud();
+
   const clock = new THREE.Clock();
-  renderer.setAnimationLoop(() => {
+  renderer.setAnimationLoop((now) => {
     const dt = clock.getDelta();
+    fps.tick(now ?? performance.now());
+    pv?.update(dt);
     if (held) { /* a saved camera is held still */ }
     else if (fly) fly.update(dt);
     else if (mode === 'walk') walk.update(dt);
@@ -572,13 +705,16 @@ async function main() {
     light.setInside(!!held || (mode === 'walk' && !fly), camera.position);
     batcher.update();
     light.render();
+    minimap?.update();
+    leds?.update(camera.position);
   });
   window.__dsgViewer = {
     manifest: m, camera, walk, setMode, setCut, goToRoom, goToStart, flyToRoom, droneClick, meshes, ground,
     walkFovDefault, getWalkFov: () => walkFov, setWalkFov, getMode: () => mode, getCut: () => cut,
     getFly: () => fly, camCfg, canvas, reset: () => $('reset').onclick(),
     mats, floorMeshes, renderer, scene, setChoice, getExterior: () => exterior, localModels, getChoices: () => ({ ...choices }), furn, light,
-    readyMs, startTextureBytes, startDrawCalls, batcher, applyCamera, getHeld: () => held, bake,
+    readyMs, startTextureBytes, startDrawCalls, batcher, applyCamera, getHeld: () => held, bake, roomPhotos: pv, photoView,
+    minimap, fps, mapState, leds, outbuildings: obs, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
   };
 
   // Deep links: ?mode=walk&room=<id>&level=<id>&yaw=<deg>, ?touch=1, and ?selftest=1.

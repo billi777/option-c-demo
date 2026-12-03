@@ -1,0 +1,219 @@
+// Architectural LED lighting (generic). Builds the visible LED surfaces from manifest.lighting (compiled, validated by
+// the engine: dsg.v1.lighting) and the light they cast into the room.
+//   VISIBLE LED SURFACE : slim diffuser quads in a narrow trim, merged per (group, colour): a handful of draw calls for
+//                         the whole house. Emissive, never collidable, never in the element list used for walking.
+//   LIGHT INTO THE ROOM : a few virtual point lights per (room, group) ("emitters" from the engine), of which only the
+//                         nearest POOL are switched on for the camera's level. Never one light per segment. In the High
+//                         Quality tier the room probe also captures the emissive surfaces, so they bounce.
+// Scenes ("daylight", "warm_evening", "off") set a dimmer level per group and a daylight factor; they are data.
+import * as THREE from 'three';
+
+const POOL = { high: 4, performance: 2 };
+const LIGHT_GAIN = 0.0004;          // candela per emitter lumen at scene level 1 (calibrated against the Cycles reference)
+const TRIM = new THREE.Color(0xb9bcbe);          // anodised aluminium profile
+const BAKED_GAIN = 0.3;              // with a baked LED lightmap the live lights only add light to furniture
+
+const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
+
+/** Append a quad (two triangles) with the given corners and normal to the position / normal arrays. */
+function pushQuad(pos, nor, a, b, c, d, n) {
+  for (const p of [a, b, c, a, c, d]) { pos.push(p.x, p.y, p.z); nor.push(n.x, n.y, n.z); }
+}
+
+/** Strip: trim (a frame 4 mm wider than the diffuser) and a diffuser quad; surface mounts also get shallow sides. */
+function stripGeometry(el) {
+  const p0 = v3(el.p0), p1 = v3(el.p1), n = v3(el.n).normalize();
+  const d = p1.clone().sub(p0);
+  const L = d.length();
+  d.normalize();
+  const s = new THREE.Vector3().crossVectors(n, d).normalize();
+  const c = p0.clone().add(p1).multiplyScalar(0.5);
+  const w = el.width_m, tw = w + 0.005, h = el.protrusion_m;
+  const corner = (lx, sx, off) => c.clone().addScaledVector(d, lx).addScaledVector(s, sx).addScaledVector(n, off);
+  const trim = { pos: [], nor: [] }, glow = { pos: [], nor: [] };
+  const eps = 0.0007;                               // recessed: trim and diffuser sit a hair proud of the surface
+  const t0 = h + eps, g0 = h + 2 * eps;
+  const hl = L / 2 + 0.004, gl = L / 2;
+  pushQuad(trim.pos, trim.nor, corner(-hl, -tw / 2, t0), corner(hl, -tw / 2, t0), corner(hl, tw / 2, t0), corner(-hl, tw / 2, t0), n);
+  pushQuad(glow.pos, glow.nor, corner(-gl, -w / 2, g0), corner(gl, -w / 2, g0), corner(gl, w / 2, g0), corner(-gl, w / 2, g0), n);
+  if (h > 0) {                                      // surface mount: four shallow sides
+    const sideN = (v) => v.clone();
+    pushQuad(trim.pos, trim.nor, corner(-hl, tw / 2, 0), corner(hl, tw / 2, 0), corner(hl, tw / 2, t0), corner(-hl, tw / 2, t0), sideN(s));
+    pushQuad(trim.pos, trim.nor, corner(hl, -tw / 2, 0), corner(-hl, -tw / 2, 0), corner(-hl, -tw / 2, t0), corner(hl, -tw / 2, t0), sideN(s).negate());
+    pushQuad(trim.pos, trim.nor, corner(hl, tw / 2, 0), corner(hl, -tw / 2, 0), corner(hl, -tw / 2, t0), corner(hl, tw / 2, t0), sideN(d));
+    pushQuad(trim.pos, trim.nor, corner(-hl, -tw / 2, 0), corner(-hl, tw / 2, 0), corner(-hl, tw / 2, t0), corner(-hl, -tw / 2, t0), sideN(d).negate());
+  }
+  return { trim, glow };
+}
+
+/** Downlight: a thin round trim ring and an emissive disc facing down (or along the element normal). */
+function discGeometry(el, segments = 20) {
+  const c = v3(el.p0), n = v3(el.n).normalize();
+  const r = el.width_m / 2, rt = r + 0.006;
+  const u = Math.abs(n.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3(0, 1, 0);
+  const a = new THREE.Vector3().crossVectors(n, u).normalize(), b = new THREE.Vector3().crossVectors(n, a).normalize();
+  const trim = { pos: [], nor: [] }, glow = { pos: [], nor: [] };
+  const eps = 0.0007;
+  const pt = (rad, ang, off) => c.clone().addScaledVector(a, Math.cos(ang) * rad).addScaledVector(b, Math.sin(ang) * rad)
+    .addScaledVector(n, off + el.protrusion_m);
+  for (let i = 0; i < segments; i++) {
+    const a0 = (i / segments) * Math.PI * 2, a1 = ((i + 1) / segments) * Math.PI * 2;
+    pushQuad(trim.pos, trim.nor, pt(r * 0.98, a0, eps), pt(rt, a0, eps), pt(rt, a1, eps), pt(r * 0.98, a1, eps), n);
+    for (const p of [c.clone().addScaledVector(n, 2 * eps + el.protrusion_m), pt(r * 0.8, a0, 2 * eps), pt(r * 0.8, a1, 2 * eps)]) {
+      glow.pos.push(p.x, p.y, p.z); glow.nor.push(n.x, n.y, n.z);
+    }
+  }
+  return { trim, glow };
+}
+
+function toGeometry(parts) {
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(parts.pos, 3));
+  g.setAttribute('normal', new THREE.Float32BufferAttribute(parts.nor, 3));
+  return g;
+}
+
+/**
+ * @param {object} lighting manifest.lighting
+ * @param {THREE.Scene} scene
+ * @param {object} opts { tier: 'high'|'performance', levelOf: (y) => levelId, onDaylight: (f) => void }
+ */
+export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null, onDaylight = () => {}, onBloom = () => {} } = {}) {
+  const root = new THREE.Group();
+  root.name = 'led-lighting';
+  root.userData.noCollide = true;
+  scene.add(root);
+
+  // ---- visible surfaces: one glow mesh per (group, colour); trim merged into a single mesh
+  const buckets = new Map();
+  const trimParts = new Map();                      // level -> merged trim geometry
+  for (const el of lighting.elements) {
+    const g = el.kind === 'disc' ? discGeometry(el) : stripGeometry(el);
+    const tk = `${el.level}|${el.plane}`;
+    const tp = trimParts.get(tk) ?? trimParts.set(tk, { pos: [], nor: [] }).get(tk);
+    tp.pos.push(...g.trim.pos); tp.nor.push(...g.trim.nor);
+    const key = `${el.level}|${el.plane}|${el.group}|${el.rgb.join(',')}`;
+    let b = buckets.get(key);
+    if (!b) { b = { level: el.level, plane: el.plane, group: el.group, rgb: el.rgb, pos: [], nor: [], items: [] }; buckets.set(key, b); }
+    b.pos.push(...g.glow.pos); b.nor.push(...g.glow.nor);
+    b.items.push(el);
+  }
+  const trimMat = new THREE.MeshStandardMaterial({ color: TRIM, roughness: 0.45, metalness: 0.5 });
+  const trimMeshes = [];
+  for (const [tk, parts] of trimParts) {
+    const [level, plane] = tk.split('|');
+    const trimMesh = new THREE.Mesh(toGeometry(parts), trimMat);
+    trimMesh.name = `led-trim:${tk}`;
+    trimMesh.userData.plane = plane;
+    trimMesh.userData.led = true;
+    trimMesh.userData.level = level;
+    root.add(trimMesh);
+    trimMeshes.push(trimMesh);
+  }
+  const glowMeshes = [];
+  for (const b of buckets.values()) {
+    const mat = new THREE.MeshStandardMaterial({
+      color: 0xd9d6cf, roughness: 0.6, metalness: 0,            // the diffuser's own (off) look: opal plastic
+      emissive: new THREE.Color(...b.rgb), emissiveIntensity: 0,
+      polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2,
+    });
+    const mesh = new THREE.Mesh(toGeometry(b), mat);
+    mesh.name = `led-glow:${b.group}`;
+    mesh.userData.led = true;
+    mesh.userData.group = b.group;
+    mesh.userData.level = b.level;
+    mesh.userData.plane = b.plane;
+    mesh.userData.items = b.items;
+    mesh.castShadow = false;
+    root.add(mesh);
+    glowMeshes.push(mesh);
+  }
+
+  // ---- limited realtime lights: a fixed pool (no shader recompiles), assigned to the nearest emitters
+  const pool = [];
+  const size = POOL[tier] ?? POOL.performance;
+  for (let i = 0; i < 4; i++) {          // the pool is always 4 lights; unused ones sit at intensity 0 (no recompiles)
+    const l = new THREE.PointLight(0xffd9a8, 0, 4, 2);
+    l.castShadow = false;
+    l.userData.led = true;
+    root.add(l);
+    pool.push(l);
+  }
+  let active = size;
+  const emitters = lighting.emitters.map((e) => ({ ...e, pos: v3(e.position), color: new THREE.Color(...e.rgb) }));
+
+  const state = { scene: null, levels: {}, daylight: 1, dirty: true, lastAssign: '', visibleLevels: null, baked: false };
+  const emissiveOf = (mesh) => {                  // brightness x scene level x style emissive, averaged over the bucket
+    const lvl = state.levels[mesh.userData.group] ?? 0;
+    const it = mesh.userData.items;
+    const k = it.reduce((a, e) => a + (e.on ? e.brightness * e.emissive : 0), 0) / it.length;
+    return k * lvl;
+  };
+  const apply = () => {
+    for (const m of glowMeshes) m.material.emissiveIntensity = emissiveOf(m);
+    state.dirty = true;
+  };
+
+  /** Pick the nearest emitters (same level as the camera) and give them to the pool. */
+  const assign = (camPos) => {
+    const lvl = levelOf(camPos);
+    const scored = [];
+    for (const e of emitters) {
+      if (e.level !== lvl || (state.visibleLevels && !state.visibleLevels.includes(e.level))) continue;
+      const level = state.levels[e.group] ?? 0;
+      if (level <= 0.001) continue;
+      const d2 = e.pos.distanceToSquared(camPos) + 1;
+      scored.push({ e, level, score: (e.lumens * level) / d2 });
+    }
+    scored.sort((a, b) => b.score - a.score);
+    const key = scored.slice(0, active).map((s) => `${s.e.id}:${s.level}`).join('|');
+    if (key === state.lastAssign && !state.dirty) return;
+    state.lastAssign = key;
+    state.dirty = false;
+    pool.forEach((l, i) => {
+      const s = i < active ? scored[i] : null;
+      if (!s) { l.intensity = 0; return; }
+      l.position.copy(s.e.pos);
+      l.color.copy(s.e.color);
+      l.distance = s.e.radius_m;
+      l.intensity = s.e.lumens * s.level * LIGHT_GAIN * 4 * (state.baked ? BAKED_GAIN : 1);
+    });
+  };
+
+  return {
+    root, glowMeshes, trimMeshes, pool, emitters,
+    get sceneName() { return state.scene; },
+    get stats() { return { elements: lighting.elements.length, glowMeshes: glowMeshes.length, drawCalls: glowMeshes.length + trimMeshes.length, pool: active, lights: pool.filter((l) => l.intensity > 0).length }; },
+    scenes: lighting.scenes,
+    /** A baked LED lightmap lights the architecture: the live pool is reduced to a gentle fill for furniture. */
+    setBaked(on) { state.baked = on; state.dirty = true; },
+    setTier(t) { active = POOL[t] ?? POOL.performance; state.dirty = true; },
+    setScene(name) {
+      const sc = lighting.scenes[name];
+      if (!sc) return false;
+      state.scene = name;
+      state.levels = { ...sc.levels };
+      state.daylight = sc.daylight ?? 1;
+      apply();
+      onDaylight(state.daylight);
+      // restrained glow: scales with how much the LEDs matter in this scene (off = none)
+      const peak = Math.max(0, ...Object.values(state.levels));
+      onBloom(peak > 0.05 ? Math.min(0.34, 0.06 + 0.3 * peak) : 0);
+      return true;
+    },
+    /** Floor cut: show only the LEDs of these level ids (null = all), like the rest of an isolated floor. */
+    showLevels(ids, cutLevel = null) {
+      // the cut floor has no ceiling in the view: its ceiling LEDs would float, so they go with it
+      for (const m of [...glowMeshes, ...trimMeshes]) {
+        m.visible = (!ids || ids.includes(m.userData.level)) && !(m.userData.plane === 'ceiling' && m.userData.level === cutLevel);
+      }
+      for (const l of pool) l.visible = true;
+      state.visibleLevels = ids;
+      state.dirty = true;
+    },
+    /** Current dimmer level of a group in the active scene. */
+    level(group) { return state.levels[group] ?? 0; },
+    update(camPos) { assign(camPos); },
+    dispose() { scene.remove(root); root.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); },
+  };
+}

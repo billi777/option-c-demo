@@ -138,6 +138,7 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
   const halfU = (fx ? size.z : size.x) / 2, halfV = (fx ? size.x : size.z) / 2;
   const plot = { u0: -halfU - cfg.plot_margin_m, u1: halfU + cfg.plot_margin_m, vRear: -halfV - cfg.rear_m, vFront: halfV + cfg.front_m };
   const r = rng(20261202);
+  const bnd = manifest.site?.boundary ?? null;
   const disposables = [];
   const keep = (x) => { disposables.push(x); return x; };
 
@@ -187,8 +188,21 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
   const lateral = ws ? (ws[0] - centre.x) * fz - (ws[2] - centre.z) * fx : 0;
   if (ws) slab(lateral - 0.5, lateral + 0.5, halfV - 0.2, plot.vFront, Math.min(gy + 0.1, floorY - 0.1));
 
+  // garden paths from the site data (outbuilding patio to the house patio): oriented paved strips in world space
+  for (const p of manifest.site?.paths ?? []) {
+    const a = p.polygon, w = Math.hypot(a[0][0] - a[3][0], a[0][2] - a[3][2]), len = Math.hypot(a[1][0] - a[0][0], a[1][2] - a[0][2]);
+    const geo = new THREE.BoxGeometry(w, 0.05, len);
+    const uv = geo.attributes.uv;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * w / 1.2, uv.getY(i) * len / 1.2);
+    const m = new THREE.Mesh(geo, pavingMat);
+    m.position.set((a[0][0] + a[2][0]) / 2, gy + 0.025, (a[0][2] + a[2][2]) / 2);
+    m.rotation.y = Math.atan2(a[1][0] - a[0][0], a[1][2] - a[0][2]);
+    m.receiveShadow = true; m.userData.site = 'path';
+    root.add(m);
+  }
+
   // ---- fence: closeboard panels on the sides and rear, 1.8 m posts every 1.8 m
-  const stats = { shrubs: 0, trees: 0, fenceM: 0, posts: 0 };
+  const stats = { shrubs: 0, trees: 0, fenceM: 0, posts: 0, boundary: !!bnd };
   if (cfg.fence) {
     const H = cfg.fence_height_m;
     const fenceMap = keep(fenceTex(high ? 512 : 256, rng(41)));
@@ -218,9 +232,41 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
       frame.add(posts);
       stats.posts += nPosts;
     };
-    run(plot.u0, plot.u1, plot.vRear, true);                // rear
-    run(plot.vRear, plot.vFront, plot.u0, false);           // sides
-    run(plot.vRear, plot.vFront, plot.u1, false);
+    if (bnd) {
+      // provisional site boundary (ADR 0023): fence every edge that is not marked open (the street frontage)
+      const Hb = (manifest.site.garden?.fence_height_mm ?? cfg.fence_height_m * 1000) / 1000;
+      const fenceMap = keep(fenceTex(high ? 512 : 256, rng(41)));
+      const fenceMat = keep(new THREE.MeshStandardMaterial({ map: fenceMap, roughness: 0.9, envMapIntensity: 0.5 }));
+      const postMat = keep(new THREE.MeshStandardMaterial({ color: 0x6b5238, roughness: 0.9 }));
+      bnd.edges.forEach((e, i) => {
+        if (e.open) return;
+        const a = bnd.polygon[i], b = bnd.polygon[(i + 1) % bnd.polygon.length];
+        const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz), ang = Math.atan2(-dz, dx);
+        const geo = new THREE.BoxGeometry(len, Hb, 0.04);
+        const uv = geo.attributes.uv;
+        for (let k = 0; k < uv.count; k++) uv.setX(k, uv.getX(k) * len / 1.8);
+        const m = new THREE.Mesh(geo, fenceMat);
+        m.position.set((a[0] + b[0]) / 2, gy + Hb / 2, (a[2] + b[2]) / 2);
+        m.rotation.y = ang;
+        m.castShadow = true; m.receiveShadow = true; m.userData.site = 'fence';
+        root.add(m);
+        stats.fenceM += len;
+        const n = Math.max(2, Math.round(len / 1.8) + 1);
+        const posts = keep(new THREE.InstancedMesh(new THREE.BoxGeometry(0.1, Hb + 0.12, 0.1), postMat, n));
+        const m4 = new THREE.Matrix4();
+        for (let k = 0; k < n; k++) {
+          const t = k / (n - 1);
+          posts.setMatrixAt(k, m4.makeTranslation(a[0] + dx * t, gy + (Hb + 0.12) / 2, a[2] + dz * t));
+        }
+        posts.castShadow = true;
+        root.add(posts);
+        stats.posts += n;
+      });
+    } else {
+      run(plot.u0, plot.u1, plot.vRear, true);                // rear
+      run(plot.vRear, plot.vFront, plot.u0, false);           // sides
+      run(plot.vRear, plot.vFront, plot.u1, false);
+    }
   }
 
   // ---- planting: shrubs along the fence, a front hedge, trees beyond the boundary
@@ -249,13 +295,35 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
     const inset = 0.7, shrubs = [];
     const nS = high ? 14 : 6;
     const edge = (n, f) => { for (let i = 0; i < n; i++) f(r(), i); };
+    const wshrubs = [];                         // world-space shrubs (site boundary), x/z in glTF metres
+    const obRects = (manifest.site?.outbuildings ?? []).map((o) => ({ x: o.centre[0], z: o.centre[2], rad: Math.hypot(o.size_mm[0], o.size_mm[1]) / 2000 + 1.4 }));
+    const houseBox = { x0: box.min.x - 0.6, x1: box.max.x + 0.6, z0: box.min.z - 0.6, z1: box.max.z + 0.6 };
+    const blocked = (x, z) => obRects.some((o) => Math.hypot(x - o.x, z - o.z) < o.rad) || (x > houseBox.x0 && x < houseBox.x1 && z > houseBox.z0 && z < houseBox.z1);
+    if (bnd) {
+      // restrained planting: a soft border of shrubs just inside each fenced edge, with gaps (clear of the garden room)
+      const cen = bnd.polygon.reduce((a, p) => [a[0] + p[0] / bnd.polygon.length, a[1] + p[2] / bnd.polygon.length], [0, 0]);
+      bnd.edges.forEach((e, i) => {
+        if (e.open) return;
+        const a = bnd.polygon[i], b = bnd.polygon[(i + 1) % bnd.polygon.length];
+        const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz);
+        let nx = -dz / len, nz = dx / len;
+        if ((cen[0] - a[0]) * nx + (cen[1] - a[2]) * nz < 0) { nx = -nx; nz = -nz; }
+        for (let d = 1.2; d < len - 0.8; d += (high ? 1.7 : 3.2) + r() * 1.6) {
+          if (r() < 0.22) continue;
+          const off = 0.55 + r() * 0.5, x = a[0] + dx * d / len + nx * off, z = a[2] + dz * d / len + nz * off;
+          if (blocked(x, z)) continue;
+          { const s = 0.32 + r() * 0.4; wshrubs.push({ x, z, y: s * 0.55, s, sy: 0.82, rot: r() * 6 }); }
+        }
+      });
+    } else {
     edge(nS, (t) => shrubs.push({ u: plot.u0 + inset + r() * 0.5, v: plot.vRear + (plot.vFront - plot.vRear) * 0.15 + t * (plot.vFront - plot.vRear) * 0.8, y: 0.45, s: 0.7 + r() * 0.7, sy: 0.8, rot: r() * 6 }));
     edge(nS, (t) => shrubs.push({ u: plot.u1 - inset - r() * 0.5, v: plot.vRear + (plot.vFront - plot.vRear) * 0.15 + t * (plot.vFront - plot.vRear) * 0.8, y: 0.45, s: 0.7 + r() * 0.7, sy: 0.8, rot: r() * 6 }));
     edge(nS, (t) => shrubs.push({ u: plot.u0 + 1.5 + t * (plot.u1 - plot.u0 - 3), v: plot.vRear + inset + r() * 0.5, y: 0.5, s: 0.8 + r() * 0.8, sy: 0.85, rot: r() * 6 }));
+    }
     // front hedge with a gap for the path
     const lat = lateral;
     // front hedge: clipped box runs with a leafy, noise-displaced surface, split around the path
-    const hedgeRuns = [[plot.u0, lat - 1.0], [lat + 1.0, plot.u1]].filter(([a, b]) => b - a > 0.5);
+    const hedgeRuns = bnd ? [] : [[plot.u0, lat - 1.0], [lat + 1.0, plot.u1]].filter(([a, b]) => b - a > 0.5);
     const hn = valueNoise(77);
     for (const [a, b] of hedgeRuns) {
       const len = b - a, geo = new THREE.BoxGeometry(len, 1.35, 0.9, Math.ceil(len * 5), 8, 4);
@@ -275,8 +343,19 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
     }
     stats.shrubs = shrubs.length + hedgeRuns.length;
     blobs(shrubs, 61, [1, 1, 1], high);
+    if (wshrubs.length) {                       // world-space shrubs live in the root group (not the plot frame)
+      const mesh = keep(new THREE.InstancedMesh(blobGeometry(detail, 62, [1, 1, 1]), foliageMat, wshrubs.length));
+      wshrubs.forEach((s, i) => {
+        q.setFromAxisAngle(new THREE.Vector3(0, 1, 0), s.rot);
+        mesh.setMatrixAt(i, mat4.compose(pos.set(s.x, gy + s.y, s.z), q, sc.set(s.s, s.s * s.sy, s.s)));
+        mesh.setColorAt(i, tmp.setHex(greens[Math.floor(r() * greens.length)]).offsetHSL(0, 0, (r() - 0.5) * 0.06));
+      });
+      mesh.castShadow = high; mesh.receiveShadow = true; mesh.userData.site = 'planting';
+      root.add(mesh);
+      stats.shrubs += wshrubs.length;
+    }
     // a few taller specimen shrubs near the rear corners
-    const specimens = [{ u: plot.u0 + 2.2, v: plot.vRear + 2.0, y: 1.2, s: 1.1, sy: 1.25, rot: 1 },
+    const specimens = bnd ? [] : [{ u: plot.u0 + 2.2, v: plot.vRear + 2.0, y: 1.2, s: 1.1, sy: 1.25, rot: 1 },
       { u: plot.u1 - 2.4, v: plot.vRear + 1.8, y: 1.15, s: 1.0, sy: 1.3, rot: 2 }];
     blobs(specimens, 63, [1, 1, 1], high);
     stats.shrubs += specimens.length;

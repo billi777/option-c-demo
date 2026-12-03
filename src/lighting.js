@@ -88,13 +88,17 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   }
 
   // ---- post-processing (high tier only): multisampled scene -> GTAO -> output (tone mapping)
-  let composer = null, aoPass = null, quality = null, tier = null;
+  let composer = null, aoPass = null, bloomPass = null, bloomStrength = 0, quality = null, tier = null;
+  let renderScale = 1;        // render-resolution scale (1 / 0.75 / 0.5): only the 3D canvas pixel ratio, never layout or FOV
+  let daylight = 1;           // 1 = the scene's normal daylight; lower = dusk (set by the LED lighting scenes)
+  const dl = () => 0.1 + 0.9 * daylight;      // sky / ambient keep a little light at night
   const ensureComposer = async () => {
     if (composer) return composer;
     try {
-      const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
+      const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }, { UnrealBloomPass }] = await Promise.all([
         import('three/addons/postprocessing/EffectComposer.js'), import('three/addons/postprocessing/RenderPass.js'),
-        import('three/addons/postprocessing/GTAOPass.js'), import('three/addons/postprocessing/OutputPass.js')]);
+        import('three/addons/postprocessing/GTAOPass.js'), import('three/addons/postprocessing/OutputPass.js'),
+        import('three/addons/postprocessing/UnrealBloomPass.js')]);
       const size = renderer.getSize(new THREE.Vector2());
       const pr = renderer.getPixelRatio();
       // the default framebuffer is antialiased, a composer's target is not unless asked for
@@ -105,6 +109,10 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       aoPass.updateGtaoMaterial({ radius: 0.5, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: 16 });
       aoPass.blendIntensity = TUNE.ao ?? 0.9;
       composer.addPass(aoPass);
+      // restrained bloom for emissive LEDs only: a high luminance threshold keeps sunlit walls and sky out of it
+      bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), bloomStrength, 0.35, TUNE.bloomT ?? 1.7);
+      bloomPass.enabled = bloomStrength > 0.001;
+      composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
       composer.setPixelRatio(pr);
       composer.setSize(size.x, size.y);
@@ -125,7 +133,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     const keepHemi = hemi.intensity;
     // bounce 1: the interior only receives a little sky leakage; the sun and the windows do the work
     scene.environment = envNeutral;
-    scene.environmentIntensity = TUNE.leak ?? 0.35;
+    scene.environmentIntensity = (TUNE.leak ?? 0.35) * dl();
     hemi.intensity = 0;
     probe.cam.update(renderer, scene);
     let e1 = pmrem.fromCubemap(probe.rt.texture);
@@ -148,8 +156,8 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   };
   const useSky = () => {
     scene.environment = tier === 'performance' ? envNeutral : envTex;
-    scene.environmentIntensity = SETTINGS[tier].sky;
-    hemi.intensity = SETTINGS[tier].hemi;
+    scene.environmentIntensity = SETTINGS[tier].sky * dl();
+    hemi.intensity = SETTINGS[tier].hemi * dl();
   };
   const useProbeLight = () => {
     hemi.intensity = 0;           // the probe already carries the sky and the room's own colour
@@ -167,10 +175,10 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       tier = tierOf(q);
       quality = LEGACY_ID[tier];
       const S = SETTINGS[tier];
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, S.pixelRatio));
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, S.pixelRatio) * renderScale);
       renderer.toneMapping = S.tone;
-      renderer.toneMappingExposure = S.exposure;
-      sun.intensity = S.sun;
+      renderer.toneMappingExposure = S.exposure * (1 + 0.2 * (1 - daylight));
+      sun.intensity = S.sun * daylight;
       if (shadows) {
         if (sun.shadow.mapSize.x !== S.shadow) {
           sun.shadow.mapSize.set(S.shadow, S.shadow);
@@ -187,6 +195,22 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       if (tier === 'performance' || !probe.env) useSky(); else useProbeLight();
       ctl.resize();
     },
+    /** Daylight factor 1 (normal) .. 0 (dusk): sun, sky, background, fog and exposure follow; the room probe is recaptured. */
+    setDaylight(f) {
+      daylight = Math.max(0, Math.min(1, f));
+      sun.intensity = SETTINGS[tier].sun * daylight;
+      sun.castShadow = shadows && daylight > 0.02;
+      renderer.toneMappingExposure = SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight));
+      scene.backgroundIntensity = 0.85 * dl();
+      scene.fog.color.copy(HAZE).multiplyScalar(dl());
+      if (!(tier === 'high' && probe.inside && probe.env)) useSky();
+      else { hemi.intensity = 0; }
+      probe.dirty = true;
+    },
+    get daylight() { return daylight; },
+    /** Bloom strength for emissive LEDs (High Quality only; 0 switches the pass off). */
+    setBloom(v) { bloomStrength = v; if (bloomPass) { bloomPass.strength = v; bloomPass.enabled = v > 0.001; } },
+    get bloomActive() { return !!bloomPass?.enabled && tier === 'high'; },
     /** The scene's lit content changed (finish, furniture, floor cut): the room probe must be recaptured. */
     invalidate() { probe.dirty = true; },
     /** Tell the lighting whether the camera is inside the building (walk / held room view) and where it is. */
@@ -207,6 +231,16 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
         if (!probe.since) probe.since = now;
         if (now - probe.since > 350) { captureProbe(pos); useProbeLight(); probe.since = 0; }
       } else probe.since = 0;
+    },
+    get renderScale() { return renderScale; },
+    /** Render-resolution scale (ADR 0024): the canvas keeps its CSS size; only the pixel ratio of the 3D render changes. */
+    setRenderScale(s) {
+      renderScale = s;
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, SETTINGS[tier].pixelRatio) * renderScale);
+      ctl.resize();
+      const size = renderer.getSize(new THREE.Vector2());
+      renderer.setSize(size.x, size.y, false);
+      if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(size.x, size.y); }
     },
     resize() {
       const size = renderer.getSize(new THREE.Vector2());
