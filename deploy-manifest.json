@@ -1,7 +1,7 @@
 {
  "base_path": "/option-c-demo/",
  "build": "proposed-c07aa97133649ed2-preliminary",
- "file_count": 76,
+ "file_count": 103,
  "files": [
   {
    "bytes": 0,
@@ -9,9 +9,9 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 4103,
+   "bytes": 4148,
    "path": "index.html",
-   "sha256": "9fd3e1c3cb5f6395e4ad2bb133cdba256605e3514db21b7644550766f7ffac5c"
+   "sha256": "51619c1f2472d00c0e059192fc919d04f2c7ee8d1eace39afca13135f94b7ee0"
   },
   {
    "bytes": 1330412,
@@ -274,6 +274,141 @@
    "sha256": "12c0f86b03633bc0e59c2f96f17c57d7a2fa5942a2c083dea1492d1dda850f11"
   },
   {
+   "bytes": 6862,
+   "path": "photos/thumb/cp-bed1-headboard.webp",
+   "sha256": "9fe0ff6f4f1fc2a8f883244e9ec42c19ebf342496fa9a137cebf99d2957495dd"
+  },
+  {
+   "bytes": 8402,
+   "path": "photos/thumb/cp-bed1-oblique.webp",
+   "sha256": "61677f8a775192e8e47ba0981ed62ff08fddd2eb66a11f1d9301a5469d847b6e"
+  },
+  {
+   "bytes": 8538,
+   "path": "photos/thumb/cp-bed1-side.webp",
+   "sha256": "35b9048db05133033130be39eed5415e24bddd324c7360181d419a6b4700ea59"
+  },
+  {
+   "bytes": 10084,
+   "path": "photos/thumb/cp-bed1-wide.webp",
+   "sha256": "ed98261065c3722806f61c4e5eeecc2adf92affdabdaec086f49ac5f4314c4ad"
+  },
+  {
+   "bytes": 4100,
+   "path": "photos/thumb/cp-hall-rear.webp",
+   "sha256": "20ad793afd39e74dff20507281cd83ce7c2221dcd6457a653246e585f122664a"
+  },
+  {
+   "bytes": 6200,
+   "path": "photos/thumb/cp-hall-shoe.webp",
+   "sha256": "7cc64e23b5d8087b61235cdc3356350ca4e3dab55a590601a58955d18f1af483"
+  },
+  {
+   "bytes": 7168,
+   "path": "photos/thumb/cp-k-cabinets.webp",
+   "sha256": "283b4d45565349569483eb9d6d96fa89ccdbf1de6678bd586d81a2ba69bec2cf"
+  },
+  {
+   "bytes": 11832,
+   "path": "photos/thumb/cp-k-wide.webp",
+   "sha256": "a37c0c8d11ebcc4d27eab660c2a8ead0cceda106b2a1b5ac6ae627e7c2c81fe3"
+  },
+  {
+   "bytes": 10224,
+   "path": "photos/thumb/cp-loft-bed.webp",
+   "sha256": "274415f00b23b86e1f3841cdf3e90592a0446f975b924399a5e8c8275571681a"
+  },
+  {
+   "bytes": 8196,
+   "path": "photos/thumb/cp-loft-wide.webp",
+   "sha256": "9046d3e1a0e647800db81b331cded61e0bbb40f9fcf341568bcbec14ad0ac858"
+  },
+  {
+   "bytes": 13204,
+   "path": "photos/thumb/cp-lr1-tv.webp",
+   "sha256": "bd0b0e1c43a76d38e27ebc1f7f6e3da1fb30b985229d2fc702f57fb1f6854ca7"
+  },
+  {
+   "bytes": 10296,
+   "path": "photos/thumb/cp-lr1-window-day.webp",
+   "sha256": "c3b90865e70863c3a84b8ef3397cbe651069c84ebf394d26b8275938b525d4a5"
+  },
+  {
+   "bytes": 10848,
+   "path": "photos/thumb/cp-lr1-window-evening.webp",
+   "sha256": "7b88d08ceb5625a7456217b2c87670f31250623efce3a67491c97bbcd873db8a"
+  },
+  {
+   "bytes": 15379,
+   "path": "photos/views.json",
+   "sha256": "56d75ec73fa19cff9d6c04d6f0d6add8bb1510bb6565f2f11bb93b3bf9dd7510"
+  },
+  {
+   "bytes": 160224,
+   "path": "photos/web/cp-bed1-headboard.webp",
+   "sha256": "3e9184d908949a7cb75281171b7420e7c6aef0119a1d80ca7e04cf83e66037bb"
+  },
+  {
+   "bytes": 160646,
+   "path": "photos/web/cp-bed1-oblique.webp",
+   "sha256": "acb358d1ad9e45e258f3394d3e330ab96ae3edc89261c401ae4f042ec6facd20"
+  },
+  {
+   "bytes": 177054,
+   "path": "photos/web/cp-bed1-side.webp",
+   "sha256": "99f765ee9008f244215cf83a04ab8810e51a498cf0d5aebd388bef2b7c0810ab"
+  },
+  {
+   "bytes": 228124,
+   "path": "photos/web/cp-bed1-wide.webp",
+   "sha256": "017cfb42ecdf2820ffdb5ef203a228c7146f3c86f40280d382ec5e0f3c37ae67"
+  },
+  {
+   "bytes": 63668,
+   "path": "photos/web/cp-hall-rear.webp",
+   "sha256": "9bbbd643eb9b3418edfe395588151e67306660029d08668cdbfa46a0ec15ad99"
+  },
+  {
+   "bytes": 119254,
+   "path": "photos/web/cp-hall-shoe.webp",
+   "sha256": "243a486949a3edbeca65ac976cdcfaa4e95d6747e208ef4bd9450045ea7b5e07"
+  },
+  {
+   "bytes": 93910,
+   "path": "photos/web/cp-k-cabinets.webp",
+   "sha256": "b3f198584997afd37b1c30d058429a017f558d96d541e8300c9950c3b3d7266f"
+  },
+  {
+   "bytes": 162310,
+   "path": "photos/web/cp-k-wide.webp",
+   "sha256": "77877280be75fdecde6872e49d53476c8a6ce2a8f742de7ed827c33fd1ac59f7"
+  },
+  {
+   "bytes": 197120,
+   "path": "photos/web/cp-loft-bed.webp",
+   "sha256": "e67c42ecfdd1cdeb26aa238e45a97e87d9f0bb2722d1cabf9d7792364a79129b"
+  },
+  {
+   "bytes": 194382,
+   "path": "photos/web/cp-loft-wide.webp",
+   "sha256": "56ac8aacced66b5af0b35c90bbc68e7d9a442197680a93d3dee88981349d44bd"
+  },
+  {
+   "bytes": 201114,
+   "path": "photos/web/cp-lr1-tv.webp",
+   "sha256": "5be3d0430ccd33be4facd057109c6aca296ad8973e2f8e917bdd0e51764630ca"
+  },
+  {
+   "bytes": 274390,
+   "path": "photos/web/cp-lr1-window-day.webp",
+   "sha256": "6fec80aaf9de5aeba11633f7f72188ea5841b034ca8c9222899ae9ed56413e4a"
+  },
+  {
+   "bytes": 235758,
+   "path": "photos/web/cp-lr1-window-evening.webp",
+   "sha256": "20676164da9234d9e1d74c888e13b49df0068329a20b83efa4eb05357c80c218"
+  },
+  {
    "bytes": 6345,
    "path": "src/bake.js",
    "sha256": "17b7e600883badaf4fe8b5f599da442f18a8fb087d0dd16c8aa09acd714e5b1c"
@@ -354,9 +489,9 @@
    "sha256": "600904e5530f14da09da49380e21ebd7ef176a88a129f80d81ec7042a1e3102f"
   },
   {
-   "bytes": 20517,
+   "bytes": 21257,
    "path": "src/roomphotos.js",
-   "sha256": "8c1094b01d9c2c619242a96808e73d890686c13692c16c1664792e74e539a24e"
+   "sha256": "f51f277d12bc3f12b4a5d34058cf7875bee1e0c595595f113cc91c2ce5ef49ba"
   },
   {
    "bytes": 44157,

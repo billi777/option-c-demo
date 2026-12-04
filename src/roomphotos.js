@@ -26,17 +26,23 @@ export function validViews(idx, manifest) {
 }
 
 export async function loadRoomPhotos(manifest) {
-  if (document.querySelector('meta[name="dsg-public"]')) return null;   // static public deployment (ADR 0026): never ask the host for private routes
+  const pub = document.querySelector('meta[name="dsg-public"]');
+  let base = null;
+  if (pub) {   // static public deployment (ADR 0026/0028): never ask the host for private routes; approved images only, relative to the page
+    const m = document.querySelector('meta[name="dsg-photos"]');
+    if (!m) return null;
+    base = new URL(m.content, location.href);
+  }
   let idx;
   try {
-    const res = await fetch(`${location.origin}${PREFIX}views.json`, { cache: 'no-store' });
+    const res = await fetch(pub ? new URL('views.json', base).href : `${location.origin}${PREFIX}views.json`, { cache: 'no-store' });
     if (!res.ok) return null;
     idx = await res.json();
   } catch { return null; }
   if (!String(idx?.format ?? '').startsWith('dsg-room-photos-index/')) return null;
   const views = validViews(idx, manifest);
   if (!views.length) return null;
-  return { idx, views, url: (f) => new URL(`${PREFIX}${f}`, location.origin).href };
+  return { idx, views, url: (f) => (pub ? new URL(f, base).href : new URL(`${PREFIX}${f}`, location.origin).href) };
 }
 
 const LIVE_KEYS = [['floor_finish', 'floor_finish', 'floor finish'], ['wall_colour', 'wall_colour', 'wall colour'],
@@ -205,6 +211,14 @@ export function setupRoomPhotos(deps, data) {
   const showCaption = (v) => {
     const r = v.render ?? {};
     capTitle.textContent = `${roomName(v.room)} · ${v.title}`;
+    if (v.imported) {            // an image that is NOT a render of this model: say so, and never compare it with the live settings
+      capSaved.textContent = `${v.imported.label} · ${v.imported.disclaimer}`;
+      capSaved.title = v.imported.note ?? '';
+      capWarn.hidden = true;
+      counter.textContent = `Photograph ${views.indexOf(v) + 1} of ${views.length}`;
+      capStatus.textContent = v.status ?? 'ILLUSTRATIVE';
+      return;
+    }
     const when = v.rendered_at ? String(v.rendered_at).slice(0, 10) : '';
     capSaved.textContent = `Saved visualisation (does not change with the live viewer) · ${r.engine ?? 'Cycles'} ${r.samples ?? ''} `
       + `samples${r.resolution ? ` · ${r.resolution[0]}×${r.resolution[1]}` : ''}${when ? ` · ${when}` : ''}`;

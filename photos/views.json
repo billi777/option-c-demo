@@ -1,0 +1,619 @@
+{
+ "build": "proposed-c07aa97133649ed2-preliminary",
+ "format": "dsg-room-photos-index/1",
+ "property": "development-property",
+ "status": "ILLUSTRATIVE",
+ "views": [
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 60,
+    "position": [
+     6.3,
+     1.48,
+     -5.6
+    ],
+    "target": [
+     6.3,
+     1.15,
+     -0.3
+    ]
+   },
+   "camera_id": "pv-lr1-window",
+   "fov_type": null,
+   "id": "cp-lr1-window-day",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-lr1-window-day.webp",
+    "thumb_bytes": 10296,
+    "web": "web/cp-lr1-window-day.webp",
+    "web_bytes": 274390
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R05",
+   "room_name": "Living room 1 (old Snug + Lounge)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Towards the window (day)"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 60,
+    "position": [
+     6.3,
+     1.48,
+     -5.6
+    ],
+    "target": [
+     6.3,
+     1.15,
+     -0.3
+    ]
+   },
+   "camera_id": "pv-lr1-window",
+   "fov_type": null,
+   "id": "cp-lr1-window-evening",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-lr1-window-evening.webp",
+    "thumb_bytes": 10848,
+    "web": "web/cp-lr1-window-evening.webp",
+    "web_bytes": 235758
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R05",
+   "room_name": "Living room 1 (old Snug + Lounge)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Towards the window (evening)"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 62,
+    "position": [
+     7.5,
+     1.45,
+     -6.7
+    ],
+    "target": [
+     4.69,
+     1.0,
+     -2.85
+    ]
+   },
+   "camera_id": "pv-lr1-tv",
+   "fov_type": null,
+   "id": "cp-lr1-tv",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-lr1-tv.webp",
+    "thumb_bytes": 13204,
+    "web": "web/cp-lr1-tv.webp",
+    "web_bytes": 201114
+   },
+   "imported": {
+    "confidence": "medium",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R05",
+   "room_name": "Living room 1 (old Snug + Lounge)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Facing the TV wall (wide)"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 78,
+    "position": [
+     6.9,
+     1.48,
+     -9.0
+    ],
+    "target": [
+     1.0,
+     0.95,
+     -9.0
+    ]
+   },
+   "camera_id": "pv-k-wide",
+   "fov_type": null,
+   "id": "cp-k-wide",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-k-wide.webp",
+    "thumb_bytes": 11832,
+    "web": "web/cp-k-wide.webp",
+    "web_bytes": 162310
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R01",
+   "room_name": "Kitchen / Diner",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Kitchen and dining"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 62,
+    "position": [
+     4.4,
+     1.48,
+     -10.3
+    ],
+    "target": [
+     2.0,
+     1.05,
+     -7.5
+    ]
+   },
+   "camera_id": "pv-k-cabinets",
+   "fov_type": null,
+   "id": "cp-k-cabinets",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-k-cabinets.webp",
+    "thumb_bytes": 7168,
+    "web": "web/cp-k-cabinets.webp",
+    "web_bytes": 93910
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R01",
+   "room_name": "Kitchen / Diner",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Kitchen cabinets and appliances"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 60,
+    "position": [
+     4.1,
+     1.48,
+     -6.6
+    ],
+    "target": [
+     3.35,
+     1.1,
+     -1.8
+    ]
+   },
+   "camera_id": "pv-hall-rear",
+   "fov_type": null,
+   "id": "cp-hall-rear",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-hall-rear.webp",
+    "thumb_bytes": 4100,
+    "web": "web/cp-hall-rear.webp",
+    "web_bytes": 63668
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R04",
+   "room_name": "Lobby + Hall (incl. extension)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Hall towards the garden door"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 46,
+    "position": [
+     4.35,
+     1.48,
+     -3.9
+    ],
+    "target": [
+     3.25,
+     0.8,
+     -2.5
+    ]
+   },
+   "camera_id": "pv-hall-shoe",
+   "fov_type": null,
+   "id": "cp-hall-shoe",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-hall-shoe.webp",
+    "thumb_bytes": 6200,
+    "web": "web/cp-hall-shoe.webp",
+    "web_bytes": 119254
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R04",
+   "room_name": "Lobby + Hall (incl. extension)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Under-stair shoe storage"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 76,
+    "position": [
+     7.55,
+     4.08,
+     -0.35
+    ],
+    "target": [
+     5.4,
+     3.7,
+     -2.8
+    ]
+   },
+   "camera_id": "pv-bed1-foot",
+   "fov_type": null,
+   "id": "cp-bed1-wide",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-bed1-wide.webp",
+    "thumb_bytes": 10084,
+    "web": "web/cp-bed1-wide.webp",
+    "web_bytes": 228124
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "FF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "FF-R08",
+   "room_name": "Bedroom 1",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Bedroom 1 from the door"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 46,
+    "position": [
+     5.5,
+     4.08,
+     -2.8
+    ],
+    "target": [
+     7.88,
+     3.9,
+     -1.8
+    ]
+   },
+   "camera_id": "pv-bed1-slats",
+   "fov_type": null,
+   "id": "cp-bed1-headboard",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-bed1-headboard.webp",
+    "thumb_bytes": 6862,
+    "web": "web/cp-bed1-headboard.webp",
+    "web_bytes": 160224
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "FF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "FF-R08",
+   "room_name": "Bedroom 1",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Bedroom 1: slat headboard wall"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 76,
+    "position": [
+     5.3,
+     4.08,
+     -0.5
+    ],
+    "target": [
+     7.8,
+     3.7,
+     -2.0
+    ]
+   },
+   "camera_id": "pv-bed1-bed",
+   "fov_type": null,
+   "id": "cp-bed1-oblique",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-bed1-oblique.webp",
+    "thumb_bytes": 8402,
+    "web": "web/cp-bed1-oblique.webp",
+    "web_bytes": 160646
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "FF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "FF-R08",
+   "room_name": "Bedroom 1",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Bedroom 1: bed and wardrobe"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 76,
+    "position": [
+     5.3,
+     4.08,
+     -0.5
+    ],
+    "target": [
+     7.8,
+     3.7,
+     -2.0
+    ]
+   },
+   "camera_id": "pv-bed1-bed",
+   "fov_type": null,
+   "id": "cp-bed1-side",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-bed1-side.webp",
+    "thumb_bytes": 8538,
+    "web": "web/cp-bed1-side.webp",
+    "web_bytes": 177054
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "FF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "FF-R08",
+   "room_name": "Bedroom 1",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Bedroom 1: bed and chest of drawers"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 78,
+    "position": [
+     7.55,
+     6.6,
+     -2.75
+    ],
+    "target": [
+     4.8,
+     6.32,
+     -6.0
+    ]
+   },
+   "camera_id": "pv-loft-wide",
+   "fov_type": null,
+   "id": "cp-loft-wide",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-loft-wide.webp",
+    "thumb_bytes": 8196,
+    "web": "web/cp-loft-wide.webp",
+    "web_bytes": 194382
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "LF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "LF-R01",
+   "room_name": "Loft suite (single room)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Loft suite"
+  },
+  {
+   "camera": {
+    "aspect": 1.7777777777777777,
+    "hfov_deg": 78,
+    "position": [
+     7.55,
+     6.6,
+     -2.75
+    ],
+    "target": [
+     4.8,
+     6.32,
+     -6.0
+    ]
+   },
+   "camera_id": "pv-loft-wide",
+   "fov_type": null,
+   "id": "cp-loft-bed",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/cp-loft-bed.webp",
+    "thumb_bytes": 10224,
+    "web": "web/cp-loft-bed.webp",
+    "web_bytes": 197120
+   },
+   "imported": {
+    "confidence": "medium",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "direction"
+   },
+   "level": "LF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "LF-R01",
+   "room_name": "Loft suite (single room)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Loft suite: bed and slat wall"
+  }
+ ]
+}
