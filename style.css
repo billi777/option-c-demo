@@ -185,3 +185,7 @@ body.capture #pv-open, body.capture #pv-sidebar { display: none !important; }
   .mm.expanded { top: 46%; }
 }
 body.capture #hud-br { display: none !important; }
+
+#pv-note { position: fixed; left: 50%; bottom: 76px; transform: translateX(-50%); z-index: 30; max-width: min(92vw, 560px); padding: 8px 12px;
+  border-radius: 8px; background: rgba(20,20,24,.88); color: #ffcf8a; font: 13px/1.35 system-ui, sans-serif; text-align: center; pointer-events: none; }
+#pv-note[hidden] { display: none; }

@@ -5,6 +5,7 @@
 // The photographs are SAVED visualisations: they never change with the live finishes, and say so.
 // Nothing here knows about any particular property: rooms, titles, cameras and the design configuration come from
 // the index file.
+import { entryPose, findWalkableSpot } from './walkspot.js';
 const PREFIX = '/room-photos/';
 const $el = (tag, cls, text) => {
   const e = document.createElement(tag);
@@ -64,6 +65,7 @@ export function configMismatch(saved, live) {
 
 export function setupRoomPhotos(deps, data) {
   const { THREE, camera, orbit, walk, canvas, getMode, setMode, setCut, levelOrder, getRoomId, getChoices, hold, release,
+    manifest = null, setWalkFov = () => {}, walkFovRange = [55, 90], goToRoom = () => {}, goToStart = () => {},
     roomName: houseRoomName, levelName = (id) => id, showOutbuildings = () => {} } = deps;
   const { idx, url } = data;
   // the display order is the index order (the property's own ordering): exterior first, then floors from the ground up
@@ -74,7 +76,7 @@ export function setupRoomPhotos(deps, data) {
   for (const v of views) byRoom.set(v.room, [...(byRoom.get(v.room) ?? []), v]);
 
   let activeId = null;
-  let before = null;            // the explore state to return to
+  let lastEntry = null;         // what the last Back to Explore did (position, direction, any adjustment)
   let tween = null;
   let ready = false;
   const thumbsLoaded = { done: false };
@@ -288,11 +290,6 @@ export function setupRoomPhotos(deps, data) {
   const open = (id, { instant = false } = {}) => {
     const v = views.find((x) => x.id === id);
     if (!v) return false;
-    if (!before) {
-      const mode = getMode();
-      before = { mode, feet: walk.feet.clone(), yaw: walk.yaw, pos: camera.position.clone(), quat: camera.quaternion.clone(),
-        fov: camera.fov, target: orbit.target.clone() };
-    }
     if (getMode() !== 'orbit') setMode('orbit');          // the saved camera is a free camera, like Drone
     setCut(levelOrder[v.level] ?? null);                    // floors above are cut away: floor isolation is respected
     hold(`pv:${v.id}`);
@@ -314,22 +311,67 @@ export function setupRoomPhotos(deps, data) {
     render();
     return true;
   };
+  // Back to Explore: stay where the SELECTED photograph was taken (never the position from before Photos was opened), looking
+  // the same way, on the same floor and room, in Walk mode. The saved camera is not changed; an unwalkable spot is replaced
+  // by the nearest walkable one in the room and the adjustment is reported (lastEntry + a short on-screen note).
+  const note = $el('div', 'pv-note'); note.id = 'pv-note'; note.hidden = true;
+  document.body.appendChild(note);
+  let noteTimer = null;
+  const roomRings = (v) => manifest?.minimap?.levels?.[v.level]?.rooms?.find((r) => r.id === v.room)?.polys ?? null;
+  const enterWalk = (v) => {
+    const c = v.camera;
+    const pose = entryPose(c, camera.aspect, walkFovRange);
+    const feetY = c.position[1] - walk.eyeHeight;
+    setMode('walk', { skipStart: true });                    // floors are uncut and the walk colliders are live from here
+    const ctx = new THREE.Vector3();
+    const free = (x, z) => {
+      ctx.set(x, feetY, z);
+      const keep = walk.feet.clone();
+      walk.feet.copy(ctx);
+      const g = walk._groundBelow();
+      let ok = g !== null && Math.abs(g - feetY) <= 0.5;
+      if (ok) {
+        walk.feet.y = g;
+        ok = !walk.headBlocked() && !['x', 'z'].some((a) => [1, -1].some((s) => walk._blocked(new THREE.Vector3(a === 'x' ? s : 0, 0, a === 'z' ? s : 0), 0)));
+      }
+      walk.feet.copy(keep);
+      return ok;
+    };
+    const rings = roomRings(v);
+    const spot = findWalkableSpot([c.position[0], c.position[2]], { polys: rings, isFree: free });
+    let how = 'exact';
+    if (spot) {
+      walk.setPose(new THREE.Vector3(spot.x, feetY, spot.z), pose.yaw);
+      if (spot.moved) how = 'nearest walkable spot';
+    } else {                                                  // nothing walkable near the saved position: the room's own start
+      v.room.startsWith('OB-') || v.room === 'SITE' ? goToStart() : goToRoom(v.room);
+      walk.yaw = pose.yaw;
+      how = 'room start point';
+    }
+    walk.pitch = pose.pitch;
+    walk._apply();
+    setWalkFov(pose.fov, false);
+    const dx = walk.feet.x - c.position[0], dz = walk.feet.z - c.position[2];
+    lastEntry = { id: v.id, room: v.room, level: v.level, how, moved_m: Math.hypot(dx, dz), saved_eye: [...c.position],
+      eye: camera.position.toArray(), yaw: pose.yaw, pitch: pose.pitch, saved_vfov: pose.vfov, fov: pose.fov, fov_clamped: pose.fovClamped };
+    if (how !== 'exact') {
+      const msg = `The saved camera spot is not walkable: moved ${lastEntry.moved_m.toFixed(2)} m (${how}), same room, same view direction.`;
+      console.info(`[room photos] ${v.id}: ${msg}`);
+      note.textContent = msg;
+      note.hidden = false;
+      clearTimeout(noteTimer);
+      noteTimer = setTimeout(() => { note.hidden = true; }, 7000);
+    }
+  };
   const close = () => {
     if (!activeId) return false;
+    const v = views.find((x) => x.id === activeId);
     activeId = null;
     tween = null;
     stage.hidden = true;
     stage.classList.remove('ready');
     release();
-    const b = before;
-    before = null;
-    if (b) {
-      if (b.mode === 'walk') { setMode('walk', { skipStart: true }); walk.setPose(b.feet, b.yaw); walk._apply(); }
-      else {
-        camera.position.copy(b.pos); camera.quaternion.copy(b.quat); camera.fov = b.fov; camera.updateProjectionMatrix();
-        orbit.target.copy(b.target); orbit.update();
-      }
-    }
+    if (v) enterWalk(v);
     render();
     return true;
   };
@@ -339,7 +381,7 @@ export function setupRoomPhotos(deps, data) {
   // the existing toolbar (Drone / Walk / Reset / floor buttons / Go to room) remains in charge: using it leaves the photograph
   for (const sel of ['#mode-orbit', '#mode-walk', '#reset', '#room']) {
     document.querySelector(sel)?.addEventListener(sel === '#room' ? 'change' : 'click', () => {
-      if (activeId) { activeId = null; tween = null; stage.hidden = true; stage.classList.remove('ready'); before = null; render(); }
+      if (activeId) { activeId = null; tween = null; stage.hidden = true; stage.classList.remove('ready'); render(); }
     });
   }
   // ---------------------------------------------------------------- zoom, pan, swipe, fullscreen
@@ -400,7 +442,7 @@ export function setupRoomPhotos(deps, data) {
   ready = true;
   const api = {
     views, idx, open, close, ready: () => ready, update: (dt) => { if (tween) tween.update(dt); },
-    isActive: () => activeId, isMoving: () => !!tween, stage, img, caption, drawer, sidebar, box, showList, zoom: Z, zoomBy, resetZoom,
+    isActive: () => activeId, lastEntry: () => lastEntry, enterWalk, isMoving: () => !!tween, stage, img, caption, drawer, sidebar, box, showList, zoom: Z, zoomBy, resetZoom,
     imageShown: () => img.classList.contains('shown'), configMismatch: (saved) => configMismatch(saved, getChoices()),
     render,
   };

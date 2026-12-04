@@ -628,6 +628,8 @@ async function main() {
   const pvData = q.get('pv') === '0' ? null : await loadRoomPhotos(m);
   const pv = pvData ? setupRoomPhotos({
     THREE, camera, orbit, walk, canvas, getMode: () => mode, setMode, setCut,
+    manifest: m, setWalkFov, walkFovRange: [camCfg.walk_fov_min_deg, camCfg.walk_fov_max_deg],
+    goToRoom: (id) => goToRoom(id), goToStart: () => goToStart(),
     levelOrder, getRoomId: () => roomSel.value, getChoices: () => ({ ...choices }),
     hold: (id) => { held = id; orbit.enabled = false; }, release,
     roomName: (id) => m.rooms.find((r) => r.id === id)?.name ?? id,
