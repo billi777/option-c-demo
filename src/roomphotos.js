@@ -65,7 +65,7 @@ export function configMismatch(saved, live) {
 
 export function setupRoomPhotos(deps, data) {
   const { THREE, camera, orbit, walk, canvas, getMode, setMode, setCut, levelOrder, getRoomId, getChoices, hold, release,
-    manifest = null, setWalkFov = () => {}, walkFovRange = [55, 90], goToRoom = () => {}, goToStart = () => {},
+    manifest = null, setWalkFov = () => {}, walkFovRange = [55, 90], walkFovDefault = null, goToRoom = () => {}, goToStart = () => {},
     roomName: houseRoomName, levelName = (id) => id, showOutbuildings = () => {} } = deps;
   const { idx, url } = data;
   // the display order is the index order (the property's own ordering): exterior first, then floors from the ground up
@@ -320,7 +320,7 @@ export function setupRoomPhotos(deps, data) {
   const roomRings = (v) => manifest?.minimap?.levels?.[v.level]?.rooms?.find((r) => r.id === v.room)?.polys ?? null;
   const enterWalk = (v) => {
     const c = v.camera;
-    const pose = entryPose(c, camera.aspect, walkFovRange);
+    const pose = entryPose(c, camera.aspect, walkFovRange, walkFovDefault);
     const feetY = c.position[1] - walk.eyeHeight;
     setMode('walk', { skipStart: true });                    // floors are uncut and the walk colliders are live from here
     const ctx = new THREE.Vector3();

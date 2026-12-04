@@ -9,13 +9,15 @@ import { vfovFromHfov } from './photoview.js';
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 
 /** Walk yaw / pitch (radians) that look along the saved camera's direction (walk forward = (-sin yaw, 0, -cos yaw)). */
-export function entryPose(cam, aspect, [fovMin, fovMax]) {
+export function entryPose(cam, aspect, [fovMin, fovMax], fovDefault = null) {
   const d = [cam.target[0] - cam.position[0], cam.target[1] - cam.position[1], cam.target[2] - cam.position[2]];
   const n = Math.hypot(...d) || 1;
   const u = d.map((v) => v / n);
   const vfov = vfovFromHfov(cam.hfov_deg, aspect);
-  const fov = clamp(vfov, fovMin, fovMax);
-  return { dir: u, yaw: Math.atan2(-u[0], -u[2]), pitch: clamp(Math.asin(clamp(u[1], -1, 1)), -1.45, 1.45), vfov, fov, fovClamped: Math.abs(fov - vfov) > 1e-6 };
+  // Walk mode uses the property's default vertical FOV when it has one (Back to Explore never re-derives it from the photograph);
+  // otherwise the photograph's own vertical FOV, held within the Walk range.
+  const fov = fovDefault != null ? clamp(fovDefault, fovMin, fovMax) : clamp(vfov, fovMin, fovMax);
+  return { dir: u, yaw: Math.atan2(-u[0], -u[2]), pitch: clamp(Math.asin(clamp(u[1], -1, 1)), -1.45, 1.45), vfov, fov, fovClamped: fovDefault == null && Math.abs(fov - vfov) > 1e-6 };
 }
 
 export function pointInPolys(x, z, polys) {

@@ -79,6 +79,7 @@ async function main() {
 
   // Camera settings: walk FOV (wider on touch), adjustable in walk mode within min..max; Drone FOV fixed.
   const camCfg = { ...DEFAULT_CAMERA, ...(m.camera || {}) };
+  const defs = m.defaults ?? {};   // this property's owner-preferred presentation defaults (viewer-config.json); none = engine defaults
   const touch = q.get('touch') === '1' || matchMedia('(pointer: coarse)').matches;
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.5 : 2));   // mobile: cap the fill cost
   const fovParam = Number(q.get('fov'));
@@ -103,7 +104,8 @@ async function main() {
   // option targets it (floor family, surface category, whole exterior). Geometry never changes.
   // quality tiers (ADR 0017): Performance (legacy id 'mobile') / High Quality ('desktop'); ?quality= takes either spelling
   const qualityParam = q.get('quality') ? LEGACY_ID[tierOf(q.get('quality'))] : null;
-  const startQuality = qualityParam ?? (touch ? 'mobile' : 'desktop');
+  const deviceQuality = touch ? 'mobile' : 'desktop';
+  const startQuality = qualityParam ?? defs.quality ?? deviceQuality;
   const mats = new MaterialSystem(m.visual, { mobile: startQuality === 'mobile', base: new URL('.', url).href });
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0xd04040, transparent: true, opacity: 0.3,
     side: THREE.DoubleSide, depthWrite: false });
@@ -213,7 +215,7 @@ async function main() {
   const scaleKey = (v) => (SCALES[v] ? v : ({ 100: 'native', 75: 'balanced', 50: 'performance' })[v] ?? null);
   const stored = (() => { try { return localStorage.getItem('dsg.renderScale'); } catch { return null; } })();
   const deviceDefault = touch || Math.min(screen.width, screen.height) < 700 ? 'balanced' : 'native';
-  let scaleChoice = scaleKey(q.get('scale')) ?? scaleKey(stored) ?? deviceDefault;
+  let scaleChoice = scaleKey(q.get('scale')) ?? scaleKey(stored) ?? scaleKey(defs.render_scale) ?? deviceDefault;
   light.setRenderScale(SCALES[scaleChoice]);
   const scaleBody = $('scale-body');
   scaleBody.innerHTML = '<h3>Render resolution</h3><div class="design-row"><span>3D scale</span><select id="render-scale" title="Changes only the 3D render resolution: not the field of view, collision, interface or minimap"></select></div>';
@@ -237,7 +239,7 @@ async function main() {
   // ---- furniture (presentation layer, separate from the building; visual only, not collidable)
   const furnSpec = m.visual?.furniture;
   const modeParam = ['off', 'essential', 'furnished', 'styled'].includes(q.get('furniture')) ? q.get('furniture') : null;
-  const furnitureMode = modeParam ?? (touch ? furnSpec?.mobile_default : furnSpec?.default_mode) ?? 'off';
+  const furnitureMode = modeParam ?? defs.furniture ?? (touch ? furnSpec?.mobile_default : furnSpec?.default_mode) ?? 'off';
   // the self-test checks the public contract (budgets, counts), so it never loads private local models
   const localModels = (q.get('local') === '0' || q.get('selftest') === '1') ? null : await loadLocalModels((q.get('local') || '').split(',').filter((x) => x.startsWith('-')).map((x) => x.slice(1)));
   if (localModels) {
@@ -274,7 +276,7 @@ async function main() {
       onDaylight: (f) => light.setDaylight(f),
       onBloom: (v) => light.setBloom(v),
     });
-    const sceneName = m.lighting.scenes[q.get('lighting')] ? q.get('lighting') : m.lighting.default_scene;
+    const sceneName = m.lighting.scenes[q.get('lighting')] ? q.get('lighting') : (m.lighting.scenes[defs.lighting_scene] ? defs.lighting_scene : m.lighting.default_scene);
     const syncBake = (n) => { if (bake?.hasScenes?.()) { bake.setScene(meshes, n); leds.setBaked(true); } };
     leds.setScene(sceneName);
     syncBake(sceneName);
@@ -556,7 +558,11 @@ async function main() {
   if (options.length) {
     renderDesignPanel(designBody, options, mats, choices, setChoice);
     $('design-toggle').onclick = () => { designPanel.hidden = !designPanel.hidden; };
-    // review deep links: ?finish=<floor choice> (compat) and ?design=<option>:<choice>,...
+    // the property's owner-preferred finishes (data), then review deep links: ?finish=<floor choice> (compat) and ?design=<option>:<choice>,...
+    for (const [id, v] of Object.entries(defs.choices ?? {})) {
+      const opt = options.find((o) => o.id === id);
+      if (opt && v && opt.choices.includes(v)) await setChoice(opt, v);
+    }
     const pre = (q.get('design') || '').split(',').filter(Boolean).map((s) => s.split(':'));
     if (q.get('finish')) pre.push(['floor_finish', q.get('finish')]);
     for (const [id, v] of pre) {
@@ -566,6 +572,24 @@ async function main() {
     renderDesignPanel(designBody, options, mats, choices, setChoice);
     if (q.get('panel') === '1') designPanel.hidden = false;
   } else $('design-toggle').hidden = true;
+  // Reset Design: back to THIS property's defaults (finishes, furniture, quality, lighting scene, render scale); never the
+  // camera. Options the defaults do not mention return to "as designed" / the engine default.
+  const resetDesign = async () => {
+    for (const opt of options) {
+      const kind = Object.keys(opt.target || {})[0];
+      const want = kind === 'furniture' ? (defs.furniture ?? (touch ? furnSpec?.mobile_default : furnSpec?.default_mode) ?? 'off')
+        : kind === 'quality' ? (defs.quality ?? deviceQuality) : (defs.choices?.[opt.id] ?? null);
+      if ((choices[opt.id] ?? null) !== want) await setChoice(opt, want);
+    }
+    const ls = $('lighting-scene');
+    const sceneWant = m.lighting?.scenes?.[defs.lighting_scene] ? defs.lighting_scene : m.lighting?.default_scene;
+    if (ls && sceneWant && ls.value !== sceneWant) { ls.value = sceneWant; ls.onchange(); }
+    setScale(scaleKey(defs.render_scale) ?? deviceDefault);
+    renderDesignPanel(designBody, options, mats, choices, setChoice);
+    light.invalidate?.();
+  };
+  const resetBtn = $('design-reset');
+  if (resetBtn) resetBtn.onclick = () => { resetDesign(); };
 
   const fsBtn = $('fullscreen');
   const fsEl = document.documentElement;
@@ -628,7 +652,7 @@ async function main() {
   const pvData = q.get('pv') === '0' ? null : await loadRoomPhotos(m);
   const pv = pvData ? setupRoomPhotos({
     THREE, camera, orbit, walk, canvas, getMode: () => mode, setMode, setCut,
-    manifest: m, setWalkFov, walkFovRange: [camCfg.walk_fov_min_deg, camCfg.walk_fov_max_deg],
+    manifest: m, setWalkFov, walkFovRange: [camCfg.walk_fov_min_deg, camCfg.walk_fov_max_deg], walkFovDefault,
     goToRoom: (id) => goToRoom(id), goToStart: () => goToStart(),
     levelOrder, getRoomId: () => roomSel.value, getChoices: () => ({ ...choices }),
     hold: (id) => { held = id; orbit.enabled = false; }, release,
@@ -715,7 +739,7 @@ async function main() {
     walkFovDefault, getWalkFov: () => walkFov, setWalkFov, getMode: () => mode, getCut: () => cut,
     getFly: () => fly, camCfg, canvas, reset: () => $('reset').onclick(),
     mats, floorMeshes, renderer, scene, setChoice, getExterior: () => exterior, localModels, getChoices: () => ({ ...choices }), furn, light,
-    readyMs, startTextureBytes, startDrawCalls, batcher, applyCamera, getHeld: () => held, bake, roomPhotos: pv, photoView,
+    readyMs, startTextureBytes, startDrawCalls, batcher, applyCamera, getHeld: () => held, resetDesign, defaults: defs, getLightingScene: () => leds?.sceneName ?? null, bake, roomPhotos: pv, photoView,
     minimap, fps, mapState, leds, outbuildings: obs, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
   };
 

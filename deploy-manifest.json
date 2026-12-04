@@ -1,6 +1,6 @@
 {
  "base_path": "/option-c-demo/",
- "build": "proposed-c07aa97133649ed2-preliminary",
+ "build": "proposed-9ad7d6e3ebb6b466-preliminary",
  "file_count": 104,
  "files": [
   {
@@ -9,9 +9,9 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 4148,
+   "bytes": 4301,
    "path": "index.html",
-   "sha256": "51619c1f2472d00c0e059192fc919d04f2c7ee8d1eace39afca13135f94b7ee0"
+   "sha256": "7703646a6c5860a007ba423502b31b5a7c35b64ecb78ccda7094da735b1f5ae4"
   },
   {
    "bytes": 1330412,
@@ -269,9 +269,9 @@
    "sha256": "f436484b0b8f468a3e2e591a089fdbc2ff996c92c6a0d8a9b4110f1fa3c2375e"
   },
   {
-   "bytes": 413686,
+   "bytes": 389965,
    "path": "model/viewer.json",
-   "sha256": "12c0f86b03633bc0e59c2f96f17c57d7a2fa5942a2c083dea1492d1dda850f11"
+   "sha256": "224f0b2a84176d6634c0a2df5f023cfe1585a4584d42aa21584fbf40ec6ae427"
   },
   {
    "bytes": 6862,
@@ -341,7 +341,7 @@
   {
    "bytes": 15379,
    "path": "photos/views.json",
-   "sha256": "56d75ec73fa19cff9d6c04d6f0d6add8bb1510bb6565f2f11bb93b3bf9dd7510"
+   "sha256": "24a9d8c4b319f5d8b954f44b36ca5c1001f89b93bf63c845b8b7c221ba80e23b"
   },
   {
    "bytes": 160224,
@@ -454,9 +454,9 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 39672,
+   "bytes": 41495,
    "path": "src/main.js",
-   "sha256": "1c6b8c270f147b639f11c4b528c15169b800b5b96d587b5d65edc59d93c67871"
+   "sha256": "2bc7aab2688726acdd492eae6fa4c31f64ac048a12be4427d00d8e2783e9f313"
   },
   {
    "bytes": 26932,
@@ -489,9 +489,9 @@
    "sha256": "600904e5530f14da09da49380e21ebd7ef176a88a129f80d81ec7042a1e3102f"
   },
   {
-   "bytes": 23767,
+   "bytes": 23806,
    "path": "src/roomphotos.js",
-   "sha256": "546f6c286c5caa97b514d4857be6606cca638601b006225e05f867d2cb8dd415"
+   "sha256": "e45835e04683cf9ec2ce74e1f63889e7ffc8873b07ee16b6c7cc7dd27530c0cc"
   },
   {
    "bytes": 44157,
@@ -509,14 +509,14 @@
    "sha256": "01e34d496c2ee8ecd003daf50d6e34e7cb111c48d41c0ab60eb33986491bae9e"
   },
   {
-   "bytes": 3153,
+   "bytes": 3460,
    "path": "src/walkspot.js",
-   "sha256": "1c980b929a09449a2372e39a7698ef0ba2a7243afcc4b51eeee5a0b171fdd7be"
+   "sha256": "c63299a33578892296bf6f10fbbbe238dd548c97893587f743866b4312bde22d"
   },
   {
-   "bytes": 12948,
+   "bytes": 13222,
    "path": "style.css",
-   "sha256": "25b2e02125a79936a8759107c84e1f441933a187283cc9923d71cda908bac1bd"
+   "sha256": "94e33109eb02db603584813037251cd3e8c3e14aa0193f98d2289d521c0e8f34"
   }
  ],
  "format": "dsg-deploy-package/1",
