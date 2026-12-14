@@ -243,7 +243,9 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
     const fwd = new THREE.Vector3(-Math.sin(walk.yaw), 0, -Math.cos(walk.yaw));
     const facing = fwd.dot(new THREE.Vector3(...ws.dir)) > 0.99;
     let entered = null;
+    // walk in through the opening; an entrance lobby/porch between the door and the first room is not a room, so keep going (up to 4 m past it)
     simulate(walk, (ws.distance_m + 1.5) / walk.speed);
+    for (let extra = 0; extra < 4 && !(slabUnder(walk.feet, null) && roomUnder(walk.feet)); extra += 0.5) simulate(walk, 0.5 / walk.speed);
     entered = slabUnder(walk.feet, null) ? roomUnder(walk.feet) : null;
     viewer.walk.setPose(new THREE.Vector3(0, 0, 0), 0);
     viewer.reset();
@@ -563,7 +565,8 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
       await viewer.setChoice(opt, null);
     }
     // external material maps (requested when their finish is first used, e.g. by the floor switches above)
-    const matFins = Object.entries(vis.finishes).filter(([, x]) => x.external?.available);
+    const smoothPaint = !!manifest.defaults?.look?.smooth_paint;   // ADR 0041: painted surfaces are plain smooth plaster, no photographic map
+    const matFins = Object.entries(vis.finishes).filter(([, x]) => x.external?.available && !(smoothPaint && x.family === 'paint'));
     const matRoles = matFins.map(([, x]) => x.external.role);
     for (const [fid] of matFins) mats.material(fid, THREE.FrontSide);
     await mats.ready();
@@ -590,7 +593,8 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
     const mats = viewer.mats;
     await mats.ready();
     const live = meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.finish);
-    const photo = live.filter((o) => mats.finish(o.userData.finish).external?.available);
+    const smoothPaint = !!manifest.defaults?.look?.smooth_paint;
+    const photo = live.filter((o) => { const fin = mats.finish(o.userData.finish); return fin.external?.available && !(smoothPaint && fin.family === 'paint'); });
     const shown = photo.filter((o) => o.material.userData.external).length;
     const photoOk = shown === photo.length;
     const walnut = vis.finishes.walnut;
@@ -623,7 +627,9 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
     const calls = viewer.startDrawCalls;               // whole house in view at start (worst common case)
     const mobileQ = viewer.light.quality === 'mobile';
     const texMB = viewer.startTextureBytes / 1048576;
-    const budget = mobileQ ? { tex: 32, calls: 110 } : { tex: 80, calls: 130 };
+    // High Quality carries the baked light (one lightmap per room) and the full furniture set (ADR 0038); Performance stays lean
+    const perfTier = viewer.light.tier === 'performance';
+    const budget = mobileQ ? { tex: 32, calls: 110 } : perfTier ? { tex: 80, calls: 130 } : { tex: 128, calls: 400 };
     const budgetOk = texMB <= budget.tex && calls <= budget.calls;
     const ok = photoOk && walnutOk && qualOk && budgetOk;
     if (!ok) failures++;
@@ -698,11 +704,15 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
     for (const v of P.views) {
       P.open(v.id, { instant: true });
       const at = new THREE.Vector3(...v.camera.position);
-      const lv = manifest.levels.find((l) => l.id === v.level)?.order;
-      if (camera.position.distanceTo(at) > 0.005 || viewer.getCut() !== lv || !P.caption.textContent.includes('Saved visualisation')) bad++;
+      // the floor cut follows where the CAMERA stands (camera_level); a camera outside every storey cuts nothing
+      const lv = manifest.levels.find((l) => l.id === (v.camera_level ?? v.level))?.order ?? null;
+      // saved Cycles views say "Saved visualisation"; owner-imported images are labelled as illustrations (ADR 0027)
+      const label = v.imported ? /illustration/i : /Saved visualisation/;
+      if (camera.position.distanceTo(at) > 0.005 || viewer.getCut() !== lv || !label.test(P.caption.textContent)) bad++;
     }
     P.close();
-    const back = viewer.getMode() === before && P.stage.hidden && viewer.getHeld() === null;
+    // Back to Explore leaves the photograph in Walk, where it was taken (ADR 0020), whatever mode Photos was opened from
+    const back = viewer.getMode() === 'walk' && P.stage.hidden && viewer.getHeld() === null;
     if (bad || !back) failures++;
     lines.push(`room photos: ${P.views.length} views, camera pose / floor cut / saved-visualisation label ${bad ? `${bad} FAIL` : 'ok'}; ` +
       `return to explore ${back ? 'ok' : 'FAIL'}`);

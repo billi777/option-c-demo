@@ -6,6 +6,7 @@
 // batches are rebuilt from the sources on the next frame. Geometry is never altered, only copied for drawing.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { clipBelow, capGeometry } from './dollhouse.js';
 
 export const SOURCE_LAYER = 1;   // raycasters must enable this layer (they do: layers.enableAll())
 
@@ -22,12 +23,15 @@ export class RenderBatcher {
     scene.add(this.group);
     for (const s of sources) s.layers.set(SOURCE_LAYER);
     this.signature = null;
+    this.clip = null;           // dollhouse cutaway: { y, kinds, capKinds, capMaterial } (ADR 0037); null = whole building
     this.rebuilds = 0;
     this.stats = { sources: sources.length, batches: 0 };
   }
 
+  setClip(clip) { this.clip = clip; }
+
   currentSignature() {
-    let h = 0;
+    let h = this.clip ? Math.round(this.clip.y * 1000) + 1 : 0;
     for (const s of this.sources) {
       const v = shown(s) ? s.material.id + 1 : 0;
       h = (Math.imul(h, 31) + v) | 0;
@@ -40,21 +44,32 @@ export class RenderBatcher {
     if (sig !== this.signature) {
       this.rebuild();
       this.signature = sig;
+      return true;
     }
+    return false;
   }
 
   rebuild() {
     for (const b of this.group.children) b.geometry.dispose();
     this.group.clear();
     const buckets = new Map();
+    const segs = [];
+    const clip = this.clip;
     for (const s of this.sources) {
       if (!shown(s)) continue;
       s.updateWorldMatrix(true, false);
-      const g = s.geometry.clone();                        // indices kept: cheaper to merge and draw
+      let g = s.geometry.clone();                          // indices kept: cheaper to merge and draw
       // position + normal, and lightmap UVs where a room is baked (ADR 0013)
       for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv1'].includes(name)) g.deleteAttribute(name);
       if (!g.attributes.normal) g.computeVertexNormals();
       g.applyMatrix4(s.matrixWorld);
+      if (clip && clip.kinds.has(s.userData.dsg?.kind)) {   // dollhouse: draw copy cut at the plane; the source stays whole
+        const r = clipBelow(g, clip.y);
+        g.dispose();
+        if (clip.capKinds.has(s.userData.dsg.kind)) for (const sg of r.segs) segs.push(sg);
+        if (!r.geometry) continue;
+        g = r.geometry;
+      }
       const key = `${s.material.id}|${s.castShadow ? 1 : 0}${s.receiveShadow ? 1 : 0}|${g.index ? 'i' : 'n'}${g.attributes.uv1 ? 'l' : ''}`;
       if (!buckets.has(key)) buckets.set(key, { material: s.material, cast: s.castShadow, receive: s.receiveShadow, geoms: [] });
       buckets.get(key).geoms.push(g);
@@ -70,6 +85,16 @@ export class RenderBatcher {
       mesh.matrixAutoUpdate = false;
       mesh.userData.batch = true;
       this.group.add(mesh);
+    }
+    if (clip && segs.length) {
+      const cg = capGeometry(segs, clip.y);
+      if (cg) {
+        const cap = new THREE.Mesh(cg, clip.capMaterial);
+        cap.matrixAutoUpdate = false;
+        cap.userData.batch = true;
+        cap.userData.cap = true;
+        this.group.add(cap);
+      }
     }
     this.rebuilds++;
     this.stats.batches = this.group.children.length;

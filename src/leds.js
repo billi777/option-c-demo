@@ -11,6 +11,7 @@ import * as THREE from 'three';
 const POOL = { high: 4, performance: 2 };
 const LIGHT_GAIN = 0.0004;          // candela per emitter lumen at scene level 1 (calibrated against the Cycles reference)
 const TRIM = new THREE.Color(0xb9bcbe);          // anodised aluminium profile
+const EXTERIOR_GAIN = 0.45;          // facade strips wash the wall gently: the strip itself is the feature (ADR 0042)
 const BAKED_GAIN = 0.3;              // with a baked LED lightmap the live lights only add light to furniture
 
 const v3 = (a) => new THREE.Vector3(a[0], a[1], a[2]);
@@ -78,7 +79,7 @@ function toGeometry(parts) {
  * @param {THREE.Scene} scene
  * @param {object} opts { tier: 'high'|'performance', levelOf: (y) => levelId, onDaylight: (f) => void }
  */
-export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null, onDaylight = () => {}, onBloom = () => {} } = {}) {
+export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null, onDaylight = () => {}, onBloom = () => {}, indoors = () => false } = {}) {
   const root = new THREE.Group();
   root.name = 'led-lighting';
   root.userData.noCollide = true;
@@ -129,10 +130,11 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     glowMeshes.push(mesh);
   }
 
-  // ---- limited realtime lights: a fixed pool (no shader recompiles), assigned to the nearest emitters
+  // ---- limited realtime lights: a small pool assigned to the nearest emitters. A light costs on every surface even at
+  // intensity 0, so the pool is only in the scene (visible) while the lighting scene uses LEDs (ADR 0036)
   const pool = [];
   const size = POOL[tier] ?? POOL.performance;
-  for (let i = 0; i < 4; i++) {          // the pool is always 4 lights; unused ones sit at intensity 0 (no recompiles)
+  for (let i = 0; i < 4; i++) {          // 4 pool lights exist; how many are visible changes only with the scene or the tier
     const l = new THREE.PointLight(0xffd9a8, 0, 4, 2);
     l.castShadow = false;
     l.userData.led = true;
@@ -149,7 +151,13 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     const k = it.reduce((a, e) => a + (e.on ? e.brightness * e.emissive : 0), 0) / it.length;
     return k * lvl;
   };
+  // visibility never follows the camera (that would recompile shaders while walking), only the scene and tier
+  const showPool = () => {
+    const lit = Object.values(state.levels).some((v) => v > 0.001);
+    pool.forEach((l, i) => { l.visible = lit && i < active; });
+  };
   const apply = () => {
+    showPool();
     for (const m of glowMeshes) m.material.emissiveIntensity = emissiveOf(m);
     state.dirty = true;
   };
@@ -157,17 +165,19 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
   /** Pick the nearest emitters (same level as the camera) and give them to the pool. */
   const assign = (camPos) => {
     const lvl = levelOf(camPos);
+    const inside = indoors(camPos);
     const scored = [];
     for (const e of emitters) {
-      if (e.level !== lvl || (state.visibleLevels && !state.visibleLevels.includes(e.level))) continue;
+      // facade lights (ADR 0042) serve a viewer outside the house, whatever the camera height; never an isolated floor
+      if (e.exterior) { if (inside || state.visibleLevels) continue; } else if (e.level !== lvl || (state.visibleLevels && !state.visibleLevels.includes(e.level))) continue;
       const level = state.levels[e.group] ?? 0;
       if (level <= 0.001) continue;
       const d2 = e.pos.distanceToSquared(camPos) + 1;
-      scored.push({ e, level, score: (e.lumens * level) / d2 });
+      scored.push({ e, level, score: ((e.lumens * level) / d2) * (e.exterior ? 100 : 1) });
     }
     scored.sort((a, b) => b.score - a.score);
-    const key = scored.slice(0, active).map((s) => `${s.e.id}:${s.level}`).join('|');
-    if (key === state.lastAssign && !state.dirty) return;
+    const key = `${inside ? 'in' : 'out'}|` + scored.slice(0, active).map((s) => `${s.e.id}:${s.level}`).join('|');
+    if (key === state.lastAssign && !state.dirty) return false;
     state.lastAssign = key;
     state.dirty = false;
     pool.forEach((l, i) => {
@@ -176,8 +186,9 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
       l.position.copy(s.e.pos);
       l.color.copy(s.e.color);
       l.distance = s.e.radius_m;
-      l.intensity = s.e.lumens * s.level * LIGHT_GAIN * 4 * (state.baked ? BAKED_GAIN : 1);
+      l.intensity = s.e.lumens * s.level * LIGHT_GAIN * 4 * (s.e.exterior ? EXTERIOR_GAIN : state.baked ? BAKED_GAIN : 1);
     });
+    return true;
   };
 
   return {
@@ -187,7 +198,7 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     scenes: lighting.scenes,
     /** A baked LED lightmap lights the architecture: the live pool is reduced to a gentle fill for furniture. */
     setBaked(on) { state.baked = on; state.dirty = true; },
-    setTier(t) { active = POOL[t] ?? POOL.performance; state.dirty = true; },
+    setTier(t) { active = POOL[t] ?? POOL.performance; showPool(); state.dirty = true; },
     setScene(name) {
       const sc = lighting.scenes[name];
       if (!sc) return false;
@@ -205,15 +216,15 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     showLevels(ids, cutLevel = null) {
       // the cut floor has no ceiling in the view: its ceiling LEDs would float, so they go with it
       for (const m of [...glowMeshes, ...trimMeshes]) {
+        if (m.userData.plane === 'exterior') { m.visible = !ids; continue; }
         m.visible = (!ids || ids.includes(m.userData.level)) && !(m.userData.plane === 'ceiling' && m.userData.level === cutLevel);
       }
-      for (const l of pool) l.visible = true;
       state.visibleLevels = ids;
       state.dirty = true;
     },
     /** Current dimmer level of a group in the active scene. */
     level(group) { return state.levels[group] ?? 0; },
-    update(camPos) { assign(camPos); },
+    update(camPos) { return assign(camPos); },
     dispose() { scene.remove(root); root.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); },
   };
 }

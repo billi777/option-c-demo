@@ -151,9 +151,15 @@ body.pv-sidebar-open .pv-full { right: 330px; }
 @media (max-width: 640px) {
   #pv-caption { font-size: 11px; }
   .pv-nav { height: 52px; margin-top: -26px; width: 38px; }
-  #pv-stage { align-items: flex-start; padding-top: 52px; }
-  #pv-img { max-height: calc(100vh - 52px - var(--pv-gap, 70px) - 120px); }
+  /* phones: row 1 is the PRELIMINARY badge (z-index above the photo), row 2 is Back to Explore + fullscreen, so nothing overlaps
+     and neither is hidden under the badge; the photograph starts below both rows */
+  #pv-stage { align-items: flex-start; padding-top: calc(100px + env(safe-area-inset-top)); }
+  .pv-explore { top: calc(52px + env(safe-area-inset-top)); left: 10px; transform: none; min-height: 44px; }
+  .pv-full { top: calc(52px + env(safe-area-inset-top)); right: 10px; }
+  #pv-img { max-height: calc(100vh - 100px - env(safe-area-inset-top) - var(--pv-gap, 70px) - 120px); }
 }
+/* short (landscape phone) screens: the badge sits top-right, so the fullscreen button goes just below it */
+@media (max-height: 520px) and (min-width: 641px) { .pv-full { top: calc(52px + env(safe-area-inset-top)); } }
 body.capture #pv-open, body.capture #pv-sidebar { display: none !important; }
 
 /* ---- bottom-right HUD: minimap + FPS counter (never over the centred toolbar on desktop; above it on mobile) */

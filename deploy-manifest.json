@@ -1,7 +1,7 @@
 {
  "base_path": "/option-c-demo/",
  "build": "proposed-9ad7d6e3ebb6b466-preliminary",
- "file_count": 104,
+ "file_count": 106,
  "files": [
   {
    "bytes": 0,
@@ -9,9 +9,9 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 4301,
+   "bytes": 4544,
    "path": "index.html",
-   "sha256": "7703646a6c5860a007ba423502b31b5a7c35b64ecb78ccda7094da735b1f5ae4"
+   "sha256": "024f95f3fc9a4f23add0dfddb2c8cea2cd577feb195cc36ae037c8ffa25b1ab5"
   },
   {
    "bytes": 1330412,
@@ -269,9 +269,9 @@
    "sha256": "f436484b0b8f468a3e2e591a089fdbc2ff996c92c6a0d8a9b4110f1fa3c2375e"
   },
   {
-   "bytes": 389965,
+   "bytes": 426532,
    "path": "model/viewer.json",
-   "sha256": "224f0b2a84176d6634c0a2df5f023cfe1585a4584d42aa21584fbf40ec6ae427"
+   "sha256": "51479d3a8bf583cc3e04a7b1c0f6de932871832a82775ae59b9e3ec676b5675b"
   },
   {
    "bytes": 6862,
@@ -414,14 +414,19 @@
    "sha256": "17b7e600883badaf4fe8b5f599da442f18a8fb087d0dd16c8aa09acd714e5b1c"
   },
   {
-   "bytes": 3216,
+   "bytes": 4214,
    "path": "src/batch.js",
-   "sha256": "fb001c5d8fb622a96c997239e7bc072c6941a4021748f72404f6e9621691dfcb"
+   "sha256": "3982d5cbdf5b7ec75a137749d0915f3b0951dc6bea741622e5ab8462312703df"
   },
   {
    "bytes": 1400,
    "path": "src/design.js",
    "sha256": "9ff7a59eee2674d16f1e38ddab6a4a844d5d46e232b4870fa453149987f3574d"
+  },
+  {
+   "bytes": 4583,
+   "path": "src/dollhouse.js",
+   "sha256": "7481986f17155e5539d602f41958dd41cb55ca5dd17d5e81f970dbb1fe4998ae"
   },
   {
    "bytes": 21932,
@@ -439,14 +444,14 @@
    "sha256": "ac98536a69706513e3d6e46a178c35ace688e389cd82f5eab068af263eae3d2c"
   },
   {
-   "bytes": 11502,
+   "bytes": 12451,
    "path": "src/leds.js",
-   "sha256": "2db7b8fde29fffef90aab7dec498ccd2a24e958a24118f36cffd68d1fa215bce"
+   "sha256": "429a5b6f222bdb481c4fcb9d61b36c5773b33788bcc6238dd79d8e505c14f049"
   },
   {
-   "bytes": 13502,
+   "bytes": 17899,
    "path": "src/lighting.js",
-   "sha256": "0974ba252ee52bca78234e96b856286053de5dd0312a265a8e973c6281b2f826"
+   "sha256": "41cb57aedb22f98b77e9aeea4ba7d9c48b603c71a7f5621dce4d1c574a6a09fb"
   },
   {
    "bytes": 1468,
@@ -454,14 +459,14 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 41495,
+   "bytes": 55674,
    "path": "src/main.js",
-   "sha256": "2bc7aab2688726acdd492eae6fa4c31f64ac048a12be4427d00d8e2783e9f313"
+   "sha256": "80eab3cf184fdb76331487a84b141b05f458f5e7a12f4d4e9e0de9f9aea2e619"
   },
   {
-   "bytes": 26932,
+   "bytes": 28139,
    "path": "src/materials.js",
-   "sha256": "aca273163fe7f0e540acfe928c5bb00fd97efe9bf6ec0f05aa16b65be32eaccc"
+   "sha256": "9f6755a9b230c13f48764729b6bd22a3c686d0a947e2c0dcec3e3e5bf5e07778"
   },
   {
    "bytes": 12151,
@@ -472,6 +477,11 @@
    "bytes": 4752,
    "path": "src/outbuildings.js",
    "sha256": "62cb536525b196aa9454bd560cd590de8552c2d64484bff867caa50de62033c2"
+  },
+  {
+   "bytes": 3290,
+   "path": "src/partitions.js",
+   "sha256": "9c5b525b9b975deb9de7363c56942e4b87fa6c4ed8d601bfa01cc88b090d6631"
   },
   {
    "bytes": 7187,
@@ -489,14 +499,14 @@
    "sha256": "600904e5530f14da09da49380e21ebd7ef176a88a129f80d81ec7042a1e3102f"
   },
   {
-   "bytes": 23806,
+   "bytes": 24460,
    "path": "src/roomphotos.js",
-   "sha256": "e45835e04683cf9ec2ce74e1f63889e7ffc8873b07ee16b6c7cc7dd27530c0cc"
+   "sha256": "48e286710764e6f53733632fc9d670e72094e79e1fdd5b4b1a974e00dea389a6"
   },
   {
-   "bytes": 44157,
+   "bytes": 44698,
    "path": "src/selftest.js",
-   "sha256": "8c1258f172c5eda07d9a34f283b06b42eec2737d656de08429aa03c0b175aa0b"
+   "sha256": "896aed3d90fde63d809a100715b6c121899e925998f6ea38dc988379ee1cef1d"
   },
   {
    "bytes": 3068,
@@ -504,9 +514,9 @@
    "sha256": "5336163f200bc1b80cce8bb2bd71cc93bca1b88da586840cc128edf2d895218b"
   },
   {
-   "bytes": 9672,
+   "bytes": 9946,
    "path": "src/walk.js",
-   "sha256": "01e34d496c2ee8ecd003daf50d6e34e7cb111c48d41c0ab60eb33986491bae9e"
+   "sha256": "800b30c2aa1236cf4309fe06b59c66ff732958f8888bf86c4b1588bcea3d904e"
   },
   {
    "bytes": 3460,
@@ -514,9 +524,9 @@
    "sha256": "c63299a33578892296bf6f10fbbbe238dd548c97893587f743866b4312bde22d"
   },
   {
-   "bytes": 13222,
+   "bytes": 13906,
    "path": "style.css",
-   "sha256": "94e33109eb02db603584813037251cd3e8c3e14aa0193f98d2289d521c0e8f34"
+   "sha256": "a97008d997657daf54775b97c68e1b9c7e05393f0288f0646e18fe814db884b0"
   }
  ],
  "format": "dsg-deploy-package/1",

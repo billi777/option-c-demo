@@ -14,6 +14,7 @@ import { setupPhotoView } from './photoview-ui.js';
 import { RenderBatcher } from './batch.js';
 import { buildExterior } from './environment.js';
 import { buildOutbuildings } from './outbuildings.js';
+import { buildPartitions } from './partitions.js';
 import { loadLocalModels } from './localmodels.js';
 import { loadRoomPhotos, setupRoomPhotos } from './roomphotos.js';
 import { Minimap, levelAt } from './minimap.js';
@@ -34,7 +35,9 @@ const KIND_SURFACE = {
 const COLLIDE_KINDS = new Set(['wall', 'gable', 'dormer_cheek', 'block', 'glazing']);
 const GROUND_KINDS = new Set(['slab', 'stair']);
 const HIGH_COLLIDE_KINDS = new Set(['stair', 'stair_structure']);
-const CUT_HIDDEN_KINDS = new Set(['ceiling', 'roof', 'dormer_roof', 'gable', 'dormer_cheek']);
+// Hidden on the isolated floor itself: ceilings and the whole roof assembly (surface, edge/fascia, ridge, gables, gutters,
+// downpipes). Roof parts are owned by the storey they cover (`cut_level`, from geometry, ADR 0033), not their plan level.
+const CUT_HIDDEN_KINDS = new Set(['ceiling', 'roof', 'dormer_roof', 'gable', 'dormer_cheek', 'roof_edge', 'rainwater', 'ridge']);
 // Used only when an older manifest has no "camera" block; the engine writes the real defaults.
 const DEFAULT_CAMERA = {
   walk_fov_deg: 75, walk_fov_mobile_deg: 80, orbit_fov_deg: 50, eye_height_m: 1.5,
@@ -79,8 +82,9 @@ async function main() {
 
   // Camera settings: walk FOV (wider on touch), adjustable in walk mode within min..max; Drone FOV fixed.
   const camCfg = { ...DEFAULT_CAMERA, ...(m.camera || {}) };
-  const defs = m.defaults ?? {};   // this property's owner-preferred presentation defaults (viewer-config.json); none = engine defaults
+  const defs0 = m.defaults ?? {};   // this property's owner-preferred presentation defaults (viewer-config.json); none = engine defaults
   const touch = q.get('touch') === '1' || matchMedia('(pointer: coarse)').matches;
+  const defs = touch && defs0.touch ? { ...defs0, ...defs0.touch } : defs0;   // defaults.touch overrides quality/render_scale on phones and tablets
   renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.5 : 2));   // mobile: cap the fill cost
   const fovParam = Number(q.get('fov'));
   const clampFov = (v) => THREE.MathUtils.clamp(v, camCfg.walk_fov_min_deg, camCfg.walk_fov_max_deg);
@@ -106,7 +110,7 @@ async function main() {
   const qualityParam = q.get('quality') ? LEGACY_ID[tierOf(q.get('quality'))] : null;
   const deviceQuality = touch ? 'mobile' : 'desktop';
   const startQuality = qualityParam ?? defs.quality ?? deviceQuality;
-  const mats = new MaterialSystem(m.visual, { mobile: startQuality === 'mobile', base: new URL('.', url).href });
+  const mats = new MaterialSystem(m.visual, { mobile: startQuality === 'mobile', base: new URL('.', url).href, smoothPaint: !!defs.look?.smooth_paint });
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0xd04040, transparent: true, opacity: 0.3,
     side: THREE.DoubleSide, depthWrite: false });
   const floorMeshes = [];
@@ -134,6 +138,16 @@ async function main() {
     const origin = lay?.tiles?.[finish]?.origin ?? null;
     o.material = mats.material(finish, under ? THREE.FrontSide : THREE.DoubleSide,
       { offset: d?.kind === 'floor', origin, axis: lay?.axis ?? null, bake: o.userData.bake ?? null });
+    // ceilings read white: the room probe sees mostly the warm floor, so a down-facing ceiling would pick up its colour. A property can
+    // damp the probe on ceilings and add a neutral lift (look.ceiling_env / look.ceiling_lift, ADR 0040); absent = unchanged
+    const liftCeiling = (cm) => {
+      if (defs.look?.ceiling_lift == null || cm.userData.ceilingLift) return;
+      cm.userData.ceilingLift = true;
+      cm.envMapIntensity *= defs.look.ceiling_env ?? 1;
+      cm.emissive = cm.color.clone().multiplyScalar(defs.look.ceiling_lift);
+      cm.emissiveIntensity = 1;
+    };
+    if (cat === 'ceiling') liftCeiling(o.material);
     if (under) {   // one-sided roof/gable/cheek surfaces: inside finish on the back face
       if (!o.userData.back) {
         const back = new THREE.Mesh(o.geometry, ghostMat);
@@ -146,6 +160,7 @@ async function main() {
       const bf = chosen(under, mats.surfaceFinish(under));
       o.userData.back.userData.finish = bf;
       o.userData.back.material = mats.material(bf, THREE.BackSide);
+      if (under === 'ceiling') liftCeiling(o.userData.back.material);
     }
   };
   const gltfMeshes = [];
@@ -178,7 +193,7 @@ async function main() {
 
   // ---- baked lighting experiment (ADR 0013): opt-in ?bake=1; falls back to realtime only if anything is missing
   let bake = null;
-  if (q.get('bake') === '1') {
+  if (q.get('bake') === '1' || (defs.bake === true && q.get('bake') !== '0')) {   // defaults.bake: the property ships its baked light (ADR 0038)
     const { loadBake } = await import('./bake.js');
     bake = await loadBake(new URL('bake/index.json', url).href);
     bake.apply(meshes, applyFinish);
@@ -207,7 +222,7 @@ async function main() {
     scene.add(mesh);
     mesh.updateMatrixWorld(true);
   }
-  light = setupLighting(renderer, scene, camera, box, { shadows: q.get('shadows') !== '0' });
+  light = setupLighting(renderer, scene, camera, box, { shadows: q.get('shadows') !== '0', look: defs.look ?? null });
   await light.setQuality(startQuality);
   // render-resolution scale (ADR 0024): Native 100 % / Balanced 75 % / Performance 50 % of the 3D pixel ratio. Only the
   // render resolution changes (not FOV, geometry, collision, UI or the minimap). Default by device, manual override kept.
@@ -267,18 +282,49 @@ async function main() {
     btn.onclick = () => { for (const i of obs.items) obs.toggle(i.ob.id); sync(); light?.invalidate(); };
   }
 
+  // ---- optional glazed partitions (design.json "partitions"): ON/OFF in the toolbar, ?partition=0|1 overrides; none = nothing is built
+  let partSync = () => {};
+  const parts = m.visual?.partitions?.length ? buildPartitions(m.visual.partitions, scene, mats) : null;
+  if (parts) {
+    if (q.has('partition')) for (const i of parts.items) parts.setOn(i.pa.id, q.get('partition') !== '0');
+    const btn = $('partition-toggle');
+    btn.hidden = false;
+    const label = parts.items[0].pa.label;
+    const sync = () => { const on = parts.items.some((i) => parts.isOn(i.pa.id)); btn.classList.toggle('active', on); btn.textContent = label; btn.title = `${label} (proposed design option, not on the drawings): ${on ? 'ON (click to hide)' : 'OFF (click to show)'}`; btn.setAttribute('aria-pressed', String(on)); };
+    sync();
+    partSync = sync;
+    btn.onclick = () => { for (const i of parts.items) parts.toggle(i.pa.id); sync(); light?.invalidate(); };
+  }
+
   // ---- architectural LED lighting (data: manifest.lighting from the property's lighting.json); absent = nothing is built
   let leds = null;
   let ledLevelOf = () => null;
   if (m.lighting && q.get('leds') !== '0') {
     leds = buildLeds(m.lighting, scene, {
       tier: light.tier, levelOf: (p) => ledLevelOf(p),
+      indoors: (p) => Object.values(m.minimap?.levels ?? {}).some((lv) => lv.rooms.some((r) => r.polys.some((poly) => {
+        const lvl = m.levels.find((l) => r.id.startsWith(`${l.id}-`));
+        if (!lvl || p.y < lvl.ffl_m || p.y > lvl.ffl_m + 2.45) return false;
+        let hit = false;
+        for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          const [xi, zi] = poly[i], [xj, zj] = poly[j];
+          if ((zi > p.z) !== (zj > p.z) && p.x < ((xj - xi) * (p.z - zi)) / (zj - zi) + xi) hit = !hit;
+        }
+        return hit;
+      }))),
       onDaylight: (f) => light.setDaylight(f),
       onBloom: (v) => light.setBloom(v),
     });
     const sceneName = m.lighting.scenes[q.get('lighting')] ? q.get('lighting') : (m.lighting.scenes[defs.lighting_scene] ? defs.lighting_scene : m.lighting.default_scene);
     const syncBake = (n) => { if (bake?.hasScenes?.()) { bake.setScene(meshes, n); leds.setBaked(true); } };
+    // lit fittings (ceiling lights, lamp shades) follow the lighting scene when the property asks for it (look.lamp_glow)
+    const lampGlow = (n) => {
+      if (defs.look?.lamp_glow == null) return;
+      const peak = Math.max(0, ...Object.values(m.lighting.scenes[n]?.levels ?? {}));
+      mats.setGlow('lamp_shade_warm', '#ffd9a0', peak > 0.05 ? defs.look.lamp_glow : 0);
+    };
     leds.setScene(sceneName);
+    lampGlow(sceneName);
     syncBake(sceneName);
     const body = $('lighting-body');
     body.hidden = false;
@@ -286,7 +332,23 @@ async function main() {
     const sel = body.querySelector('select');
     for (const [id, sc] of Object.entries(m.lighting.scenes)) sel.add(new Option(sc.label, id));
     sel.value = sceneName;
-    sel.onchange = () => { leds.setScene(sel.value); syncBake(sel.value); light.invalidate(); };
+    sel.onchange = () => { leds.setScene(sel.value); lampGlow(sel.value); syncBake(sel.value); light.invalidate(); };
+  }
+
+  // ---- ordinary internal door LEAVES (ADR 0030): a per-property presentation setting (viewer-config defaults.internal_doors).
+  // Frames, trim and the wall openings stay; external doors never; the plan's door schedule is untouched. Hidden leaves neither
+  // draw nor collide (visibility drives both). ?internal_doors=0|1 overrides; the toolbar button restores them.
+  const leafIds = new Set((defs.internal_door_leaves ?? []).map((id) => `${id}.leaf`));
+  const leafMeshes = meshes.filter((o) => leafIds.has(o.userData.dsg?.id));
+  const doorsDefaultHidden = defs.internal_doors === 'hidden';
+  let leavesHidden = q.has('internal_doors') ? q.get('internal_doors') === '0' : doorsDefaultHidden;
+  let leafSync = () => {};
+  const setInternalDoorsHidden = (hide) => { leavesHidden = !!hide; for (const o of leafMeshes) { o.userData.leafHidden = leavesHidden; o.visible = !leavesHidden && o.visible; } applyVisibility(); leafSync(); };
+  if (leafIds.size) {
+    const btn = $('doors-toggle');
+    btn.hidden = false;
+    leafSync = () => { btn.classList.toggle('active', !leavesHidden); btn.textContent = 'Internal doors'; btn.title = `Internal door leaves: ${leavesHidden ? 'hidden (click to show)' : 'shown (click to hide)'}`; btn.setAttribute('aria-pressed', String(!leavesHidden)); };
+    btn.onclick = () => { setInternalDoorsHidden(!leavesHidden); light?.invalidate(); };
   }
 
   // ---- floor (level) visibility: "All" or a cutaway at one level
@@ -294,13 +356,16 @@ async function main() {
   const applyVisibility = () => {
     for (const o of meshes) {
       const d = o.userData.dsg;
-      if (!d || cut === null) { o.visible = true; continue; }
-      const ord = levelOrder[d.level] ?? 0;
-      o.visible = ord < cut || (ord === cut && !CUT_HIDDEN_KINDS.has(d.kind));
+      if (!d || cut === null) { o.visible = !o.userData.leafHidden; continue; }
+      const ord = levelOrder[d.cut_level ?? d.level] ?? 0;
+      // dollhouse: an external door leaf stands open and full height above the cut walls, so it is hidden there (the frame is cut with the wall)
+      const dollOpenLeaf = dollView && d.kind === 'door_leaf' && !leafIds.has(d.id);
+      o.visible = !o.userData.leafHidden && !dollOpenLeaf && ((ord < cut && !dollView) || (ord === cut && !CUT_HIDDEN_KINDS.has(d.kind)));
     }
     // furniture and every decorative / imported asset follow their level id (never their height): an isolated
     // floor shows its own furniture only, so nothing from a hidden floor floats above it (ADR 0016)
     furn.setLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id));
+    parts?.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id));
     light?.invalidate();
     leds?.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id), cut === null ? null : m.levels.find((l) => l.order === cut)?.id);
   };
@@ -310,18 +375,137 @@ async function main() {
     const b = document.createElement('button');
     b.textContent = label;
     b.title = title;
-    b.onclick = () => { setCut(value); };
+    b.onclick = () => { setCut(value, { dollhouse: true }); };
     levelsEl.appendChild(b);
     levelButtons.push([b, value]);
   };
-  const setCut = (value) => {
+  // ---- dollhouse (ADR 0037): picking a floor in Drone cuts that floor's walls at DOLL_CUT_M above its floor level with
+  // charcoal caps, hides the floors above and the roof (already done by the cutaway), swaps the sky for a plain light-grey
+  // backdrop and eases the camera to a high three-quarter view with a limited tilt. "All" / Reset restore everything.
+  // Fly-ins, Walk and saved views call setCut without the option and keep the full-height walls.
+  const DOLL = { cutM: 1.15, elevDeg: 42, minElevDeg: 35, maxElevDeg: 60, ease: 1.1 };
+  const DOLL_CLIP_KINDS = new Set(['wall', 'window_frame', 'glazing', 'trim', 'door_leaf', 'sill', 'void_lining', 'stair', 'stair_structure', 'balustrade',
+    'roof', 'roof_edge', 'rainwater', 'ridge', 'dormer_roof', 'gable', 'dormer_cheek']);   // roofs of lower floors rising past the cut are cut too
+  const dollCapMat = new THREE.MeshBasicMaterial({ color: 0x2b2d31, side: THREE.DoubleSide });
+  const dollBg = new THREE.Color(defs.look?.backdrop_color ?? '#dedfe0').multiplyScalar(defs.look?.backdrop ?? 1);   // multiplier compensates a low exposure
+  let dollView = false;       // the floor view in force: lower storeys are hidden so the picked floor reads on its own
+  let dollhouse = false;
+  let dollSaved = null;       // what to restore on exit
+  let camTween = null;
+  const tweenCamera = (toPos, toTarget, seconds, onDone) => {
+    camTween = { t: 0, dur: seconds, p0: camera.position.clone(), t0: orbit.target.clone(), p1: toPos, t1: toTarget, onDone };
+  };
+  const updateTween = (dt) => {
+    if (!camTween) return false;
+    camTween.t = Math.min(camTween.dur, camTween.t + dt);
+    const k = easeInOut(camTween.t / camTween.dur);
+    camera.position.lerpVectors(camTween.p0, camTween.p1, k);
+    orbit.target.lerpVectors(camTween.t0, camTween.t1, k);
+    orbit.update();
+    if (camTween.t >= camTween.dur) { const d = camTween.onDone; camTween = null; d?.(); }
+    return true;
+  };
+  const siteMeshes = scene.children.filter((o) => o.userData.site);
+  const dollFraming = (ord) => {
+    const lv = m.levels.find((l) => l.order === ord);
+    const box = new THREE.Box3();
+    for (const o of meshes) { const d = o.userData.dsg; if (d && d.level === lv.id && (d.kind === 'wall' || d.kind === 'floor')) box.expandByObject(o); }
+    if (box.isEmpty()) box.copy(new THREE.Box3().setFromObject(root));
+    const c = box.getCenter(new THREE.Vector3());
+    const r = box.getSize(new THREE.Vector3()).length() / 2;
+    const target = new THREE.Vector3(c.x, lv.ffl_m + 0.3, c.z);
+    const vf = THREE.MathUtils.degToRad(camCfg.orbit_fov_deg);
+    const hf = 2 * Math.atan(Math.tan(vf / 2) * camera.aspect);
+    let dist = Math.max(6, (r / Math.tan(Math.min(vf, hf) / 2)) * 0.82);   // starting guess (bounding sphere)
+    const el = THREE.MathUtils.degToRad(DOLL.elevDeg);
+    const dir = new THREE.Vector3(0.3, 0, 1).normalize();                // from the street side, slightly right
+    const at = (d) => target.clone().add(new THREE.Vector3(dir.x * Math.cos(el), Math.sin(el), dir.z * Math.cos(el)).multiplyScalar(d));
+    // tight fit: the closest distance at which the cut floor's footprint (down to its floor, up to the cut height) still sits inside
+    // FILL of the screen, so the picked floor fills most of the view (ADR 0040)
+    const FILL = 0.93;
+    const top = lv.ffl_m + DOLL.cutM;
+    // the real wall/floor vertices (not the bounding box, which wastes the empty corners of an L-shaped plan), clamped to the cut height
+    const pts = [];
+    const v3 = new THREE.Vector3();
+    for (const o of meshes) {
+      const d = o.userData.dsg;
+      if (!(d && d.level === lv.id && (d.kind === 'wall' || d.kind === 'floor')) || !o.geometry?.attributes?.position) continue;
+      o.updateWorldMatrix(true, false);
+      const pa = o.geometry.attributes.position;
+      const stride = Math.max(1, Math.floor(pa.count / 400));
+      for (let i = 0; i < pa.count; i += stride) { v3.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); pts.push(new THREE.Vector3(v3.x, Math.min(v3.y, top), v3.z)); }
+    }
+    if (!pts.length) pts.push(c.clone());
+    const cam = new THREE.PerspectiveCamera(camCfg.orbit_fov_deg, camera.aspect, 0.1, 500);
+    const proj = (d) => { cam.position.copy(at(d)); cam.lookAt(target); cam.updateMatrixWorld(true); cam.updateProjectionMatrix(); return pts.map((p) => p.clone().project(cam)); };
+    const fits = (d) => proj(d).every((q) => Math.abs(q.x) <= FILL && Math.abs(q.y) <= FILL && q.z < 1);
+    for (let pass = 0; pass < 3; pass++) {
+      let lo = 2, hi = Math.max(dist * 2, 40);
+      if (!fits(hi)) break;
+      for (let i = 0; i < 22; i++) { const mid = (lo + hi) / 2; if (fits(mid)) hi = mid; else lo = mid; }
+      dist = hi;
+      // re-centre the footprint on the screen: shift the target sideways/up by the offset of the projected bounds' centre
+      const q = proj(dist);
+      let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+      for (const p of q) { x0 = Math.min(x0, p.x); x1 = Math.max(x1, p.x); y0 = Math.min(y0, p.y); y1 = Math.max(y1, p.y); }
+      const right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+      const th = Math.tan(vf / 2) * dist;
+      target.addScaledVector(right, ((x0 + x1) / 2) * th * camera.aspect).addScaledVector(up, ((y0 + y1) / 2) * th);
+    }
+    return { target, pos: at(dist) };
+  };
+  // furniture, curtains, stair rails and lamps are not part of the batcher's cut: one global clip plane trims everything else at the same
+  // height, and furniture is drawn double-sided so a trimmed wardrobe reads as an open box (ADR 0038)
+  const dollPlane = new THREE.Plane(new THREE.Vector3(0, -1, 0), 0);
+  const furnSides = (open) => furn.root.traverse((o) => {
+    if (!o.isMesh || !o.userData.furniture || Array.isArray(o.material)) return;
+    const side = open ? THREE.DoubleSide : THREE.FrontSide;
+    if (o.material.side !== side) { o.material.side = side; o.material.needsUpdate = true; }
+  });
+  const setDollhouse = (on, ord) => {
+    if (on) {
+      const lv = m.levels.find((l) => l.order === ord);
+      dollPlane.constant = lv.ffl_m + DOLL.cutM + 0.004;
+      renderer.clippingPlanes = [dollPlane];
+      furnSides(true);
+      batcher.setClip({ y: lv.ffl_m + DOLL.cutM, kinds: DOLL_CLIP_KINDS, capKinds: new Set(['wall', 'stair', 'stair_structure']), capMaterial: dollCapMat });
+      if (!dollhouse) {
+        dollSaved = { pos: camera.position.clone(), target: orbit.target.clone(), bg: scene.background, fog: scene.fog,
+          minPolar: orbit.minPolarAngle, maxPolar: orbit.maxPolarAngle, minDist: orbit.minDistance,
+          vis: [ground, ...siteMeshes, exterior?.root].filter(Boolean).map((o) => [o, o.visible]) };
+        scene.background = dollBg; scene.fog = null;
+        dollSaved.vis.forEach(([o]) => { o.visible = false; });
+        orbit.minPolarAngle = THREE.MathUtils.degToRad(90 - DOLL.maxElevDeg);
+        orbit.maxPolarAngle = THREE.MathUtils.degToRad(90 - DOLL.minElevDeg);
+        orbit.minDistance = 3;
+      }
+      dollhouse = true;
+      const f = dollFraming(ord);
+      tweenCamera(f.pos, f.target, DOLL.ease);
+    } else if (dollhouse) {
+      dollhouse = false;
+      batcher.setClip(null);
+      renderer.clippingPlanes = [];
+      furnSides(false);
+      const s = dollSaved; dollSaved = null;
+      scene.background = s.bg; scene.fog = s.fog;
+      s.vis.forEach(([o, v]) => { o.visible = v; });
+      orbit.minPolarAngle = s.minPolar; orbit.maxPolarAngle = s.maxPolar; orbit.minDistance = s.minDist;
+      if (mode === 'orbit' && !fly) tweenCamera(s.pos, s.target, DOLL.ease);
+    }
+    light?.invalidate();
+  };
+  const setCut = (value, { dollhouse: doll = false } = {}) => {
     cut = value;
     levelButtons.forEach(([b, v]) => b.classList.toggle('active', v === value));
+    dollView = doll && value !== null && mode === 'orbit';
     applyVisibility();
+    setDollhouse(dollView, value);
   };
   addLevelButton('All', null, 'Show every floor and the roof');
   for (const l of m.levels) addLevelButton(l.id, l.order, `Inspect ${l.name} (cut away above)`);
   setCut(null);
+  if (leafIds.size) setInternalDoorsHidden(leavesHidden);
 
   // ---- controls
   const orbit = new OrbitControls(camera, canvas);   // Drone mode
@@ -331,6 +515,7 @@ async function main() {
   orbit.maxDistance = diag * 4;
   orbit.minDistance = 0.5;
   const resetDrone = () => {
+    camTween = null;
     orbit.target.copy(centre);
     camera.position.set(centre.x + diag * 0.55, centre.y + diag * 0.45, centre.z + diag * 0.75);
     camera.up.set(0, 1, 0);
@@ -338,7 +523,7 @@ async function main() {
   };
 
   const visibleOf = (kinds) => () => meshes.filter((o) => o.visible && o.userData.dsg && kinds.has(o.userData.dsg.kind)
-    && !o.userData.dsg.ghost).concat(obs ? obs.walkMeshes(kinds) : []);
+    && !o.userData.dsg.ghost).concat(obs ? obs.walkMeshes(kinds) : [], parts ? parts.walkMeshes(kinds) : []);
   const walk = new WalkControls(camera, canvas, {
     colliders: visibleOf(COLLIDE_KINDS),
     grounds: () => [...visibleOf(GROUND_KINDS)(), ground],
@@ -441,6 +626,7 @@ async function main() {
     const r = spawnRooms.find((x) => x.id === id);
     if (!r) return null;
     setCut(levelOrder[r.level]);
+    camTween = null;                    // the fly-in owns the camera from here
     const { p, yaw } = roomPose(r);
     const eye = p.clone().add(new THREE.Vector3(0, camCfg.eye_height_m, 0));
     const vis = new THREE.Box3();
@@ -523,13 +709,13 @@ async function main() {
     const d = obj?.userData.dsg;
     if (mode !== 'orbit' || fly || !d || levelOrder[d.level] === undefined) return 'none';
     const ord = levelOrder[d.level];
-    if (cut !== ord) { setCut(ord); return 'floor'; }
+    if (cut !== ord) { setCut(ord, { dollhouse: true }); return 'floor'; }
     const room = d.kind === 'floor' ? d.id.replace(/\.floor$/, '') : null;
     if (room && spawnRooms.some((r) => r.id === room)) { flyToRoom(room); return 'room'; }
     return 'none';
   };
   let down = null;
-  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; });
+  canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; camTween = null; });
   canvas.addEventListener('pointerup', (e) => {
     if (!down || mode !== 'orbit' || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
     const rect = canvas.getBoundingClientRect();
@@ -552,6 +738,7 @@ async function main() {
       await furn.setMobile(light.quality === 'mobile');
     }
     else refreshFinishes();
+    light.requestRender(400);
   };
   const designBody = $('design-body');
   const designPanel = $('design');
@@ -585,6 +772,8 @@ async function main() {
     const sceneWant = m.lighting?.scenes?.[defs.lighting_scene] ? defs.lighting_scene : m.lighting?.default_scene;
     if (ls && sceneWant && ls.value !== sceneWant) { ls.value = sceneWant; ls.onchange(); }
     setScale(scaleKey(defs.render_scale) ?? deviceDefault);
+    if (parts) { parts.reset(); partSync(); }
+    if (leafIds.size) setInternalDoorsHidden(doorsDefaultHidden);
     renderDesignPanel(designBody, options, mats, choices, setChoice);
     light.invalidate?.();
   };
@@ -719,6 +908,23 @@ async function main() {
   new ResizeObserver(syncHud).observe($('toolbar'));      // the toolbar wraps / grows (mobile, Photos): keep the HUD clear of it
   syncHud();
 
+  // ---- render on demand (ADR 0036): draw when the camera moved, content changed or loaded, or the user did something
+  THREE.DefaultLoadingManager.onProgress = () => light.requestRender(600);
+  for (const type of ['click', 'change', 'input', 'keydown', 'pointerup']) window.addEventListener(type, () => light.requestRender(250), true);
+  document.addEventListener('visibilitychange', () => light.requestRender(250));
+  canvas.addEventListener('webglcontextrestored', () => light.requestRender(1000));
+  const drawn = new Float64Array(32);
+  const cameraMoved = () => {
+    camera.updateMatrixWorld();
+    let moved = false;
+    for (let i = 0; i < 16; i++) {
+      const a = camera.matrixWorld.elements[i], b = camera.projectionMatrix.elements[i];
+      if (Math.abs(a - drawn[i]) > 1e-6 || Math.abs(b - drawn[16 + i]) > 1e-6) { drawn[i] = a; drawn[16 + i] = b; moved = true; }
+    }
+    return moved;
+  };
+  let renders = 0;
+
   const clock = new THREE.Clock();
   renderer.setAnimationLoop((now) => {
     const dt = clock.getDelta();
@@ -727,20 +933,22 @@ async function main() {
     if (held) { /* a saved camera is held still */ }
     else if (fly) fly.update(dt);
     else if (mode === 'walk') walk.update(dt);
-    else orbit.update();
+    else if (!updateTween(dt)) orbit.update();
     light.setInside(!!held || (mode === 'walk' && !fly), camera.position);
-    batcher.update();
-    light.render();
+    if (batcher.update()) light.requestRender(100);
+    if (leds?.update(camera.position)) light.requestRender();
+    const frame = light.wantsFrame(cameraMoved());
+    if (frame) { light.render(frame.moving); renders++; }
     minimap?.update();
-    leds?.update(camera.position);
   });
   window.__dsgViewer = {
-    manifest: m, camera, walk, setMode, setCut, goToRoom, goToStart, flyToRoom, droneClick, meshes, ground,
+    getRenders: () => renders,
+    manifest: m, dollFraming, camera, walk, setMode, setCut, goToRoom, goToStart, flyToRoom, droneClick, meshes, ground,
     walkFovDefault, getWalkFov: () => walkFov, setWalkFov, getMode: () => mode, getCut: () => cut,
-    getFly: () => fly, camCfg, canvas, reset: () => $('reset').onclick(),
+    getFly: () => fly, isDollhouse: () => dollhouse, orbit, camCfg, canvas, reset: () => $('reset').onclick(),
     mats, floorMeshes, renderer, scene, setChoice, getExterior: () => exterior, localModels, getChoices: () => ({ ...choices }), furn, light,
     readyMs, startTextureBytes, startDrawCalls, batcher, applyCamera, getHeld: () => held, resetDesign, defaults: defs, getLightingScene: () => leds?.sceneName ?? null, bake, roomPhotos: pv, photoView,
-    minimap, fps, mapState, leds, outbuildings: obs, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
+    minimap, fps, mapState, leds, outbuildings: obs, partitions: parts, setInternalDoorsHidden, getInternalDoorsHidden: () => leavesHidden, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
   };
 
   // Deep links: ?mode=walk&room=<id>&level=<id>&yaw=<deg>, ?touch=1, and ?selftest=1.
@@ -763,6 +971,8 @@ async function main() {
   }
   const lv = m.levels.find((l) => l.id === q.get('level'));
   if (lv) setCut(lv.order);
+  const dh = m.levels.find((l) => l.id === q.get('dollhouse'));        // ?dollhouse=FF: open straight into that floor's dollhouse (review / tests)
+  if (dh && mode === 'orbit') { setCut(dh.order, { dollhouse: true }); camTween = null; const f = dollFraming(dh.order); camera.position.copy(f.pos); orbit.target.copy(f.target); orbit.update(); }
   if (q.get('fly') && mode === 'orbit') {      // ?fly=<room>&flyt=<0..1>: freeze a fly-in for review
     const f = flyToRoom(q.get('fly'));
     const ft = Number(q.get('flyt'));

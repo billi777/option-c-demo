@@ -147,6 +147,10 @@ export function setupRoomPhotos(deps, data) {
   document.getElementById('toolbar')?.insertBefore(toolbarBtn, document.getElementById('design-toggle')?.parentElement ?? null);
 
   // ---------------------------------------------------------------- list
+  // A view may show a different room than the one its camera stands in (an owner-verified `assigned_room`): the saved camera, the
+  // floor cut and Back to Explore always use where the camera is (`camera_room` / `camera_level`); the list and caption use the shown room.
+  const camRoom = (v) => v.camera_room ?? v.room;
+  const camLevel = (v) => v.camera_level ?? v.level;
   const currentRoom = () => (activeId ? views.find((v) => v.id === activeId).room : (byRoom.has(getRoomId()) ? getRoomId() : null));
   const levelKey = (v) => v.level;
   const levelsInOrder = () => { const seen = []; for (const v of views) if (!seen.includes(levelKey(v))) seen.push(levelKey(v)); return seen; };
@@ -169,7 +173,7 @@ export function setupRoomPhotos(deps, data) {
         for (const v of byRoom.get(r)) {
           const b = $el('button', 'pv-item'); b.dataset.view = v.id;
           b.classList.toggle('active', v.id === activeId);
-          const t = $el('img'); t.alt = ''; t.loading = 'lazy'; t.width = 96; t.height = 54;
+          const t = $el('img'); t.alt = ''; t.width = 96; t.height = 54;   // no loading=lazy: a room's thumbnails are already fetched only when that room is open, and the browser's own deferral left an opened room below the fold unloaded
           t.dataset.src = url(v.image.thumb);
           const label = $el('span', '', v.title);
           b.append(t, label);
@@ -212,7 +216,7 @@ export function setupRoomPhotos(deps, data) {
   // ---------------------------------------------------------------- caption / image
   const showCaption = (v) => {
     const r = v.render ?? {};
-    capTitle.textContent = `${roomName(v.room)} · ${v.title}`;
+    capTitle.textContent = v.title.toLowerCase().startsWith(roomName(v.room).toLowerCase()) ? v.title : `${roomName(v.room)} · ${v.title}`;   // never repeat the room name
     if (v.imported) {            // an image that is NOT a render of this model: say so, and never compare it with the live settings
       capSaved.textContent = `${v.imported.label} · ${v.imported.disclaimer}`;
       capSaved.title = v.imported.note ?? '';
@@ -291,7 +295,7 @@ export function setupRoomPhotos(deps, data) {
     const v = views.find((x) => x.id === id);
     if (!v) return false;
     if (getMode() !== 'orbit') setMode('orbit');          // the saved camera is a free camera, like Drone
-    setCut(levelOrder[v.level] ?? null);                    // floors above are cut away: floor isolation is respected
+    setCut(levelOrder[camLevel(v)] ?? null);                    // floors above are cut away: floor isolation is respected
     hold(`pv:${v.id}`);
     showOutbuildings(v);
     resetZoom();
@@ -317,7 +321,7 @@ export function setupRoomPhotos(deps, data) {
   const note = $el('div', 'pv-note'); note.id = 'pv-note'; note.hidden = true;
   document.body.appendChild(note);
   let noteTimer = null;
-  const roomRings = (v) => manifest?.minimap?.levels?.[v.level]?.rooms?.find((r) => r.id === v.room)?.polys ?? null;
+  const roomRings = (v) => manifest?.minimap?.levels?.[camLevel(v)]?.rooms?.find((r) => r.id === camRoom(v))?.polys ?? null;
   const enterWalk = (v) => {
     const c = v.camera;
     const pose = entryPose(c, camera.aspect, walkFovRange, walkFovDefault);
@@ -344,7 +348,7 @@ export function setupRoomPhotos(deps, data) {
       walk.setPose(new THREE.Vector3(spot.x, feetY, spot.z), pose.yaw);
       if (spot.moved) how = 'nearest walkable spot';
     } else {                                                  // nothing walkable near the saved position: the room's own start
-      v.room.startsWith('OB-') || v.room === 'SITE' ? goToStart() : goToRoom(v.room);
+      camRoom(v).startsWith('OB-') || camRoom(v) === 'SITE' ? goToStart() : goToRoom(camRoom(v));
       walk.yaw = pose.yaw;
       how = 'room start point';
     }

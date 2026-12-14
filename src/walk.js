@@ -6,6 +6,8 @@ import * as THREE from 'three';
 const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
 
+const SIDE = 0.7;   // lateral probe offset as a fraction of the walker radius (doors are 0.7+ m wide: the walker is 0.5 m)
+
 export class WalkControls {
   constructor(camera, dom, { colliders, grounds, highColliders = () => [], eyeHeight = 1.5, radius = 0.25, speed = 1.4 } = {}) {
     this.camera = camera;
@@ -157,10 +159,14 @@ export class WalkControls {
       // Stairs block at waist height only: head clearance is the engine's check (V055), not the walker's.
       const list = h >= 0.9 && h <= 1.2 ? cols.concat(high) : cols;
       if (!list.length) continue;
-      this.ray.set(new THREE.Vector3(this.feet.x, this.feet.y + h, this.feet.z), dir);
-      this.ray.near = 0;
-      this.ray.far = dist + this.radius;
-      if (this.ray.intersectObjects(list, false).length) return true;
+      // three rays (centre and +-SIDE of the walker's radius to each side) so the body, not a point, meets a wall: a single centre ray
+      // slipped past the END of a wall and let a diagonal walk clip into it (loft landing, self-test "wall crossings")
+      for (const off of [0, SIDE * this.radius, -SIDE * this.radius]) {
+        this.ray.set(new THREE.Vector3(this.feet.x - dir.z * off, this.feet.y + h, this.feet.z + dir.x * off), dir);
+        this.ray.near = 0;
+        this.ray.far = dist + this.radius;
+        if (this.ray.intersectObjects(list, false).length) return true;
+      }
     }
     return false;
   }

@@ -21,13 +21,19 @@ export const tierOf = (q) => TIER_OF[q] ?? 'performance';
 export const SUN_DIR = new THREE.Vector3(0.532, 0.726, 0.4355).normalize();
 const HAZE = new THREE.Color(0xc9d8e6);        // distance haze = horizon colour (fog and the sky's lower edge)
 
-// review-only overrides: ?tune=exposure:1.4,leak:0.3,probe:1.5,sun:3,hemi:0.3,ao:0.9
+// review-only overrides: ?tune=exposure:1.4,leak:0.3,probe:1.5,sun:3,hemi:0.3,ao:0.9,aoscale:0.5,aosamples:8,msaa:4,pr:1.5
 const TUNE = Object.fromEntries((new URLSearchParams(globalThis.location?.search).get('tune') || '').split(',')
   .filter(Boolean).map((kv) => kv.split(':')).map(([k, v]) => [k, Number(v)]));
+// ADR 0036: ambient occlusion is a soft, low-frequency effect, so it is computed below the render resolution and upsampled
+const AO_SCALE = TUNE.aoscale ?? 0.5, AO_SAMPLES = TUNE.aosamples ?? 8, MSAA = TUNE.msaa ?? 4;
+const AO_WHILE_MOVING = TUNE.aomove ?? 0;   // 0: while the camera moves High draws without AO (full frame rate), AO at rest
+const REST_MS = 120;          // the camera has to be still this long before the full-quality frame is drawn
+const SETTLE_MS = 400;        // after a content change keep drawing (and refreshing shadows) this long: swaps and loads are async
+let LOOK = {};   // the property's owner-preferred look (viewer-config defaults.look, ADR 0038): exposure, sun, hemi, probe, colours
 const SETTINGS = {
   performance: { shadow: 1024, pixelRatio: 1.5, exposure: 0.95, tone: THREE.ACESFilmicToneMapping, sky: 0.8,
     hemi: 0.65, sun: 2.4, probe: false },
-  high: { shadow: 4096, pixelRatio: 2, exposure: TUNE.exposure ?? 1.25, tone: THREE.ACESFilmicToneMapping, sky: 1.0, hemi: TUNE.hemi ?? 0.3, sun: TUNE.sun ?? 3.4,
+  high: { shadow: 4096, pixelRatio: TUNE.pr ?? 1.5, exposure: TUNE.exposure ?? 1.25, tone: THREE.ACESFilmicToneMapping, sky: 1.0, hemi: TUNE.hemi ?? 0.3, sun: TUNE.sun ?? 3.4,
     probe: true },
 };
 
@@ -51,8 +57,15 @@ function skyScene(groundColour) {
   return s;
 }
 
-export function setupLighting(renderer, scene, camera, box, { shadows = true, ground = 0x7d8a52 } = {}) {
+export function setupLighting(renderer, scene, camera, box, { shadows = true, ground = 0x7d8a52, look = null } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  if (look) {                                  // ADR 0038: per-property look; ?tune= still wins for experiments
+    LOOK = look;
+    if (look.exposure != null) { SETTINGS.high.exposure = TUNE.exposure ?? look.exposure; SETTINGS.performance.exposure = look.exposure * 0.9; }
+    if (look.sun != null) { SETTINGS.high.sun = TUNE.sun ?? look.sun; SETTINGS.performance.sun = look.sun * 0.72; }
+    if (look.sky != null) { SETTINGS.high.sky = look.sky; SETTINGS.performance.sky = look.sky * 0.8; }
+    if (look.hemi != null) { SETTINGS.high.hemi = TUNE.hemi ?? look.hemi; SETTINGS.performance.hemi = look.hemi * 2; }
+  }
   const pmrem = new THREE.PMREMGenerator(renderer);
   // environment light (sky above, grass bounce below) and a separate backdrop whose lower half is the haze colour
   const envTex = pmrem.fromScene(skyScene(new THREE.Color(ground).multiplyScalar(0.34)), 0.0).texture;
@@ -65,18 +78,19 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   scene.backgroundIntensity = 0.85;
   scene.fog = new THREE.Fog(HAZE, 120, 360);
 
-  const hemi = new THREE.HemisphereLight(0xeef4fb, 0x8a8370, 0.65);
+  const hemi = new THREE.HemisphereLight(LOOK.hemi_sky ?? 0xeef4fb, LOOK.hemi_ground ?? 0x8a8370, 0.65);
   scene.add(hemi);
 
   const centre = box.getCenter(new THREE.Vector3());
   const r = box.getSize(new THREE.Vector3()).length() / 2;
-  const sun = new THREE.DirectionalLight(0xffe8cc, 2.4);
+  const sun = new THREE.DirectionalLight(LOOK.sun_color ?? 0xffe8cc, 2.4);
   sun.position.copy(centre).add(SUN_DIR.clone().multiplyScalar(r * 3));
   sun.target.position.copy(centre);
   scene.add(sun, sun.target);
   if (shadows) {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;        // the sun and the house stand still: redrawn only when content changes
     sun.castShadow = true;
     const cam = sun.shadow.camera;
     cam.left = cam.bottom = -r * 1.2;
@@ -92,6 +106,10 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   let renderScale = 1;        // render-resolution scale (1 / 0.75 / 0.5): only the 3D canvas pixel ratio, never layout or FOV
   let daylight = 1;           // 1 = the scene's normal daylight; lower = dusk (set by the LED lighting scenes)
   const dl = () => 0.1 + 0.9 * daylight;      // sky / ambient keep a little light at night
+  // ---- render on demand (ADR 0036): a frame is drawn only when the camera moved (the caller's check) or something asked for it
+  let dirtyUntil = performance.now() + 3000, frames = 3, movedAt = 0, atRest = false;
+  const redraw = (n = 2) => { frames = Math.max(frames, n); };
+  const changed = (ms = SETTLE_MS) => { dirtyUntil = Math.max(dirtyUntil, performance.now() + ms); redraw(); };
   const ensureComposer = async () => {
     if (composer) return composer;
     try {
@@ -102,12 +120,14 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       const size = renderer.getSize(new THREE.Vector2());
       const pr = renderer.getPixelRatio();
       // the default framebuffer is antialiased, a composer's target is not unless asked for
-      const target = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, samples: 4 });
+      const target = new THREE.WebGLRenderTarget(size.x * pr, size.y * pr, { type: THREE.HalfFloatType, samples: MSAA });
       composer = new EffectComposer(renderer, target);
       composer.addPass(new RenderPass(scene, camera));
       aoPass = new GTAOPass(scene, camera, size.x, size.y);
-      aoPass.updateGtaoMaterial({ radius: 0.5, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: 16 });
-      aoPass.blendIntensity = TUNE.ao ?? 0.9;
+      aoPass.updateGtaoMaterial({ radius: 0.5, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: AO_SAMPLES });
+      aoPass.blendIntensity = TUNE.ao ?? LOOK.ao ?? 0.9;
+      const aoSize = aoPass.setSize.bind(aoPass);
+      aoPass.setSize = (w, h) => aoSize(Math.max(1, Math.round(w * AO_SCALE)), Math.max(1, Math.round(h * AO_SCALE)));
       composer.addPass(aoPass);
       // restrained bloom for emissive LEDs only: a high luminance threshold keeps sunlit walls and sky out of it
       bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), bloomStrength, 0.35, TUNE.bloomT ?? 1.7);
@@ -124,43 +144,60 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   };
 
   // ---- room probe (high tier): interior environment light captured from where the camera is
-  const probe = { rt: null, cam: null, env: null, at: null, dirty: true, since: 0, inside: false, captures: 0, lastMs: 0 };
-  const captureProbe = (pos) => {
+  const probe = { rt: null, cam: null, env: null, at: null, dirty: true, since: 0, inside: false, captures: 0, lastMs: 0, job: null };
+  // One capture is 2 bounces x (6 cube faces + 1 prefilter) = 14 steps. All at once on entering (there is no probe yet);
+  // afterwards one step per frame, so walking never stalls. The scene keeps the previous probe until the new one is whole.
+  function* captureSteps(pos) {
     const t0 = performance.now();
     probe.rt ??= new THREE.WebGLCubeRenderTarget(256, { type: THREE.HalfFloatType });
     probe.cam ??= new THREE.CubeCamera(0.05, 400, probe.rt);
     probe.cam.position.copy(pos);
-    const keepHemi = hemi.intensity;
+    probe.cam.coordinateSystem = renderer.coordinateSystem;
+    probe.cam.updateCoordinateSystem();
+    probe.cam.updateMatrixWorld(true);
+    const at = pos.clone();
+    probe.dirty = false;                          // a change during the capture sets it again and a new capture follows
+    const face = (i, env, intensity) => {
+      const keep = [scene.environment, scene.environmentIntensity, hemi.intensity];
+      scene.environment = env;
+      scene.environmentIntensity = intensity;
+      hemi.intensity = 0;
+      renderer.setRenderTarget(probe.rt, i);
+      renderer.render(scene, probe.cam.children[i]);
+      renderer.setRenderTarget(null);
+      [scene.environment, scene.environmentIntensity, hemi.intensity] = keep;
+    };
     // bounce 1: the interior only receives a little sky leakage; the sun and the windows do the work
-    scene.environment = envNeutral;
-    scene.environmentIntensity = (TUNE.leak ?? 0.35) * dl();
-    hemi.intensity = 0;
-    probe.cam.update(renderer, scene);
-    let e1 = pmrem.fromCubemap(probe.rt.texture);
+    for (let i = 0; i < 6; i++) { face(i, envNeutral, (TUNE.leak ?? 0.35) * dl()); yield; }
+    const e1 = pmrem.fromCubemap(probe.rt.texture);
+    renderer.setRenderTarget(null);
+    yield;
     // bounce 2: relight with bounce 1
-    scene.environment = e1.texture;
-    scene.environmentIntensity = 1.0;
-    probe.cam.update(renderer, scene);
+    for (let i = 0; i < 6; i++) { face(i, e1.texture, 1.0); yield; }
     const e2 = pmrem.fromCubemap(probe.rt.texture);
+    renderer.setRenderTarget(null);
     e1.dispose();
     probe.env?.dispose();
     probe.env = e2;
-    scene.environment = e2.texture;
-    scene.environmentIntensity = TUNE.probe ?? 1.5;
-    hemi.intensity = keepHemi;
-    renderer.setRenderTarget(null);
-    probe.at = pos.clone();
-    probe.dirty = false;
+    probe.at = at;
     probe.captures++;
     probe.lastMs = performance.now() - t0;
+    applyProbe();
+  }
+  const applyProbe = () => {
+    if (!probe.inside) return;
+    scene.environment = probe.env.texture;
+    scene.environmentIntensity = TUNE.probe ?? LOOK.probe ?? 1.5;
+    hemi.intensity = (LOOK.hemi_inside ?? 0) * dl();   // the probe already carries the sky and the room's own colour; a property look may add a warm fill
+    redraw();
   };
+  const captureNow = (pos) => { probe.job = null; for (const _ of captureSteps(pos)); };
+  const stepProbe = () => { if (probe.job?.next().done) probe.job = null; };
   const useSky = () => {
     scene.environment = tier === 'performance' ? envNeutral : envTex;
     scene.environmentIntensity = SETTINGS[tier].sky * dl();
     hemi.intensity = SETTINGS[tier].hemi * dl();
-  };
-  const useProbeLight = () => {
-    hemi.intensity = 0;           // the probe already carries the sky and the room's own colour
+    redraw();
   };
 
   const ctl = {
@@ -170,7 +207,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     get aoActive() { return tier === 'high' && !!composer; },
     get probeActive() { return tier === 'high' && probe.inside && !!probe.env; },
     /** true while a probe capture is wanted but has not happened yet (captures wait for the camera to settle) */
-    get probeBusy() { return tier === 'high' && probe.inside && (probe.dirty || probe.since > 0); },
+    get probeBusy() { return tier === 'high' && probe.inside && (probe.dirty || probe.since > 0 || !!probe.job); },
     async setQuality(q) {
       tier = tierOf(q);
       quality = LEGACY_ID[tier];
@@ -188,12 +225,14 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       }
       if (S.probe) await ensureComposer();
       if (tier === 'performance') {
+        probe.job = null;
         probe.env?.dispose();
         probe.env = null;
         probe.dirty = true;
       }
-      if (tier === 'performance' || !probe.env) useSky(); else useProbeLight();
+      if (tier === 'performance' || !probe.env || !probe.inside) useSky(); else applyProbe();
       ctl.resize();
+      changed();
     },
     /** Daylight factor 1 (normal) .. 0 (dusk): sun, sky, background, fog and exposure follow; the room probe is recaptured. */
     setDaylight(f) {
@@ -206,30 +245,47 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       if (!(tier === 'high' && probe.inside && probe.env)) useSky();
       else { hemi.intensity = 0; }
       probe.dirty = true;
+      changed();
     },
     get daylight() { return daylight; },
     /** Bloom strength for emissive LEDs (High Quality only; 0 switches the pass off). */
-    setBloom(v) { bloomStrength = v; if (bloomPass) { bloomPass.strength = v; bloomPass.enabled = v > 0.001; } },
+    setBloom(v) { bloomStrength = v; if (bloomPass) { bloomPass.strength = v; bloomPass.enabled = v > 0.001; } redraw(); },
     get bloomActive() { return !!bloomPass?.enabled && tier === 'high'; },
     /** The scene's lit content changed (finish, furniture, floor cut): the room probe must be recaptured. */
-    invalidate() { probe.dirty = true; },
+    invalidate() { probe.dirty = true; changed(); },
+    /** Something visible changed without changing the lit content (UI, a highlight): draw again; shadows are refreshed too. */
+    requestRender(ms = 0) { changed(ms); },
+    /** Called once per display frame. True when a frame has to be drawn; `moved` = the camera changed since the last one. */
+    wantsFrame(moved) {
+      const now = performance.now(), settling = now < dirtyUntil;
+      if (moved) { movedAt = now; atRest = false; }
+      const rested = now - movedAt >= REST_MS;
+      const owed = rested && !atRest;               // one full-quality frame after the camera stops
+      if (settling) renderer.shadowMap.needsUpdate = true;
+      if (!(moved || settling || frames > 0 || owed)) return null;
+      if (frames > 0) frames--;
+      if (rested) atRest = true;
+      return { moving: !rested };
+    },
     /** Tell the lighting whether the camera is inside the building (walk / held room view) and where it is. */
     setInside(inside, pos) {
       if (tier !== 'high') return;
       if (inside !== probe.inside) {
         probe.inside = inside;
-        if (!inside) { useSky(); probe.since = 0; return; }
-        probe.dirty = true;
         probe.since = 0;
+        probe.job = null;
+        if (!inside) { useSky(); return; }
+        probe.dirty = true;
       }
       if (!inside) return;
-      const moved = probe.at && probe.at.distanceTo(pos) > 2.5;
-      if (probe.dirty || moved) {
+      if (probe.job) { stepProbe(); return; }
+      const movedFar = probe.at && probe.at.distanceTo(pos) > 2.5;
+      if (probe.dirty || movedFar) {
         const now = performance.now();
-        // first capture on entering is immediate; later ones wait until the camera has stopped
-        if (!probe.env) { captureProbe(pos); useProbeLight(); probe.since = 0; return; }
+        // first capture on entering is immediate; later ones wait until the camera has stopped, then run a step per frame
+        if (!probe.env) { captureNow(pos); probe.since = 0; return; }
         if (!probe.since) probe.since = now;
-        if (now - probe.since > 350) { captureProbe(pos); useProbeLight(); probe.since = 0; }
+        if (now - probe.since > 350) { probe.job = captureSteps(pos.clone()); probe.since = 0; stepProbe(); }
       } else probe.since = 0;
     },
     get renderScale() { return renderScale; },
@@ -241,13 +297,18 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       const size = renderer.getSize(new THREE.Vector2());
       renderer.setSize(size.x, size.y, false);
       if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(size.x, size.y); }
+      changed();
     },
     resize() {
       const size = renderer.getSize(new THREE.Vector2());
       if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(size.x, size.y); }
+      redraw(3);
     },
-    render() {
-      if (tier === 'high' && composer) composer.render();
+    render(moving = false) {
+      const ao = !!aoPass && (TUNE.ao ?? LOOK.ao ?? 0.9) > 0 && (!moving || !!AO_WHILE_MOVING);
+      if (aoPass) aoPass.enabled = ao;
+      // the composer is needed for AO or bloom; otherwise the antialiased canvas is drawn directly (about half the cost)
+      if (tier === 'high' && composer && (ao || bloomPass.enabled)) composer.render();
       else renderer.render(scene, camera);
     },
   };
