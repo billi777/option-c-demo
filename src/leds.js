@@ -174,7 +174,8 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     const scored = [];
     for (const e of emitters) {
       // facade lights (ADR 0042) serve a viewer outside the house, whatever the camera height; never an isolated floor
-      if (e.exterior) { if (inside || state.visibleLevels) continue; } else if (e.level !== lvl || (state.visibleLevels && !state.visibleLevels.includes(e.level))) continue;
+      if (e.exterior) { if (inside || state.visibleLevels) continue; } else if (state.night && !inside && !state.visibleLevels) continue;   // from the garden at night the windows are the room light
+      else if (e.level !== lvl || (state.visibleLevels && !state.visibleLevels.includes(e.level))) continue;
       const level = state.levels[e.group] ?? 0;
       if (level <= 0.001) continue;
       const d2 = e.pos.distanceToSquared(camPos) + 1;
@@ -192,7 +193,7 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
       l.color.copy(s.e.color);
       if (state.night && s.e.exterior) l.color.g *= 0.76, l.color.b *= 0.45;     // the amber of the reference photograph
       l.distance = s.e.radius_m;
-      l.intensity = s.e.lumens * s.level * LIGHT_GAIN * 4 * (s.e.exterior ? EXTERIOR_GAIN * (state.night ? 0.7 : 1) : state.baked ? BAKED_GAIN : 1);
+      l.intensity = s.e.lumens * s.level * LIGHT_GAIN * 4 * (s.e.exterior ? EXTERIOR_GAIN * (state.night ? 0.55 : 1) : state.baked ? BAKED_GAIN : 1);
     });
     return true;
   };

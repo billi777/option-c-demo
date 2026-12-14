@@ -1,11 +1,14 @@
-// The Night preset's scenery (generic, ADR 0043). Everything here is static: a sky texture drawn once, one merged mesh of warm
-// window panes and one merged mesh of soft light washes beside the facade LEDs. Nothing costs more than two draw calls.
+// The Night preset's scenery (generic, ADR 0043). Everything here is static: a sky texture drawn once and four merged, unlit
+// meshes (warm window panes, the gold facade LED bars, the soft washes below them, the glow at the front door). No lights.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 export const NIGHT_HORIZON = 0x141f3d;
 // towards the moon: low, beyond the rear-right of the house, so it is in view from the front
 const MOON_AZ = 26 * Math.PI / 180, MOON_EL = 13 * Math.PI / 180;
+
+// linear HDR: tone mapping turns it into a bright 2700 K gold that out-shines the windows (and blooms in High Quality)
+const LED_GOLD = [2.6, 1.0, 0.13];
 
 const prng = (seed) => () => {
   seed = (seed + 0x6d2b79f5) | 0;
@@ -67,18 +70,79 @@ function windowGlow(meshes) {
     // rooms differ: some bright, some softer (stable per pane)
     const k = 0.55 + 0.45 * prng(97 + i * 13)();
     const col = new Float32Array(g.attributes.position.count * 3);
-    for (let v = 0; v < col.length; v += 3) { col[v] = k; col[v + 1] = 0.60 * k; col[v + 2] = 0.24 * k; }
+    for (let v = 0; v < col.length; v += 3) { col[v] = 0.78 * k; col[v + 1] = 0.42 * k; col[v + 2] = 0.13 * k; }
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     parts.push(g);
     src.dispose();
   });
   if (!parts.length) return null;
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), new THREE.MeshBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.66, depthWrite: false, fog: false,
+    vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false, fog: false,
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   parts.forEach((g) => g.dispose());
   mesh.name = 'night-windows';
   mesh.renderOrder = 3;                                             // after the glass it sits on
+  return mesh;
+}
+
+/** At night each facade strip is drawn as a thicker bar of warm gold over its (slim) daytime fitting. */
+function ledBars(elements) {
+  const parts = [];
+  for (const el of elements.filter((e) => e.exterior && e.kind !== 'disc' && e.on)) {
+    const n = new THREE.Vector3(...el.n).normalize();
+    const p0 = new THREE.Vector3(...el.p0), p1 = new THREE.Vector3(...el.p1);
+    const d = p1.clone().sub(p0), L = d.length();
+    d.normalize();
+    const s = new THREE.Vector3().crossVectors(n, d).normalize();
+    const g = new THREE.BoxGeometry(L, Math.max(0.09, el.width_m * 3), 0.02);
+    g.applyMatrix4(new THREE.Matrix4().makeBasis(d, s, n)
+      .setPosition(p0.add(p1).multiplyScalar(0.5).addScaledVector(n, 0.006)));
+    parts.push(g);
+  }
+  if (!parts.length) return null;
+  const mesh = new THREE.Mesh(mergeGeometries(parts, false), new THREE.MeshBasicMaterial({ fog: false }));
+  // High tone maps the whole frame afterwards (HDR in, gold out, plus bloom); Performance draws straight to the screen, where
+  // tone mapping would bleach the gold to cream, so there the bar is given its screen colour directly
+  mesh.material.toneMapped = false;
+  mesh.onBeforeRender = (renderer) => { mesh.material.color.setRGB(...(renderer.getRenderTarget() ? LED_GOLD : [1, 0.56, 0.09])); };
+  parts.forEach((g) => g.dispose());
+  mesh.name = 'night-leds';
+  return mesh;
+}
+
+/** A soft ellipse of light (additive, fading to nothing at the rim): centre, two half-axis vectors, peak colour. */
+function softDisc(pos, col, c, u, v, peak, segments = 32) {
+  const rings = [[0, 1], [0.45, 0.55], [1, 0]];
+  const at = (r, a) => c.clone().addScaledVector(u, Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r);
+  for (let k = 0; k + 1 < rings.length; k++) {
+    const [r0, f0] = rings[k], [r1, f1] = rings[k + 1];
+    for (let i = 0; i < segments; i++) {
+      const a0 = (i / segments) * Math.PI * 2, a1 = ((i + 1) / segments) * Math.PI * 2;
+      for (const [p, f] of [[at(r0, a0), f0], [at(r1, a0), f1], [at(r1, a1), f1], [at(r0, a0), f0], [at(r1, a1), f1], [at(r0, a1), f0]]) {
+        pos.push(p.x, p.y, p.z); col.push(...peak.map((x) => x * f));
+      }
+    }
+  }
+}
+
+/** A warm glow round the front door and a pool of light on the path, from the manifest's walk start (faces the entrance). */
+function doorGlow(entrance) {
+  if (!entrance) return null;
+  const dir = new THREE.Vector3(...entrance.dir).setY(0).normalize();           // towards the door
+  const door = new THREE.Vector3(...entrance.position).addScaledVector(dir, entrance.distance_m);
+  const out = dir.clone().negate(), side = new THREE.Vector3(-dir.z, 0, dir.x), up = new THREE.Vector3(0, 1, 0);
+  const ground = Math.max(0, entrance.position[1]);
+  const at = (o, y) => door.clone().addScaledVector(out, o).setY(y);
+  const pos = [], col = [];
+  softDisc(pos, col, at(0.32, ground + 1.55), side.clone().multiplyScalar(1.15), up.clone().multiplyScalar(1.5), [0.3, 0.15, 0.03]);
+  softDisc(pos, col, at(0.34, ground + 2.3), side.clone().multiplyScalar(0.3), up.clone().multiplyScalar(0.22), [0.9, 0.45, 0.1]);
+  softDisc(pos, col, at(1.25, ground + 0.06), side.clone().multiplyScalar(1.2), out.clone().multiplyScalar(1.7), [0.42, 0.22, 0.05]);
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
+  const mesh = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false,
+    blending: THREE.AdditiveBlending, side: THREE.DoubleSide, fog: false }));
+  mesh.name = 'night-door';
   return mesh;
 }
 
@@ -96,15 +160,22 @@ function washes(elements) {
     // "down" within the wall face, square to the strip (so gable verges wash into the gable)
     const down = new THREE.Vector3().crossVectors(along, n).normalize();
     if (down.y > 0) down.negate();
-    const reach = disc ? 1.1 : 0.7, lift = 0.006 - el.protrusion_m;
-    const a = p0.clone().addScaledVector(n, lift), b = p1.clone().addScaledVector(n, lift);
-    const c = b.clone().addScaledVector(down, reach), d = a.clone().addScaledVector(down, reach);
-    const k = (disc ? 0.8 : 0.85) * el.brightness / 0.6;
-    const lit = el.rgb.map((v, i) => v * k * [1, 0.62, 0.22][i]), dark = [0, 0, 0];
-    const mid0 = a.clone().lerp(d, 0.3), mid1 = b.clone().lerp(c, 0.3), half = lit.map((v) => v * 0.35);
-    const quad = (q, cs) => { for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(q[i].x, q[i].y, q[i].z); col.push(...cs[i]); } };
-    quad([a, b, mid1, mid0], [lit, lit, half, half]);
-    quad([mid0, mid1, c, d], [half, half, dark, dark]);
+    const reach = disc ? 1.1 : 0.85, lift = 0.006 - el.protrusion_m;
+    const k = (disc ? 0.7 : 0.8) * el.brightness / 0.6;
+    const lit = el.rgb.map((v, i) => v * k * [1, 0.52, 0.12][i]);
+    // columns along the strip so the wash also fades out at both ends (no hard-edged panel), rows down the wall
+    const L = p0.distanceTo(p1), end = Math.min(0.3, L / 3) / L;
+    const cols = [[0, 0], [end, 1], [1 - end, 1], [1, 0]], rows = [[0, 1], [0.3, 0.38], [1, 0]];
+    const at = (t, r) => p0.clone().lerp(p1, t).addScaledVector(n, lift).addScaledVector(down, reach * r);
+    for (let x = 0; x + 1 < cols.length; x++) {
+      for (let y = 0; y + 1 < rows.length; y++) {
+        const q = [[cols[x], rows[y]], [cols[x + 1], rows[y]], [cols[x + 1], rows[y + 1]], [cols[x], rows[y + 1]]];
+        for (const c of [0, 1, 2, 0, 2, 3]) {
+          const [[t, fx], [r, fy]] = q[c], p = at(t, r);
+          pos.push(p.x, p.y, p.z); col.push(...lit.map((v) => v * fx * fy));
+        }
+      }
+    }
   }
   if (!pos.length) return null;
   const g = new THREE.BufferGeometry();
@@ -117,7 +188,7 @@ function washes(elements) {
 }
 
 /** Built on first use. `update(on, indoors, floorCut)` is cheap: it only toggles visibility; true when something changed. */
-export function createNightScenery(scene, meshes, elements) {
+export function createNightScenery(scene, meshes, elements, entrance = null) {
   let built = null;
   const build = () => {
     const root = new THREE.Group();
@@ -125,7 +196,13 @@ export function createNightScenery(scene, meshes, elements) {
     root.userData.noCollide = true;
     const glow = windowGlow(meshes.filter((o) => o.userData.dsg?.kind === 'glazing' && !o.userData.dsg.ghost));
     const wash = washes(elements);
-    for (const m of [glow, wash]) if (m) { m.raycast = () => {}; root.add(m); }
+    for (const m of [glow, wash, ledBars(elements), doorGlow(entrance)]) {
+      if (!m) continue;
+      m.raycast = () => {};
+      // glows are not surfaces: keep them out of the ambient-occlusion depth pass, which would ring them with shade
+      if (m.material.transparent) m.onBeforeRender = (r, s, c, geometry, material) => { geometry.drawRange.count = material === m.material ? Infinity : 0; };
+      root.add(m);
+    }
     scene.add(root);
     return { root, glow, wash };
   };

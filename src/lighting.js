@@ -205,14 +205,14 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     fog.color.set(NIGHT_HORIZON);
     renderer.toneMappingExposure = 1.0;
     sun.color.set(0x9db4ff);
-    sun.intensity = 0.5;
+    sun.intensity = 0.32;
     sun.castShadow = shadows;
-    sun.position.copy(centre).addScaledVector(new THREE.Vector3(0.45, 0.65, 0.6).normalize(), r * 3);
+    sun.position.copy(centre).addScaledVector(new THREE.Vector3(0.45, 0.7, -0.55).normalize(), r * 3);
     scene.environment = envNeutral;
-    scene.environmentIntensity = nightInside ? 0.22 : 0.05;
+    scene.environmentIntensity = nightInside ? 0.22 : 0.015;
     hemi.color.set(nightInside ? 0xffe0b5 : 0x4a5c94);
     hemi.groundColor.set(nightInside ? 0x8a6c4c : 0x1c2418);
-    hemi.intensity = nightInside ? 0.4 : 0.85;
+    hemi.intensity = nightInside ? 0.4 : 0.32;
     // lit rooms are bright all over: only the fittings themselves may bloom there
     if (bloomPass) bloomPass.threshold = TUNE.bloomT ?? (nightInside ? 1.6 : 0.75);
     redraw();

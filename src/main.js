@@ -337,7 +337,7 @@ async function main() {
       const peak = Math.max(0, ...Object.values(m.lighting.scenes[n]?.levels ?? {}));
       mats.setGlow('lamp_shade_warm', '#ffd9a0', peak > 0.05 ? defs.look.lamp_glow : 0);
     };
-    scenery = createNightScenery(scene, meshes, m.lighting.elements);
+    scenery = createNightScenery(scene, meshes, m.lighting.elements, m.walk_start);
     leds.setScene(sceneName);
     lampGlow(sceneName);
     syncBake(sceneName);
@@ -347,9 +347,11 @@ async function main() {
     const sel = body.querySelector('select');
     for (const [id, sc] of Object.entries(m.lighting.scenes)) sel.add(new Option(sc.label, id));
     sel.value = sceneName;
-    sel.onchange = () => {
+    sel.onchange = (ev) => {
       leds.setScene(sel.value); lampGlow(sel.value); syncBake(sel.value); light.invalidate();
       onSceneChanged();
+      // picking Night in the menu frames the front of the house; Reset Design and saved photo views keep their camera
+      if (ev && nightOn && mode === 'orbit' && cut === null && !dollhouse && !fly) { release(); resetDrone(); }
     };
   }
 
@@ -534,10 +536,44 @@ async function main() {
   const diag = size.length();
   orbit.maxDistance = diag * 4;
   orbit.minDistance = 0.5;
+  // Night (ADR 0043): the front of the house (plan front = +z), a little to the right and above, filling two thirds of the screen
+  const nightFraming = () => {
+    const pts = [], v = new THREE.Vector3(), box = new THREE.Box3();
+    for (const o of meshes) {
+      if (!['wall', 'gable', 'roof', 'dormer_roof'].includes(o.userData.dsg?.kind) || o.userData.dsg.ghost || !o.geometry?.attributes?.position) continue;
+      o.updateWorldMatrix(true, false);
+      const pa = o.geometry.attributes.position, stride = Math.max(1, Math.floor(pa.count / 200));
+      for (let i = 0; i < pa.count; i += stride) { v.fromBufferAttribute(pa, i).applyMatrix4(o.matrixWorld); pts.push(v.clone()); box.expandByPoint(v); }
+    }
+    if (!pts.length) return null;
+    const target = box.getCenter(new THREE.Vector3());
+    const el = THREE.MathUtils.degToRad(7), az = THREE.MathUtils.degToRad(8);
+    const dir = new THREE.Vector3(Math.sin(az) * Math.cos(el), Math.sin(el), Math.cos(az) * Math.cos(el));
+    const cam = new THREE.PerspectiveCamera(camCfg.orbit_fov_deg, camera.aspect, 0.1, 500), q = new THREE.Vector3();
+    const bounds = (d) => {
+      cam.position.copy(target).addScaledVector(dir, d); cam.lookAt(target); cam.updateMatrixWorld(true);
+      let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
+      for (const p of pts) { q.copy(p).project(cam); if (q.z >= 1) return null; x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); }
+      return { x0, x1, y0, y1 };
+    };
+    let dist = 200;
+    for (let pass = 0; pass < 3; pass++) {
+      // closest distance at which the house spans two thirds of the screen (NDC is 2 wide), then centre it
+      let lo = 2, hi = 200;
+      for (let i = 0; i < 24; i++) { const mid = (lo + hi) / 2, b = bounds(mid); if (b && b.x1 - b.x0 <= 1.34 && b.y1 - b.y0 <= 1.34) hi = mid; else lo = mid; }
+      dist = hi;
+      const b = bounds(dist), th = Math.tan(THREE.MathUtils.degToRad(camCfg.orbit_fov_deg) / 2) * dist;
+      target.addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), ((b.x0 + b.x1) / 2) * th * camera.aspect)
+        .addScaledVector(new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1), ((b.y0 + b.y1) / 2) * th);
+    }
+    return { target, pos: target.clone().addScaledVector(dir, dist) };
+  };
   const resetDrone = () => {
     camTween = null;
-    orbit.target.copy(centre);
-    camera.position.set(centre.x + diag * 0.55, centre.y + diag * 0.45, centre.z + diag * 0.75);
+    const night = nightOn ? nightFraming() : null;
+    orbit.target.copy(night?.target ?? centre);
+    if (night) camera.position.copy(night.pos);
+    else camera.position.set(centre.x + diag * 0.55, centre.y + diag * 0.45, centre.z + diag * 0.75);
     camera.up.set(0, 1, 0);
     orbit.update();
   };
