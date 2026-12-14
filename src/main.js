@@ -20,6 +20,7 @@ import { loadRoomPhotos, setupRoomPhotos } from './roomphotos.js';
 import { Minimap, levelAt } from './minimap.js';
 import { FpsCounter } from './fps.js';
 import { buildLeds } from './leds.js';
+import { createNightScenery } from './night.js';
 
 const MANIFEST_FORMAT = 'dsg-viewer-manifest/1';
 const $ = (id) => document.getElementById(id);
@@ -297,12 +298,7 @@ async function main() {
   }
 
   // ---- architectural LED lighting (data: manifest.lighting from the property's lighting.json); absent = nothing is built
-  let leds = null;
-  let ledLevelOf = () => null;
-  if (m.lighting && q.get('leds') !== '0') {
-    leds = buildLeds(m.lighting, scene, {
-      tier: light.tier, levelOf: (p) => ledLevelOf(p),
-      indoors: (p) => Object.values(m.minimap?.levels ?? {}).some((lv) => lv.rooms.some((r) => r.polys.some((poly) => {
+  const indoorsAt = (p) => Object.values(m.minimap?.levels ?? {}).some((lv) => lv.rooms.some((r) => r.polys.some((poly) => {
         const lvl = m.levels.find((l) => r.id.startsWith(`${l.id}-`));
         if (!lvl || p.y < lvl.ffl_m || p.y > lvl.ffl_m + 2.45) return false;
         let hit = false;
@@ -311,7 +307,23 @@ async function main() {
           if ((zi > p.z) !== (zj > p.z) && p.x < ((xj - xi) * (p.z - zi)) / (zj - zi) + xi) hit = !hit;
         }
         return hit;
-      }))),
+      })));
+  let nightOn = false;
+  let scenery = null;
+  let onSceneChanged = () => {};
+  let leds = null;
+  let ledLevelOf = () => null;
+  if (m.lighting && q.get('leds') !== '0') {
+    leds = buildLeds(m.lighting, scene, {
+      tier: light.tier, levelOf: (p) => ledLevelOf(p),
+      indoors: (p) => indoorsAt(p),
+      onNight: (on) => {
+        nightOn = on;
+        light.setNight(on);
+        bake?.setNight?.(meshes, on);
+        // the white-ceiling lift (ADR 0040) is a daytime aid: at night it would show as white patches through any gap
+        for (const o of meshes) for (const cm of [o.material, o.userData.back?.material]) if (cm?.userData?.ceilingLift) cm.emissiveIntensity = on ? 0.25 : 1;
+      },
       onDaylight: (f) => light.setDaylight(f),
       onBloom: (v) => light.setBloom(v),
     });
@@ -319,10 +331,13 @@ async function main() {
     const syncBake = (n) => { if (bake?.hasScenes?.()) { bake.setScene(meshes, n); leds.setBaked(true); } };
     // lit fittings (ceiling lights, lamp shades) follow the lighting scene when the property asks for it (look.lamp_glow)
     const lampGlow = (n) => {
-      if (defs.look?.lamp_glow == null) return;
+      const night = !!m.lighting.scenes[n]?.night;
+      if (night) { mats.setGlow('lamp_shade_warm', '#ffd9a0', defs.look?.lamp_glow ?? 0.9); return; }
+      if (defs.look?.lamp_glow == null) { mats.setGlow('lamp_shade_warm', '#ffd9a0', 0); return; }
       const peak = Math.max(0, ...Object.values(m.lighting.scenes[n]?.levels ?? {}));
       mats.setGlow('lamp_shade_warm', '#ffd9a0', peak > 0.05 ? defs.look.lamp_glow : 0);
     };
+    scenery = createNightScenery(scene, meshes, m.lighting.elements);
     leds.setScene(sceneName);
     lampGlow(sceneName);
     syncBake(sceneName);
@@ -332,7 +347,10 @@ async function main() {
     const sel = body.querySelector('select');
     for (const [id, sc] of Object.entries(m.lighting.scenes)) sel.add(new Option(sc.label, id));
     sel.value = sceneName;
-    sel.onchange = () => { leds.setScene(sel.value); lampGlow(sel.value); syncBake(sel.value); light.invalidate(); };
+    sel.onchange = () => {
+      leds.setScene(sel.value); lampGlow(sel.value); syncBake(sel.value); light.invalidate();
+      onSceneChanged();
+    };
   }
 
   // ---- ordinary internal door LEAVES (ADR 0030): a per-property presentation setting (viewer-config defaults.internal_doors).
@@ -462,6 +480,8 @@ async function main() {
     const side = open ? THREE.DoubleSide : THREE.FrontSide;
     if (o.material.side !== side) { o.material.side = side; o.material.needsUpdate = true; }
   });
+  // a preset chosen while the dollhouse is up: keep its backdrop, and remember the new sky for when it closes
+  onSceneChanged = () => { if (dollhouse && dollSaved) { dollSaved.bg = light.skyTexture; scene.background = dollBg; } };
   const setDollhouse = (on, ord) => {
     if (on) {
       const lv = m.levels.find((l) => l.order === ord);
@@ -934,7 +954,10 @@ async function main() {
     else if (fly) fly.update(dt);
     else if (mode === 'walk') walk.update(dt);
     else if (!updateTween(dt)) orbit.update();
-    light.setInside(!!held || (mode === 'walk' && !fly), camera.position);
+    const inRoom = nightOn && indoorsAt(camera.position);
+    if (nightOn) light.setInside(dollhouse || inRoom, camera.position);       // ADR 0043: lit rooms vs the garden, both tiers
+    else light.setInside(!!held || (mode === 'walk' && !fly), camera.position);
+    if (scenery?.update(nightOn, inRoom, cut !== null)) light.requestRender();
     if (batcher.update()) light.requestRender(100);
     if (leds?.update(camera.position)) light.requestRender();
     const frame = light.wantsFrame(cameraMoved());

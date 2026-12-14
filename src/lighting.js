@@ -12,6 +12,7 @@
 import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { nightSkyTexture, NIGHT_HORIZON } from './night.js';
 
 export const TIER_OF = { mobile: 'performance', performance: 'performance', desktop: 'high', high: 'high' };
 export const LEGACY_ID = { performance: 'mobile', high: 'desktop' };
@@ -76,7 +77,8 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   scene.environment = envTex;
   scene.background = bgTex;
   scene.backgroundIntensity = 0.85;
-  scene.fog = new THREE.Fog(HAZE, 120, 360);
+  const fog = new THREE.Fog(HAZE.clone(), 120, 360);   // kept here: the dollhouse takes scene.fog away for a while
+  scene.fog = fog;
 
   const hemi = new THREE.HemisphereLight(LOOK.hemi_sky ?? 0xeef4fb, LOOK.hemi_ground ?? 0x8a8370, 0.65);
   scene.add(hemi);
@@ -132,6 +134,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       // restrained bloom for emissive LEDs only: a high luminance threshold keeps sunlit walls and sky out of it
       bloomPass = new UnrealBloomPass(new THREE.Vector2(size.x, size.y), bloomStrength, 0.35, TUNE.bloomT ?? 1.7);
       bloomPass.enabled = bloomStrength > 0.001;
+      if (night) bloomPass.threshold = TUNE.bloomT ?? 0.75;
       composer.addPass(bloomPass);
       composer.addPass(new OutputPass());
       composer.setPixelRatio(pr);
@@ -185,7 +188,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     applyProbe();
   }
   const applyProbe = () => {
-    if (!probe.inside) return;
+    if (!probe.inside || night) return;
     scene.environment = probe.env.texture;
     scene.environmentIntensity = TUNE.probe ?? LOOK.probe ?? 1.5;
     hemi.intensity = (LOOK.hemi_inside ?? 0) * dl();   // the probe already carries the sky and the room's own colour; a property look may add a warm fill
@@ -193,7 +196,29 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   };
   const captureNow = (pos) => { probe.job = null; for (const _ of captureSteps(pos)); };
   const stepProbe = () => { if (probe.job?.next().done) probe.job = null; };
+  // ---- Night preset (ADR 0043): night sky, one dim cool moon, a soft cool fill outdoors and a warm one indoors
+  let night = false, nightInside = false, skyNight = null;
+  const DAY = { sun: sun.color.clone(), sunPos: sun.position.clone(), sky: hemi.color.clone(), ground: hemi.groundColor.clone() };
+  const applyNight = () => {
+    if (!scene.background?.isColor) scene.background = skyNight;   // the dollhouse keeps its own plain backdrop
+    scene.backgroundIntensity = 1;
+    fog.color.set(NIGHT_HORIZON);
+    renderer.toneMappingExposure = 1.0;
+    sun.color.set(0x9db4ff);
+    sun.intensity = 0.5;
+    sun.castShadow = shadows;
+    sun.position.copy(centre).addScaledVector(new THREE.Vector3(0.45, 0.65, 0.6).normalize(), r * 3);
+    scene.environment = envNeutral;
+    scene.environmentIntensity = nightInside ? 0.22 : 0.05;
+    hemi.color.set(nightInside ? 0xffe0b5 : 0x4a5c94);
+    hemi.groundColor.set(nightInside ? 0x8a6c4c : 0x1c2418);
+    hemi.intensity = nightInside ? 0.4 : 0.85;
+    // lit rooms are bright all over: only the fittings themselves may bloom there
+    if (bloomPass) bloomPass.threshold = TUNE.bloomT ?? (nightInside ? 1.6 : 0.75);
+    redraw();
+  };
   const useSky = () => {
+    if (night) { applyNight(); return; }
     scene.environment = tier === 'performance' ? envNeutral : envTex;
     scene.environmentIntensity = SETTINGS[tier].sky * dl();
     hemi.intensity = SETTINGS[tier].hemi * dl();
@@ -230,7 +255,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
         probe.env = null;
         probe.dirty = true;
       }
-      if (tier === 'performance' || !probe.env || !probe.inside) useSky(); else applyProbe();
+      if (night || tier === 'performance' || !probe.env || !probe.inside) useSky(); else applyProbe();
       ctl.resize();
       changed();
     },
@@ -241,15 +266,35 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       sun.castShadow = shadows && daylight > 0.02;
       renderer.toneMappingExposure = SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight));
       scene.backgroundIntensity = 0.85 * dl();
-      scene.fog.color.copy(HAZE).multiplyScalar(dl());
-      if (!(tier === 'high' && probe.inside && probe.env)) useSky();
+      fog.color.copy(HAZE).multiplyScalar(dl());
+      if (night || !(tier === 'high' && probe.inside && probe.env)) useSky();
       else { hemi.intensity = 0; }
       probe.dirty = true;
       changed();
     },
     get daylight() { return daylight; },
+    get night() { return night; },
+    /** The sky backdrop of the current preset (the dollhouse restores it when it closes). */
+    get skyTexture() { return night ? skyNight : bgTex; },
+    /** Switch the sky and lights to the Night preset or back (the caller follows with setDaylight, which applies it). */
+    setNight(on) {
+      if (on === night) return;
+      night = on;
+      if (on) { skyNight ??= nightSkyTexture(tier === 'high' ? 4096 : 2048); }
+      else {
+        scene.background = bgTex;
+        sun.color.copy(DAY.sun);
+        sun.position.copy(DAY.sunPos);
+        hemi.color.copy(DAY.sky);
+        hemi.groundColor.copy(DAY.ground);
+        probe.inside = false;            // re-enter the room: a fresh probe by day
+        probe.since = 0;
+        probe.job = null;
+      }
+      changed();
+    },
     /** Bloom strength for emissive LEDs (High Quality only; 0 switches the pass off). */
-    setBloom(v) { bloomStrength = v; if (bloomPass) { bloomPass.strength = v; bloomPass.enabled = v > 0.001; } redraw(); },
+    setBloom(v) { bloomStrength = v; if (bloomPass) { bloomPass.strength = v; bloomPass.enabled = v > 0.001; bloomPass.threshold = TUNE.bloomT ?? (night ? 0.75 : 1.7); } redraw(); },
     get bloomActive() { return !!bloomPass?.enabled && tier === 'high'; },
     /** The scene's lit content changed (finish, furniture, floor cut): the room probe must be recaptured. */
     invalidate() { probe.dirty = true; changed(); },
@@ -269,6 +314,10 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     },
     /** Tell the lighting whether the camera is inside the building (walk / held room view) and where it is. */
     setInside(inside, pos) {
+      if (night) {
+        if (inside !== nightInside) { nightInside = inside; applyNight(); changed(); }
+        return;
+      }
       if (tier !== 'high') return;
       if (inside !== probe.inside) {
         probe.inside = inside;

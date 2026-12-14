@@ -3579,6 +3579,22 @@
      "tv_wall": 0.3
     }
    },
+   "night": {
+    "daylight": 0.0,
+    "label": "Night",
+    "levels": {
+     "accent": 0.8,
+     "bed_wall": 0.9,
+     "downlights": 0.75,
+     "entrance": 1.0,
+     "facade": 1.0,
+     "hall": 0.85,
+     "perimeter": 0.85,
+     "stair": 0.95,
+     "tv_wall": 0.9
+    },
+    "night": true
+   },
    "off": {
     "daylight": 1.0,
     "label": "LEDs off",

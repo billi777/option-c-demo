@@ -101,6 +101,15 @@ export async function loadBake(indexUrl) {
     }
   };
   api.hasScenes = () => (state.sceneNames ?? []).length > 0;
+  /** Night (ADR 0043): the baked light is daylight from the sky, so it is turned down to the level of a lit room. */
+  api.setNight = (meshes, on) => {
+    for (const b of bakes) { b.dayScale ??= b.scale; b.scale = on ? b.dayScale * 0.4 : b.dayScale; }
+    for (const o of meshes) {
+      const b = o.userData.bake;
+      if (!b) continue;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m?.lightMap) m.lightMapIntensity = b.scale;
+    }
+  };
   return api;
 }
 
