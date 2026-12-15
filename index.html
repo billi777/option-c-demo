@@ -50,6 +50,7 @@
       <button id="partition-toggle" title="Show or hide the glass partition (proposed design option)" hidden>Glass partition</button>
       <button id="doors-toggle" title="Show or hide the internal door leaves" hidden>Internal doors</button>
       <button id="pvw-save" title="Save Photo View: capture this exact camera, design settings and a screenshot">Save view</button>
+      <button id="lights-btn" title="Lighting: preset and brightness of the LED lights and room lights" hidden>Lights</button>
       <button id="design-toggle" title="Design preview: finishes, furniture, quality">Design</button>
       <button id="reset" title="Reset camera">Reset</button>
       <button id="fullscreen" title="Fullscreen">⛶</button>
@@ -61,8 +62,11 @@
     <div id="design-body"></div>
     <button id="design-reset" title="Restore this property's default finishes, furniture, quality, lighting and render resolution">Reset Design</button>
     <div id="scale-body"></div>
-    <div id="lighting-body" hidden></div>
     <p class="muted">Visual / presentation options only: not architect-approved specifications.</p>
+  </section>
+  <section id="lt-card" class="card" hidden aria-label="Lighting">
+    <button id="lt-close" class="icon" title="Close" aria-label="Close lighting">×</button>
+    <div id="lighting-body" hidden></div>
   </section>
   <section id="pvw-card" class="card" hidden aria-label="Saved photo view">
     <h2>Photo view saved</h2>

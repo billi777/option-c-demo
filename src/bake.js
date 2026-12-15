@@ -96,7 +96,7 @@ export async function loadBake(indexUrl) {
       const b = o.userData.bake;
       if (!b) continue;
       for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-        if (m?.lightMap) { m.lightMap = b.texture; m.lightMapIntensity = b.scale; m.needsUpdate = false; }
+        if (m?.lightMap) { m.lightMap = b.texture; m.lightMapIntensity = b.scale * (b.gain ?? 1); m.needsUpdate = false; }
       }
     }
   };
@@ -107,7 +107,16 @@ export async function loadBake(indexUrl) {
     for (const o of meshes) {
       const b = o.userData.bake;
       if (!b) continue;
-      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m?.lightMap) m.lightMapIntensity = b.scale;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m?.lightMap) m.lightMapIntensity = b.scale * (b.gain ?? 1);
+    }
+  };
+  /** Brightness slider (ADR 0045): scale the baked light of every room (an intensity number only, no recompile). */
+  api.setGain = (meshes, f) => {
+    for (const b of bakes) b.gain = f;
+    for (const o of meshes) {
+      const b = o.userData.bake;
+      if (!b) continue;
+      for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m?.lightMap) m.lightMapIntensity = b.scale * f;
     }
   };
   return api;
@@ -117,7 +126,7 @@ export async function loadBake(indexUrl) {
  *  environment (its specular reflection stays). Called once per (finish, room) material instance. */
 export function bakeMaterial(m, bake) {
   m.lightMap = bake.texture;
-  m.lightMapIntensity = bake.scale;
+  m.lightMapIntensity = bake.scale * (bake.gain ?? 1);
   m.envMapIntensity = bake.env;
   const prev = m.onBeforeCompile;
   const prevKey = m.customProgramCacheKey?.bind(m);

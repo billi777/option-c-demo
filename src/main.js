@@ -330,25 +330,76 @@ async function main() {
     const sceneName = m.lighting.scenes[q.get('lighting')] ? q.get('lighting') : (m.lighting.scenes[defs.lighting_scene] ? defs.lighting_scene : m.lighting.default_scene);
     const syncBake = (n) => { if (bake?.hasScenes?.()) { bake.setScene(meshes, n); leds.setBaked(true); } };
     // lit fittings (ceiling lights, lamp shades) follow the lighting scene when the property asks for it (look.lamp_glow)
-    const lampGlow = (n) => {
-      const night = !!m.lighting.scenes[n]?.night;
-      if (night) { mats.setGlow('lamp_shade_warm', '#ffd9a0', defs.look?.lamp_glow ?? 0.9); return; }
-      if (defs.look?.lamp_glow == null) { mats.setGlow('lamp_shade_warm', '#ffd9a0', 0); return; }
-      const peak = Math.max(0, ...Object.values(m.lighting.scenes[n]?.levels ?? {}));
-      mats.setGlow('lamp_shade_warm', '#ffd9a0', peak > 0.05 ? defs.look.lamp_glow : 0);
+    // The preset's own glow (what the shades did before the sliders existed), the full glow, and the Room lights slider on top (ADR 0045).
+    const glowFull = defs.look?.lamp_glow ?? 0.9;
+    const glowBase = (n) => {
+      const sc = m.lighting.scenes[n];
+      if (sc?.night) return glowFull;
+      if (defs.look?.lamp_glow == null) return 0;
+      return Math.max(0, ...Object.values(sc?.levels ?? {})) > 0.05 ? defs.look.lamp_glow : 0;
     };
+    // shades that glow in the preset follow the slider from its start; shades that do not start to glow only above the start value
+    const applyGlow = (v) => {
+      const g0 = glowBase(leds.sceneName), v0 = leds.starts.room;
+      const g = g0 > 0 ? g0 * Math.min(1, v / Math.max(v0, 0.001)) : glowFull * Math.max(0, (v - v0) / Math.max(1 - v0, 0.001));
+      mats.setGlow('lamp_shade_warm', '#ffd9a0', g);
+    };
+    const lampGlow = () => applyGlow(leds.master.room);
     scenery = createNightScenery(scene, meshes, m.lighting.elements, m.walk_start);
-    leds.setScene(sceneName);
-    lampGlow(sceneName);
-    syncBake(sceneName);
+    const pickScene = (n) => { leds.setScene(n, { roomStart: glowBase(n) > 0 ? 1 : null }); lampGlow(); syncBake(n); };
+    pickScene(sceneName);
     const body = $('lighting-body');
     body.hidden = false;
-    body.innerHTML = '<h3>Lighting</h3><div class="design-row"><span>Scene</span><select id="lighting-scene"></select></div>';
+    // the lighting card floats over the model (not inside the Design panel) so the effect of a slider stays in view, also on a phone
+    const card = $('lt-card'), lightsBtn = $('lights-btn');
+    lightsBtn.hidden = false;
+    lightsBtn.onclick = () => { card.hidden = !card.hidden; lightsBtn.classList.toggle('active', !card.hidden); };
+    $('lt-close').onclick = () => { card.hidden = true; lightsBtn.classList.remove('active'); };
+    if (q.get('panel') === 'lights') lightsBtn.onclick();
+    body.innerHTML = '<h3>Lighting</h3><div class="design-row"><span>Scene</span><select id="lighting-scene"></select></div>'
+      + '<div class="lt-row"><button id="lights-toggle" aria-pressed="true" title="All lights on / off (remembers the brightness you had)">Lights: on</button></div>'
+      + '<div class="lt-row"><label for="lt-led"><span>LED lights</span><output id="lt-led-v"></output></label><input id="lt-led" type="range" min="0" max="100" step="1" aria-label="LED lights brightness"></div>'
+      + '<div class="lt-row"><label for="lt-room"><span>Room lights</span><output id="lt-room-v"></output></label><input id="lt-room" type="range" min="0" max="100" step="1" aria-label="Room lights brightness"></div>';
     const sel = body.querySelector('select');
     for (const [id, sc] of Object.entries(m.lighting.scenes)) sel.add(new Option(sc.label, id));
     sel.value = sceneName;
+    // ---- brightness sliders: LED lights (strips, coves, washes, exterior) and Room lights (ceiling lights, pendants, lamps and their shades)
+    const sLed = $('lt-led'), sRoom = $('lt-room'), toggle = $('lights-toggle');
+    let lastOn = null;                                            // the slider values before "Lights: off"
+    // the baked light is mostly daylight in the day presets, so only the share that is LED light follows the LED slider
+    const syncGain = () => {
+      const st = leds.starts, k = st.led > 0.001 ? leds.master.led / st.led : leds.master.led;
+      const share = 1 - (m.lighting.scenes[leds.sceneName]?.daylight ?? 1);
+      bake?.setGain?.(meshes, 1 + (k - 1) * share);
+    };
+    const showSliders = () => {
+      const mm = leds.master;
+      sLed.value = Math.round(mm.led * 100); sRoom.value = Math.round(mm.room * 100);
+      $('lt-led-v').textContent = `${sLed.value}%`; $('lt-room-v').textContent = `${sRoom.value}%`;
+      const on = mm.led > 0.0005 || mm.room > 0.0005;
+      toggle.textContent = on ? 'Lights: on' : 'Lights: off'; toggle.setAttribute('aria-pressed', String(on)); toggle.classList.toggle('active', on);
+    };
+    const setLights = (v) => {                                    // v = { led?, room? } as 0..1; any change is a manual override of the preset
+      leds.setMaster(v);
+      applyGlow(leds.master.room);
+      syncGain();
+      showSliders();
+      light.redrawOnly();                                         // intensities only: no shadow or probe refresh while dragging
+    };
+    sLed.addEventListener('input', () => setLights({ led: sLed.value / 100 }));
+    sRoom.addEventListener('input', () => setLights({ room: sRoom.value / 100 }));
+    for (const s of [sLed, sRoom]) s.addEventListener('change', () => light.invalidate());   // released: the High room probe catches up once
+    toggle.onclick = () => {
+      const mm = leds.master;
+      if (mm.led > 0.0005 || mm.room > 0.0005) { lastOn = mm; setLights({ led: 0, room: 0 }); }
+      else { const st = leds.starts; setLights(lastOn ?? { led: st.led || 1, room: st.room || 1 }); }
+      light.invalidate();
+    };
+    showSliders();
+    onSceneChanged = ((prev) => () => { prev(); showSliders(); syncGain(); })(onSceneChanged);
     sel.onchange = (ev) => {
-      leds.setScene(sel.value); lampGlow(sel.value); syncBake(sel.value); light.invalidate();
+      pickScene(sel.value); light.invalidate();
+      lastOn = null;
       onSceneChanged();
       // picking Night in the menu frames the front of the house; Reset Design and saved photo views keep their camera
       if (ev && nightOn && mode === 'orbit' && cut === null && !dollhouse && !fly) { release(); resetDrone(); }
@@ -483,7 +534,7 @@ async function main() {
     if (o.material.side !== side) { o.material.side = side; o.material.needsUpdate = true; }
   });
   // a preset chosen while the dollhouse is up: keep its backdrop, and remember the new sky for when it closes
-  onSceneChanged = () => { if (dollhouse && dollSaved) { dollSaved.bg = light.skyTexture; scene.background = dollBg; } };
+  onSceneChanged = ((prev) => () => { prev(); if (dollhouse && dollSaved) { dollSaved.bg = light.skyTexture; scene.background = dollBg; } })(onSceneChanged);
   const setDollhouse = (on, ord) => {
     if (on) {
       const lv = m.levels.find((l) => l.order === ord);
@@ -919,7 +970,7 @@ async function main() {
       renderDesignPanel(designBody, options, mats, choices, setChoice);
     },
     getLightingScene: () => leds?.sceneName ?? null,
-    setLightingScene: (n) => { const s = $('lighting-scene'); if (leds && s && m.lighting.scenes[n]) { s.value = n; s.onchange(); } },
+    setLightingScene: (n) => { const s = $('lighting-scene'); if (leds && s && m.lighting.scenes[n] && s.value !== n) { s.value = n; s.onchange(); } },   // the same preset keeps the sliders
     getFurnitureMode: () => choices.furniture ?? null,
     getQuality: () => light.quality,
     getScale: () => scaleChoice,
@@ -966,7 +1017,10 @@ async function main() {
 
   // ---- render on demand (ADR 0036): draw when the camera moved, content changed or loaded, or the user did something
   THREE.DefaultLoadingManager.onProgress = () => light.requestRender(600);
-  for (const type of ['click', 'change', 'input', 'keydown', 'pointerup']) window.addEventListener(type, () => light.requestRender(250), true);
+  for (const type of ['click', 'change', 'input', 'keydown', 'pointerup']) {
+    // a brightness slider changes intensities only: drawing again is enough (no shadow refresh on every move)
+    window.addEventListener(type, (e) => { if (e.target?.closest?.('#lighting-body input[type=range]') && type !== 'change') light.redrawOnly(); else light.requestRender(250); }, true);
+  }
   document.addEventListener('visibilitychange', () => light.requestRender(250));
   canvas.addEventListener('webglcontextrestored', () => light.requestRender(1000));
   const drawn = new Float64Array(32);

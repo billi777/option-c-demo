@@ -9,9 +9,9 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 4544,
+   "bytes": 4844,
    "path": "index.html",
-   "sha256": "024f95f3fc9a4f23add0dfddb2c8cea2cd577feb195cc36ae037c8ffa25b1ab5"
+   "sha256": "ddd4d19ebd4d096999aa527261219c2e2cc67b2fdf53de5e62fa4933b9af8382"
   },
   {
    "bytes": 1330412,
@@ -409,9 +409,9 @@
    "sha256": "20676164da9234d9e1d74c888e13b49df0068329a20b83efa4eb05357c80c218"
   },
   {
-   "bytes": 6822,
+   "bytes": 7289,
    "path": "src/bake.js",
-   "sha256": "ee98cfb6f3981c3a90e8650c5b3a43fb54b850580b89caa928a26419e8173ff3"
+   "sha256": "9c90ba7b6ee412f6a648e945ed11389d33c8ef7cc52fb6f95113568bacd0ad33"
   },
   {
    "bytes": 4214,
@@ -444,14 +444,14 @@
    "sha256": "ac98536a69706513e3d6e46a178c35ace688e389cd82f5eab068af263eae3d2c"
   },
   {
-   "bytes": 13159,
+   "bytes": 16298,
    "path": "src/leds.js",
-   "sha256": "73fe31a918d332720e06909e474797eba62d7d0fdb473fb3529fb8f1143b987f"
+   "sha256": "b8dc25ca06ed8127b6cd193a533f17ac0958260ec1072bf7ec5e2d4582be4a7e"
   },
   {
-   "bytes": 20371,
+   "bytes": 20542,
    "path": "src/lighting.js",
-   "sha256": "a85e6c23880a70a825978cde0a8d1b7cba378eff57369658769241cd05246c7e"
+   "sha256": "a0fe461262c6e24a35ef04ac59d27911fe72a7b810b1eb50de6f2e72f2a431a5"
   },
   {
    "bytes": 1468,
@@ -459,9 +459,9 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 59730,
+   "bytes": 63907,
    "path": "src/main.js",
-   "sha256": "094082219c2932df5719ba839998a7a8b8b9419e27752b17e54711a9e3397971"
+   "sha256": "613975cdf9aef12e37013870aace25407d30bfc1de23ad230e5c16a6f9b5fe44"
   },
   {
    "bytes": 28139,
@@ -529,9 +529,9 @@
    "sha256": "c63299a33578892296bf6f10fbbbe238dd548c97893587f743866b4312bde22d"
   },
   {
-   "bytes": 13906,
+   "bytes": 15485,
    "path": "style.css",
-   "sha256": "a97008d997657daf54775b97c68e1b9c7e05393f0288f0646e18fe814db884b0"
+   "sha256": "e65f2e1317c83362290188da86922275f46ef0d2c9b9d367b46df2b9a7101f98"
   }
  ],
  "format": "dsg-deploy-package/1",

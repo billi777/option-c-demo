@@ -300,6 +300,8 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     invalidate() { probe.dirty = true; changed(); },
     /** Something visible changed without changing the lit content (UI, a highlight): draw again; shadows are refreshed too. */
     requestRender(ms = 0) { changed(ms); },
+    /** Draw again without refreshing shadows or the room probe: for intensity-only changes such as the brightness sliders (ADR 0045). */
+    redrawOnly() { redraw(2); },
     /** Called once per display frame. True when a frame has to be drawn; `moved` = the camera changed since the last one. */
     wantsFrame(moved) {
       const now = performance.now(), settling = now < dirtyUntil;

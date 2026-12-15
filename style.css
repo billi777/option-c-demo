@@ -197,3 +197,20 @@ body.capture #hud-br { display: none !important; }
 #pv-note[hidden] { display: none; }
 #design-reset { margin: 8px 0 2px; width: 100%; padding: 6px 10px; border-radius: 6px; border: 1px solid rgba(255,255,255,.25); background: rgba(255,255,255,.08); color: inherit; font: inherit; cursor: pointer; }
 #design-reset:hover { background: rgba(255,255,255,.16); }
+
+/* Lighting sliders (ADR 0045): big enough to drag on a phone */
+#lighting-body .lt-row { margin: 0 0 10px; }
+#lighting-body .lt-row label { display: flex; justify-content: space-between; color: var(--muted); font-size: 12px; margin-bottom: 2px; }
+#lighting-body .lt-row output { color: var(--fg); font-variant-numeric: tabular-nums; }
+#lighting-body input[type=range] { width: 100%; height: 34px; margin: 0; background: transparent; accent-color: var(--accent); touch-action: pan-y; cursor: pointer; }
+#lighting-body input[type=range]::-webkit-slider-runnable-track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
+#lighting-body input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; background: var(--accent); border: 2px solid #1b1b1b; }
+#lighting-body input[type=range]::-moz-range-track { height: 8px; border-radius: 4px; background: rgba(255, 255, 255, 0.22); }
+#lighting-body input[type=range]::-moz-range-thumb { width: 24px; height: 24px; border-radius: 50%; background: var(--accent); border: 2px solid #1b1b1b; }
+#lights-toggle { width: 100%; min-height: 40px; }
+@media (pointer: coarse) { #lighting-body input[type=range] { height: 44px; } #lights-toggle { min-height: 44px; } }
+#lt-card { left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 6px); width: min(340px, calc(100vw - 20px)); z-index: 9; font-size: 13px; }
+#lt-card h3 { font-size: 14px; margin: 0 34px 8px 0; }
+#lt-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
+@media (max-width: 640px) { #lt-card { left: 6px; right: 6px; width: auto; } }
+body.capture #lt-card { display: none !important; }

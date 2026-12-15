@@ -144,7 +144,22 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
   let active = size;
   const emitters = lighting.emitters.map((e) => ({ ...e, pos: v3(e.position), color: new THREE.Color(...e.rgb) }));
 
-  const state = { scene: null, levels: {}, daylight: 1, night: false, dirty: true, lastAssign: '', visibleLevels: null, baked: false };
+  // ---- brightness sliders (ADR 0045). Two classes of fitting: 'room' = interior downlights (ceiling lights), everything else
+  // 'led' (strips, coves, washes, all exterior fittings). Per group, the lighting scene gives a level; a slider value v scales the
+  // scene's levels of its class: level = min(1, scene level * v / start), where `start` is the slider value that reproduces the
+  // preset (the class's brightest level, or the caller's hint). A scene with nothing lit (Off) has start 0 and uses the
+  // property's brightest levels over all scenes as the shape. Only intensity numbers change while dragging.
+  const groupClass = {};
+  for (const el of lighting.elements) {
+    const room = el.style === 'downlight' && el.plane !== 'exterior';
+    groupClass[el.group] = groupClass[el.group] === 'led' ? 'led' : (room ? 'room' : 'led');
+  }
+  const classOf = (g) => groupClass[g] ?? 'led';
+  const reference = {};                              // group -> brightest level over all scenes
+  for (const sc of Object.values(lighting.scenes)) for (const [g, v] of Object.entries(sc.levels)) reference[g] = Math.max(reference[g] ?? 0, v);
+  const refPeak = { led: 0, room: 0 };
+  for (const [g, v] of Object.entries(reference)) refPeak[classOf(g)] = Math.max(refPeak[classOf(g)], v);
+  const state = { scene: null, base: {}, master: { led: 1, room: 1 }, starts: { led: 1, room: 1 }, levels: {}, daylight: 1, night: false, dirty: true, lastAssign: '', visibleLevels: null, baked: false, poolOn: false };
   const emissiveOf = (mesh) => {                  // brightness x scene level x style emissive, averaged over the bucket
     const lvl = state.levels[mesh.userData.group] ?? 0;
     const it = mesh.userData.items;
@@ -152,9 +167,23 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     return k * lvl * (state.night && it[0].exterior ? 0.6 : 1);   // against a night sky less keeps the warm colour
   };
   // visibility never follows the camera (that would recompile shaders while walking), only the scene and tier
+  // Pool lights are in the scene while the preset uses LEDs (ADR 0036). A slider moved up in a preset with none (Off) brings them in
+  // once, and they then stay until the preset changes: sliding through 0% never switches a light on or off (that recompiles shaders).
   const showPool = () => {
-    const lit = Object.values(state.levels).some((v) => v > 0.001);
+    const lit = state.poolOn || Object.values(state.base).some((v) => v > 0.001);
     pool.forEach((l, i) => { l.visible = lit && i < active; });
+  };
+  const recompute = () => {
+    const out = {};
+    for (const g of new Set([...Object.keys(state.base), ...Object.keys(reference)])) {
+      const c = classOf(g), v = state.master[c], v0 = state.starts[c];
+      out[g] = v0 > 0.001 ? Math.min(1, (state.base[g] ?? 0) * v / v0) : (refPeak[c] > 0 ? Math.min(1, v * (reference[g] ?? 0) / refPeak[c]) : 0);
+    }
+    state.levels = out;
+  };
+  const bloomFor = () => {
+    const peak = Math.max(0, ...Object.values(state.levels));
+    return state.night ? 0.42 * Math.min(1, peak / 0.9) : Math.min(0.34, 0.06 * Math.min(1, peak / 0.05) + 0.3 * peak);
   };
   const apply = () => {
     showPool();
@@ -206,19 +235,35 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     /** A baked LED lightmap lights the architecture: the live pool is reduced to a gentle fill for furniture. */
     setBaked(on) { state.baked = on; state.dirty = true; },
     setTier(t) { active = POOL[t] ?? POOL.performance; showPool(); state.dirty = true; },
-    setScene(name) {
+    /** Slider values (0..1) of the two classes, as the viewer's sliders show them; the preset's own start values come from `starts`. */
+    get master() { return { ...state.master }; },
+    get starts() { return { ...state.starts }; },
+    groupClass: (g) => classOf(g),
+    setMaster(m) {
+      for (const k of ['led', 'room']) if (m[k] != null) state.master[k] = Math.max(0, Math.min(1, m[k]));
+      recompute();
+      if (Object.values(state.levels).some((v) => v > 0.001)) state.poolOn = true;
+      apply();
+      onBloom(bloomFor());
+    },
+    /** Select a preset; the sliders go to the preset's starting values (`roomStart`: the caller's start for the room-light class). */
+    setScene(name, { roomStart = null } = {}) {
       const sc = lighting.scenes[name];
       if (!sc) return false;
       state.scene = name;
-      state.levels = { ...sc.levels };
+      state.base = { ...sc.levels };
+      const peak = (c) => Math.max(0, ...Object.entries(sc.levels).filter(([g]) => classOf(g) === c).map(([, v]) => v));
+      state.starts = { led: peak('led'), room: Math.max(peak('room'), roomStart ?? 0) };
+      state.master = { ...state.starts };
+      state.poolOn = false;
+      recompute();
       state.daylight = sc.daylight ?? 1;
       state.night = !!sc.night;
       apply();
       onNight(state.night);
       onDaylight(state.daylight);
       // restrained glow: scales with how much the LEDs matter in this scene (off = none)
-      const peak = Math.max(0, ...Object.values(state.levels));
-      onBloom(state.night ? 0.42 : peak > 0.05 ? Math.min(0.34, 0.06 + 0.3 * peak) : 0);
+      onBloom(bloomFor());
       return true;
     },
     /** Floor cut: show only the LEDs of these level ids (null = all), like the rest of an isolated floor. */
