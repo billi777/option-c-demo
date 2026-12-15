@@ -58,26 +58,86 @@ export function nightSkyTexture(width) {
   return tex;
 }
 
-/** Warm light behind every window pane, seen from outside: one merged, unlit, semi-transparent mesh. */
+/** What a lit window shows (greyscale, tinted warm by the pane's colour): three looks side by side in one 3 x 1 atlas, each with a
+ *  frame shadow (dark head and reveals), so a pane is not a flat orange card: 0 open room, 1 blinds half down, 2 dim room. */
+let windowAtlas = null;
+function windowTexture() {
+  if (windowAtlas) return windowAtlas;
+  const w = 128, h = 128, canvas = document.createElement('canvas');
+  canvas.width = w * 3; canvas.height = h;
+  const g = canvas.getContext('2d');
+  const shade = (a, x0, y0, x1, y1, from, to) => {
+    const gr = g.createLinearGradient(x0, y0, x1, y1);
+    gr.addColorStop(0, `rgba(0,0,0,${from})`); gr.addColorStop(1, `rgba(0,0,0,${to})`);
+    g.fillStyle = gr; g.fillRect(a * w, 0, w, h);
+  };
+  for (let v = 0; v < 3; v++) {
+    const x = v * w;
+    g.fillStyle = ['#e8e8e8', '#d4d4d4', '#7a7a7a'][v]; g.fillRect(x, 0, w, h);
+    if (v === 0) {                                              // ceiling band darker, a soft lit wall, darker furniture line low down
+      g.fillStyle = 'rgba(0,0,0,0.28)'; g.fillRect(x, 0, w, h * 0.2);
+      g.fillStyle = 'rgba(0,0,0,0.34)'; g.fillRect(x, h * 0.84, w, h * 0.16);
+    } else if (v === 1) {                                       // blinds: slats over the upper 72%, a bright gap below
+      for (let y = h * 0.06; y < h * 0.72; y += 7) { g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x, y, w, 2.5); g.fillStyle = 'rgba(255,255,255,0.12)'; g.fillRect(x, y + 2.5, w, 1.5); }
+      g.fillStyle = 'rgba(0,0,0,0.5)'; g.fillRect(x, h * 0.72, w, 3);
+    } else {                                                    // dim room: one lamp patch, a dark sofa back
+      const lamp = g.createRadialGradient(x + w * 0.66, h * 0.42, 2, x + w * 0.66, h * 0.42, w * 0.55);
+      lamp.addColorStop(0, 'rgba(255,255,255,0.75)'); lamp.addColorStop(1, 'rgba(255,255,255,0)');
+      g.fillStyle = lamp; g.fillRect(x, 0, w, h);
+      g.fillStyle = 'rgba(0,0,0,0.55)'; g.fillRect(x + w * 0.05, h * 0.68, w * 0.62, h * 0.32);
+    }
+    g.save(); g.beginPath(); g.rect(x, 0, w, h); g.clip(); g.translate(x, 0);
+    for (const [x0, y0, x1, y1, from, to] of [[0, 0, 0, h * 0.26, 0.7, 0], [0, 0, w * 0.16, 0, 0.5, 0], [w, 0, w * 0.84, 0, 0.5, 0], [0, h, 0, h * 0.88, 0.4, 0]]) {
+      const gr = g.createLinearGradient(x0, y0, x1, y1);
+      gr.addColorStop(0, `rgba(0,0,0,${from})`); gr.addColorStop(1, `rgba(0,0,0,${to})`);
+      g.fillStyle = gr; g.fillRect(0, 0, w, h);
+    }
+    g.restore();
+  }
+  windowAtlas = new THREE.CanvasTexture(canvas);
+  windowAtlas.colorSpace = THREE.SRGBColorSpace;
+  windowAtlas.anisotropy = 4;
+  return windowAtlas;
+}
+
+/** Warm light behind every window pane, seen from outside: one merged, unlit, semi-transparent mesh. Each pane takes one of the
+ *  window looks and its own brightness (stable per pane), so rooms differ a little. */
 function windowGlow(meshes) {
   const parts = [];
+  const up = new THREE.Vector3(0, 1, 0);
   meshes.forEach((o, i) => {
     o.updateWorldMatrix(true, false);
     const src = o.geometry.index ? o.geometry.toNonIndexed() : o.geometry.clone();
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', src.attributes.position.clone());
     g.applyMatrix4(o.matrixWorld);
-    // rooms differ: some bright, some softer (stable per pane)
-    const k = 0.55 + 0.45 * prng(97 + i * 13)();
-    const col = new Float32Array(g.attributes.position.count * 3);
-    for (let v = 0; v < col.length; v += 3) { col[v] = 0.78 * k; col[v + 1] = 0.42 * k; col[v + 2] = 0.13 * k; }
+    const pos = g.attributes.position, n = pos.count;
+    // pane plane: horizontal axis across it, vertical up; uv = position within the pane's extent (a roof light falls back to 0..1 on x/z)
+    const a = new THREE.Vector3().fromBufferAttribute(pos, 0), b = new THREE.Vector3().fromBufferAttribute(pos, 1), c = new THREE.Vector3().fromBufferAttribute(pos, 2);
+    const nrm = b.clone().sub(a).cross(c.clone().sub(a)).normalize();
+    const across = Math.abs(nrm.y) > 0.9 ? new THREE.Vector3(1, 0, 0) : new THREE.Vector3().crossVectors(up, nrm).normalize();
+    const down = Math.abs(nrm.y) > 0.9 ? new THREE.Vector3(0, 0, 1) : up;
+    let u0 = Infinity, u1 = -Infinity, v0 = Infinity, v1 = -Infinity;
+    const tmp = new THREE.Vector3();
+    for (let k = 0; k < n; k++) { tmp.fromBufferAttribute(pos, k); const u = tmp.dot(across), v = tmp.dot(down); u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
+    const r = prng(97 + i * 13);
+    const k = 0.5 + 0.5 * r();                                          // rooms differ: some bright, some softer
+    const look = (() => { const x = r(); return x < 0.45 ? 0 : x < 0.78 ? 1 : 2; })();
+    const uv = new Float32Array(n * 2), col = new Float32Array(n * 3);
+    for (let q = 0; q < n; q++) {
+      tmp.fromBufferAttribute(pos, q);
+      const u = (tmp.dot(across) - u0) / Math.max(1e-6, u1 - u0), v = (tmp.dot(down) - v0) / Math.max(1e-6, v1 - v0);
+      uv[q * 2] = (look + 0.01 + 0.98 * u) / 3; uv[q * 2 + 1] = 0.01 + 0.98 * v;
+      col[q * 3] = 1.0 * k; col[q * 3 + 1] = 0.54 * k; col[q * 3 + 2] = 0.17 * k;
+    }
+    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     g.setAttribute('color', new THREE.BufferAttribute(col, 3));
     parts.push(g);
     src.dispose();
   });
   if (!parts.length) return null;
   const mesh = new THREE.Mesh(mergeGeometries(parts, false), new THREE.MeshBasicMaterial({
-    vertexColors: true, transparent: true, opacity: 0.6, depthWrite: false, fog: false,
+    map: windowTexture(), vertexColors: true, transparent: true, opacity: 0.8, depthWrite: false, fog: false,
     side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4 }));
   parts.forEach((g) => g.dispose());
   mesh.name = 'night-windows';
@@ -111,8 +171,7 @@ function ledBars(elements) {
 }
 
 /** A soft ellipse of light (additive, fading to nothing at the rim): centre, two half-axis vectors, peak colour. */
-function softDisc(pos, col, c, u, v, peak, segments = 32) {
-  const rings = [[0, 1], [0.45, 0.55], [1, 0]];
+function softDisc(pos, col, c, u, v, peak, segments = 32, rings = [[0, 1], [0.45, 0.55], [1, 0]]) {
   const at = (r, a) => c.clone().addScaledVector(u, Math.cos(a) * r).addScaledVector(v, Math.sin(a) * r);
   for (let k = 0; k + 1 < rings.length; k++) {
     const [r0, f0] = rings[k], [r1, f1] = rings[k + 1];
@@ -134,9 +193,11 @@ function doorGlow(entrance) {
   const ground = Math.max(0, entrance.position[1]);
   const at = (o, y) => door.clone().addScaledVector(out, o).setY(y);
   const pos = [], col = [];
-  softDisc(pos, col, at(0.32, ground + 1.55), side.clone().multiplyScalar(1.15), up.clone().multiplyScalar(1.5), [0.3, 0.15, 0.03]);
-  softDisc(pos, col, at(0.34, ground + 2.3), side.clone().multiplyScalar(0.3), up.clone().multiplyScalar(0.22), [0.9, 0.45, 0.1]);
-  softDisc(pos, col, at(1.25, ground + 0.06), side.clone().multiplyScalar(1.2), out.clone().multiplyScalar(1.7), [0.42, 0.22, 0.05]);
+  // gentle: a faint halo on the door, a small lantern point, and a soft-edged pale pool on the path (no bright blob)
+  const soft = [[0, 1], [0.3, 0.62], [0.62, 0.24], [0.85, 0.07], [1, 0]];
+  softDisc(pos, col, at(0.32, ground + 1.3), side.clone().multiplyScalar(0.6), up.clone().multiplyScalar(1.1), [0.1, 0.05, 0.01], 32, soft);
+  softDisc(pos, col, at(0.34, ground + 2.3), side.clone().multiplyScalar(0.11), up.clone().multiplyScalar(0.09), [0.5, 0.25, 0.05], 20, soft);
+  softDisc(pos, col, at(1.05, ground + 0.06), side.clone().multiplyScalar(0.8), out.clone().multiplyScalar(1.15), [0.15, 0.08, 0.02], 32, soft);
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));

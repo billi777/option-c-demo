@@ -299,6 +299,7 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
     const obRects = (manifest.site?.outbuildings ?? []).map((o) => ({ x: o.centre[0], z: o.centre[2], rad: Math.hypot(o.size_mm[0], o.size_mm[1]) / 2000 + 1.4 }));
     const houseBox = { x0: box.min.x - 0.6, x1: box.max.x + 0.6, z0: box.min.z - 0.6, z1: box.max.z + 0.6 };
     const blocked = (x, z) => obRects.some((o) => Math.hypot(x - o.x, z - o.z) < o.rad) || (x > houseBox.x0 && x < houseBox.x1 && z > houseBox.z0 && z < houseBox.z1);
+    let kept = 0;
     if (bnd) {
       // restrained planting: a soft border of shrubs just inside each fenced edge, with gaps (clear of the garden room)
       const cen = bnd.polygon.reduce((a, p) => [a[0] + p[0] / bnd.polygon.length, a[1] + p[2] / bnd.polygon.length], [0, 0]);
@@ -308,11 +309,13 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
         const dx = b[0] - a[0], dz = b[2] - a[2], len = Math.hypot(dx, dz);
         let nx = -dz / len, nz = dx / len;
         if ((cen[0] - a[0]) * nx + (cen[1] - a[2]) * nz < 0) { nx = -nx; nz = -nz; }
-        for (let d = 1.2; d < len - 0.8; d += (high ? 1.7 : 3.2) + r() * 1.6) {
+        // the same candidates in both tiers; Performance keeps every other one, so High always has at least as many plants (and
+        // more whenever there are two or more), instead of a different random draw that can come out the other way round
+        for (let d = 1.2; d < len - 0.8; d += 1.7 + r() * 1.6) {
           if (r() < 0.22) continue;
           const off = 0.55 + r() * 0.5, x = a[0] + dx * d / len + nx * off, z = a[2] + dz * d / len + nz * off;
           if (blocked(x, z)) continue;
-          { const s = 0.32 + r() * 0.4; wshrubs.push({ x, z, y: s * 0.55, s, sy: 0.82, rot: r() * 6 }); }
+          { const s = 0.32 + r() * 0.4, sh = { x, z, y: s * 0.55, s, sy: 0.82, rot: r() * 6 }; if (high || kept++ % 2 === 0) wshrubs.push(sh); }
         }
       });
     } else {

@@ -265,10 +265,12 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
   const wheel = (dy) => viewer.canvas.dispatchEvent(new WheelEvent('wheel', { deltaY: dy, cancelable: true, bubbles: true }));
   viewer.setWalkFov(walkFov, false);
   wheel(-100);
-  const narrowed = Math.abs(viewer.getWalkFov() - (walkFov - cfg.walk_fov_step_deg)) < 1e-9;
+  // the property's default may sit on a limit (a property may start at the 90 deg maximum): a step then clamps instead of moving
+  const stepTo = (d) => Math.min(cfg.walk_fov_max_deg, Math.max(cfg.walk_fov_min_deg, walkFov + d));
+  const narrowed = Math.abs(viewer.getWalkFov() - stepTo(-cfg.walk_fov_step_deg)) < 1e-9;
   wheel(100);
   wheel(100);
-  const widened = Math.abs(viewer.getWalkFov() - (walkFov + cfg.walk_fov_step_deg)) < 1e-9;
+  const widened = Math.abs(viewer.getWalkFov() - stepTo(cfg.walk_fov_step_deg)) < 1e-9;
   for (let i = 0; i < 40; i++) wheel(100);
   const maxOk = viewer.getWalkFov() === cfg.walk_fov_max_deg;
   for (let i = 0; i < 60; i++) wheel(-100);
@@ -339,6 +341,8 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
       `${duration.toFixed(2)} s, ${crossed} wall crossings, ends in Walk at eye height ${ok ? 'OK' : 'FAIL'}`);
   }
 
+  // a property's defaults are applied at start: a design option reverts to those, not to "as designed"
+  const startChoices = viewer.getChoices();
   // 10. visual layer: every surface resolves to a library finish (patterned finishes carry a normal map);
   //     floors follow the design per room; glass is see-through; doors, ironmongery and stairs get their finish
   //     families; decorative geometry never takes part in collision; every live option changes exactly the
@@ -382,7 +386,7 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
         if (target) { if (o.userData.finish === choice) changed++; else wrong++; }
         else if (o.userData.finish !== base.get(o)) wrong++;
       }
-      await viewer.setChoice(opt, null);
+      await viewer.setChoice(opt, startChoices[opt.id] ?? null);
       const reverted = live.every((o) => o.userData.finish === base.get(o));
       if (wrong || !changed || !reverted) optsOk = false;
       optLines.push(`${opt.id}->${choice} ${changed} surfaces${wrong ? ` (${wrong} WRONG)` : ''}${reverted ? '' : ' NOT REVERTED'}`);
@@ -562,7 +566,7 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
     let switches = 0;
     for (const opt of floorOpts) {
       for (const c of opt.choices) { await viewer.setChoice(opt, c); checkFloors(); switches++; }
-      await viewer.setChoice(opt, null);
+      await viewer.setChoice(opt, startChoices[opt.id] ?? null);
     }
     // external material maps (requested when their finish is first used, e.g. by the floor switches above)
     const smoothPaint = !!manifest.defaults?.look?.smooth_paint;   // ADR 0041: painted surfaces are plain smooth plaster, no photographic map
@@ -620,7 +624,7 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
       const want = JSON.stringify({ c: { ...JSON.parse(before).c, quality: undefined }, f: JSON.parse(before).f });
       qualOk = midOk && !mats.mobile && after === want;
       await viewer.setChoice(qOpt, startQ);
-      await viewer.setChoice(fOpt, null);
+      await viewer.setChoice(fOpt, startChoices[fOpt.id] ?? null);
       await mats.ready();
     }
     // budgets measured at start-up (before the self-test generated every optional finish)
