@@ -117,8 +117,8 @@
   },
   "furniture": "styled",
   "lighting_scene": "warm_evening",
-  "quality": "mobile",
-  "render_scale": "balanced"
+  "quality": "desktop",
+  "render_scale": "native"
  },
  "elements": {
   "DM01.cheeks": {

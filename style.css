@@ -343,11 +343,24 @@ body.capture #tb-restore, body.capture .tb-tab { display: none !important; }
   #panel-toggle.icon { min-height: 22px; min-width: 22px; font-size: 12px; }
   #status-banner { font-size: 9px; min-height: 0; line-height: 1.2; padding: 2px 6px; top: calc(6px + env(safe-area-inset-top)); right: 6px; max-width: 56vw; border-radius: 5px; }
   #fps { font-size: 9px; padding: 3px 5px; border-left-width: 3px; }
-  .mm-pill { min-height: 24px; padding: 0 8px; font-size: 10px; }
+  .mm-pill { min-height: 30px; padding: 0 10px; font-size: 10px; }
   .mm { padding: 3px; }
   .mm-head { min-height: 20px; margin-bottom: 2px; }
   .mm-title { font-size: 10px; }
-  .mm-tab, .mm-btn { min-height: 20px; min-width: 20px; font-size: 11px; padding: 0 5px; }
+  .mm-tab, .mm-btn { min-height: 24px; min-width: 24px; font-size: 11px; padding: 0 5px; }
 }
 #help { bottom: calc(var(--hud-gap, 66px) + 14px); }
 @media (max-width: 640px) { #help { bottom: auto; } }
+
+/* ADR 0059: the tour controls fade with the toolbar (3 s on the tour); a faded control ignores taps so the tap reaches the view and brings it back */
+#tour-bar { transition: opacity 0.4s ease, transform 0.25s ease; }
+#tour-bar.tb-faded { opacity: 0; pointer-events: none; }
+/* panels close with a quick fade when the 3D view is touched outside them */
+.card.panel-fading, #more-menu.panel-fading { opacity: 0; transition: opacity 0.16s ease; pointer-events: none; }
+/* the performance safety-net note */
+#perf-note { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--hud-gap, 70px) + 8px); z-index: 12; display: flex; gap: 8px; align-items: center;
+  max-width: calc(100vw - 20px); padding: 6px 10px; font-size: 12px; border-radius: 8px; background: rgba(20, 24, 30, 0.88); color: #fff; box-shadow: 0 2px 10px rgba(0,0,0,.35); }
+#perf-note[hidden] { display: none; }
+#perf-note button { min-height: 0; padding: 3px 8px; font-size: 12px; }
+@media (max-width: 1100px), (pointer: coarse) { #perf-note { font-size: 11px; } #perf-note button { font-size: 11px; } }
+body.capture #perf-note { display: none !important; }

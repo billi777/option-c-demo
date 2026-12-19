@@ -31,6 +31,8 @@ import { Minimap, levelAt } from './minimap.js';
 import { FpsCounter } from './fps.js';
 import { buildLeds } from './leds.js';
 import { setupToolbar } from './toolbar.js';
+import { setupPanelDismiss } from './panels.js';
+import { AutoPerf } from './autoperf.js';
 import { createNightScenery } from './night.js';
 
 const MANIFEST_FORMAT = 'dsg-viewer-manifest/1';
@@ -97,7 +99,7 @@ async function main() {
   const defs0 = m.defaults ?? {};   // this property's owner-preferred presentation defaults (viewer-config.json); none = engine defaults
   const touch = q.get('touch') === '1' || matchMedia('(pointer: coarse)').matches;
   const defs = touch && defs0.touch ? { ...defs0, ...defs0.touch } : defs0;   // defaults.touch overrides quality/render_scale on phones and tablets
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.5 : 2));   // mobile: cap the fill cost
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, touch ? 1.5 : 2));   // the quality tier sets the real ratio (High: up to 1.5x on every device, ADR 0059)
   const fovParam = Number(q.get('fov'));
   const clampFov = (v) => THREE.MathUtils.clamp(v, camCfg.walk_fov_min_deg, camCfg.walk_fov_max_deg);
   const walkFovDefault = clampFov(fovParam >= 30 && fovParam <= 120 ? fovParam
@@ -120,7 +122,7 @@ async function main() {
   // option targets it (floor family, surface category, whole exterior). Geometry never changes.
   // quality tiers (ADR 0017): Performance (legacy id 'mobile') / High Quality ('desktop'); ?quality= takes either spelling
   const qualityParam = q.get('quality') ? LEGACY_ID[tierOf(q.get('quality'))] : null;
-  const deviceQuality = touch ? 'mobile' : 'desktop';
+  const deviceQuality = 'desktop';        // High Quality on every device, phones and tablets included (ADR 0059); the frame-rate safety net can drop to Performance
   const startQuality = qualityParam ?? defs.quality ?? deviceQuality;
   const mats = new MaterialSystem(m.visual, { mobile: startQuality === 'mobile', base: new URL('.', url).href, smoothPaint: !!defs.look?.smooth_paint });
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0xd04040, transparent: true, opacity: 0.3,
@@ -241,7 +243,7 @@ async function main() {
   const SCALES = { native: 1, balanced: 0.75, performance: 0.5 };
   const scaleKey = (v) => (SCALES[v] ? v : ({ 100: 'native', 75: 'balanced', 50: 'performance' })[v] ?? null);
   const stored = (() => { try { return localStorage.getItem('dsg.renderScale'); } catch { return null; } })();
-  const deviceDefault = touch || Math.min(screen.width, screen.height) < 700 ? 'balanced' : 'native';
+  const deviceDefault = 'native';        // full resolution on every device (ADR 0059)
   let scaleChoice = scaleKey(q.get('scale')) ?? scaleKey(stored) ?? scaleKey(defs.render_scale) ?? deviceDefault;
   light.setRenderScale(SCALES[scaleChoice]);
   const scaleBody = $('scale-body');
@@ -717,6 +719,58 @@ async function main() {
     const yaw = r.spawn_dir ? yawOf(r.spawn_dir) : Math.atan2(-(centre.x - p.x), -(centre.z - p.z));
     return { p, yaw };
   };
+  // Tour stops (ADR 0059): same standing point as the room, but turned to the best view: the direction with the longest clear sight
+  // (averaged over a 60 degree fan so a single doorway cannot win), leaning toward the room's own centre. Never faces a wall.
+  const TOUR_SOLIDS = new Set(['wall', 'glazing', 'roof', 'gable', 'dormer_cheek', 'dormer_roof', 'void_lining']);      // what a sight line can end on (loft rooms end on the roof)
+  const tourPoses = new Map();
+  const wallRay = new THREE.Raycaster();
+  wallRay.layers.enableAll();
+  const tourPose = (r) => {
+    if (tourPoses.has(r.id)) return tourPoses.get(r.id);
+    const base = roomPose(r);
+    const floor = meshes.find((o) => o.userData.dsg?.id === `${r.id}.floor`);
+    const reach = new THREE.Box3(new THREE.Vector3(base.p.x - 9, base.p.y - 0.2, base.p.z - 9), new THREE.Vector3(base.p.x + 9, base.p.y + 3, base.p.z + 9));
+    const solids = meshes.filter((o) => TOUR_SOLIDS.has(o.userData.dsg?.kind) && reach.intersectsBox(new THREE.Box3().setFromObject(o)));
+    let out = { p: base.p, yaw: base.yaw };
+    if (floor && solids.length) {
+      const cen = new THREE.Box3().setFromObject(floor).getCenter(new THREE.Vector3());
+      const dir = new THREE.Vector3(), eye = new THREE.Vector3();
+      const mats2 = [...new Set(solids.flatMap((o) => (Array.isArray(o.material) ? o.material : [o.material])))];
+      const sides = mats2.map((x) => x.side);
+      mats2.forEach((x) => { x.side = THREE.DoubleSide; });          // sight lines meet roofs and walls from the inside too (restored below, nothing renders in between)
+      const clear = (a) => {
+        let sum = 0;
+        for (const off of [-0.52, -0.26, 0, 0.26, 0.52]) {
+          dir.set(-Math.sin(a + off), 0, -Math.cos(a + off));
+          wallRay.set(eye, dir); wallRay.far = 6;
+          sum += Math.min(wallRay.intersectObjects(solids, false)[0]?.distance ?? 6, 5);
+        }
+        return sum / 5;
+      };
+      // the best direction from a standing point: longest clear sight, leaning toward the room's centre
+      const aimFrom = (p) => {
+        eye.set(p.x, p.y + camCfg.eye_height_m, p.z);
+        const dx = cen.x - p.x, dz = cen.z - p.z, away = Math.hypot(dx, dz);
+        let best = { score: -Infinity, yaw: 0, clear: 0 };
+        for (let k = 0; k < 24; k++) {
+          const a = (2 * Math.PI * k) / 24, c = clear(a);
+          const score = c + 1.8 * (away > 0.6 ? Math.cos(a - Math.atan2(-dx, -dz)) : 0);
+          if (score > best.score + 1e-9) best = { score, yaw: a, clear: c };
+        }
+        return best;
+      };
+      const here = aimFrom(base.p);
+      out = { p: base.p, yaw: here.yaw };
+      if (here.clear < 2.6 && Math.hypot(cen.x - base.p.x, cen.z - base.p.z) > 0.7) {       // a cramped corner: try the room's own centre (nearest clear spot on its floor)
+        const mid = clearSpot(new THREE.Vector3(cen.x, base.p.y, cen.z)).clone();
+        const there = aimFrom(mid);
+        if (there.clear >= here.clear + 0.7) out = { p: mid, yaw: there.yaw };
+      }
+      mats2.forEach((x, i) => { x.side = sides[i]; });
+    }
+    tourPoses.set(r.id, out);
+    return out;
+  };
   const goToRoom = (id) => {
     const r = spawnRooms.find((x) => x.id === id);
     if (!r) return;
@@ -801,7 +855,7 @@ async function main() {
     if (mode === 'walk') {
       setCut(null);
       if (!skipStart) goToStart();
-      help.textContent = touch
+      help.textContent = document.body.classList.contains('touring') ? '' : touch      // no key / thumb hints while the tour plays
         ? 'Left thumb: move · Right thumb: look · two fingers: pinch to change view angle'
         : 'Click to look (Esc releases) · W A S D / arrows to move · Shift to run · wheel: view angle · pick a room';
       clearTimeout(helpTimer); helpTimer = setTimeout(() => { if (mode === 'walk') help.textContent = ''; }, 5000);      // shown once, 5 seconds, when Walk starts
@@ -1075,8 +1129,9 @@ async function main() {
     const setMore = (on) => { moreMenu.hidden = !on; moreBtn.setAttribute('aria-expanded', String(on)); moreBtn.classList.toggle('active', on); };
     moreBtn.addEventListener('click', (e) => { e.stopPropagation(); setMore(moreMenu.hidden); });
     moreMenu.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => setMore(false), 0); });
-    document.addEventListener('pointerdown', (e) => { if (!moreMenu.hidden && !e.target.closest('#more-wrap')) setMore(false); });
+    document.addEventListener('pointerdown', (e) => { if (!moreMenu.hidden && !e.target.closest('#more-wrap') && e.target !== canvas) setMore(false); });      // a touch on the 3D view closes it with a fade (panels.js)
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !moreMenu.hidden) setMore(false); });
+    setupPanelDismiss({ closeMore: () => setMore(false) });      // a touch on the 3D view closes open panels with a quick fade, and still moves / looks (ADR 0059)
   }
   const syncHud = () => document.documentElement.style.setProperty('--hud-gap', `${Math.max($('toolbar').offsetHeight, 40) + 18}px`);      // collapsed: the round restore button keeps the space
   window.addEventListener('resize', syncHud);
@@ -1103,12 +1158,35 @@ async function main() {
   };
   let renders = 0;
 
+  // ---- safety net (ADR 0059): High Quality everywhere; under 40 FPS for 5 s drops to Performance, with a note and a way back
+  const autoPerf = new AutoPerf();
+  const perfNote = $('perf-note');
+  const autoPerfOn = q.get('autoperf') !== '0' && !q.get('selftest') && !qualityParam && q.get('ui') !== '0';
+  let perfLast = 0, perfNoteTimer = 0;
+  const switchQuality = async (id) => {
+    const opt = options.find((x) => Object.keys(x.target || {})[0] === 'quality');
+    if (opt) { await setChoice(opt, id); renderDesignPanel(designBody, options, mats, choices, setChoice); } else await light.setQuality(id);
+    autoPerf.restart(performance.now()); light.requestRender(400);
+  };
+  const perfTick = (now) => {
+    const dt = perfLast ? now - perfLast : 0; perfLast = now;
+    if (!autoPerfOn || document.hidden || vrCtl?.active || light.quality !== 'desktop') return;
+    if (autoPerf.push(now, dt)) {
+      switchQuality('mobile').then(() => {
+        if (!perfNote) return;
+        perfNote.hidden = false; clearTimeout(perfNoteTimer); perfNoteTimer = setTimeout(() => { perfNote.hidden = true; }, 20000);
+      });
+    }
+  };
+  if (perfNote) $('perf-back').onclick = async () => { perfNote.hidden = true; autoPerf.disarm(); await switchQuality('desktop'); };
+
   let tour = null;                               // the guided tour owns the camera while it runs (ADR 0051)
   let stateTick = null;                         // the New work tint follows the floor cut (ADR 0049)
   const clock = new THREE.Clock();
   renderer.setAnimationLoop((now) => {
     const dt = clock.getDelta();
     fps.tick(now ?? performance.now());
+    perfTick(now ?? performance.now());
     pv?.update(dt);
     if (held) { /* a saved camera is held still */ }
     else if (vrCtl?.update()) { /* the headset drives the camera (ADR 0055) */ }
@@ -1134,7 +1212,7 @@ async function main() {
     commentsCtl?.update();
   });
   window.__dsgViewer = {
-    getRenders: () => renders,
+    getRenders: () => renders, autoPerf, switchQuality, tourPose, perfTick,
     manifest: m, dollFraming, camera, walk, setMode, setCut, goToRoom, goToStart, flyToRoom, droneClick, meshes, ground,
     walkFovDefault, getWalkFov: () => walkFov, setWalkFov, getMode: () => mode, getCut: () => cut,
     getFly: () => fly, isDollhouse: () => dollhouse, orbit, camCfg, canvas, reset: () => $('reset').onclick(),
@@ -1251,13 +1329,13 @@ async function main() {
   // ---- guided tour (ADR 0051): rooms in the property's gallery order, then floor by floor; Play / Pause / Next / Previous; MP4 / WebM recording
   const tourTopBox = new THREE.Box3();
   tour = setupTour({
-    THREE, camera, canvas, manifest: m, spawnRooms, levelOrder, roomPose, eyeHeight: camCfg.eye_height_m, camCfg,
+    THREE, camera, canvas, manifest: m, spawnRooms, levelOrder, roomPose: tourPose, eyeHeight: camCfg.eye_height_m, camCfg,
     galleryRoomIds: () => [...new Set((pvData?.views ?? []).map((v) => v.room).filter((r) => r && r !== 'Exterior'))],
     topY: () => { tourTopBox.makeEmpty(); meshes.forEach((o) => tourTopBox.expandByObject(o)); return tourTopBox.max.y; },
     setMode, getMode: () => mode, setCut, goToRoom, goToStart, light,
   });
   if (tour) window.__dsgViewer.tour = tour;
-  const toolbarCtl = setupToolbar({ isAuto: () => mode === 'walk' || !!tour?.active, onChange: syncHud });      // collapse tab + fade in Walk / on the tour (ADR 0058)
+  const toolbarCtl = setupToolbar({ isAuto: () => mode === 'walk' || !!tour?.active, isTour: () => !!tour?.active, onChange: syncHud });      // collapse tab + fade in Walk / on the tour (ADR 0058)
   window.__dsgViewer.toolbar = toolbarCtl;
   if (layoutCtl) window.__dsgViewer.layout = layoutCtl;
 

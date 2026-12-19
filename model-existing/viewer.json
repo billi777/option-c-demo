@@ -77,8 +77,8 @@
   },
   "furniture": "styled",
   "lighting_scene": "warm_evening",
-  "quality": "mobile",
-  "render_scale": "balanced"
+  "quality": "desktop",
+  "render_scale": "native"
  },
  "elements": {
   "CB-FF-1": {
@@ -1248,7 +1248,31 @@
   "warnings": [
    {
     "code": "empty_group",
+    "id": "@group:perimeter",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:hall",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:entrance",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
     "id": "@group:accent",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:stair",
     "message": "group has no LEDs",
     "severity": "warning"
    },
@@ -1267,30 +1291,6 @@
    {
     "code": "empty_group",
     "id": "@group:tv_wall",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:perimeter",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:hall",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:stair",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:entrance",
     "message": "group has no LEDs",
     "severity": "warning"
    }

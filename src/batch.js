@@ -80,8 +80,9 @@ export class RenderBatcher {
         if (!r.geometry) continue;
         g = r.geometry;
       }
-      const key = `${s.material.id}|${s.castShadow ? 1 : 0}${s.receiveShadow ? 1 : 0}|${g.index ? 'i' : 'n'}${g.attributes.uv1 ? 'l' : ''}`;
-      if (!buckets.has(key)) buckets.set(key, { material: s.material, cast: s.castShadow, receive: s.receiveShadow, geoms: [] });
+      const extra = !s.userData.dsg || s.userData.dsg.kind === 'outbuilding';                    // furniture, LED trim, outbuilding parts: drawn whole, never part of the building cut (ADR 0057)
+      const key = `${extra ? 'x' : 'b'}|${s.material.id}|${s.castShadow ? 1 : 0}${s.receiveShadow ? 1 : 0}|${g.index ? 'i' : 'n'}${g.attributes.uv1 ? 'l' : ''}`;
+      if (!buckets.has(key)) buckets.set(key, { extra, material: s.material, cast: s.castShadow, receive: s.receiveShadow, geoms: [] });
       buckets.get(key).geoms.push(g);
     }
     for (const b of buckets.values()) {
@@ -94,6 +95,7 @@ export class RenderBatcher {
       mesh.receiveShadow = b.receive;
       mesh.matrixAutoUpdate = false;
       mesh.userData.batch = true;
+      if (b.extra) mesh.userData.extra = true;
       this.group.add(mesh);
     }
     if (clip && segs.length) {
