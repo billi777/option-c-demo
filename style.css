@@ -41,6 +41,15 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: center;
   max-width: calc(100vw - 20px); }
 .group { display: flex; gap: 2px; }
+.group[hidden] { display: none; }                       /* a hidden group (no existing model, ADR 0049) must not be shown by its flex rule */
+#more-wrap { position: relative; }
+#more-menu { position: absolute; right: 0; bottom: calc(100% + 14px); width: max-content; max-width: min(420px, calc(100vw - 20px)); max-height: 60vh; overflow: auto;
+  display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-radius: 10px; background: rgba(22, 27, 32, 0.97); box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5); z-index: 12; }
+#more-menu[hidden] { display: none; }
+#toolbar:has(#more-menu:not([hidden])) { z-index: 13; }       /* the open menu sits above the minimap and the other cards */
+#more-menu .group { flex-wrap: wrap; }
+#more-menu button[hidden] { display: none; }
+@media (min-width: 641px) { #toolbar { max-width: calc(100vw - 440px); } }      /* leave the corners to the minimap and the panels */
 button, select { font: inherit; font-size: 14px; color: var(--fg); background: var(--btn); border: 0;
   border-radius: 7px; min-height: 40px; min-width: 40px; padding: 0 12px; cursor: pointer; }
 button.icon { min-height: 26px; min-width: 26px; padding: 0; border-radius: 13px; font-weight: 700; }
@@ -79,8 +88,10 @@ button:disabled { opacity: 0.4; }
 
 @media (max-width: 640px) {
   #toolbar { left: 6px; right: 6px; transform: none; max-width: none; gap: 4px; padding: 6px; }
-  button, select { font-size: 13px; padding: 0 9px; }
-  select { max-width: 150px; }
+  #more-wrap { position: static; }
+  #more-menu { left: 6px; right: 6px; width: auto; max-width: none; }
+  button, select { font-size: 13px; padding: 0 8px; }
+  select { max-width: 104px; }            /* Go to room + Photos + Lights + Tour + More fit one row at 390 px */
   #help { bottom: auto; top: calc(56px + env(safe-area-inset-top)); }
   #status-banner { max-width: 60vw; }
   #design { top: calc(48px + env(safe-area-inset-top)); left: 6px; right: 6px; width: auto; max-height: 46vh; }
@@ -214,3 +225,78 @@ body.capture #hud-br { display: none !important; }
 #lt-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
 @media (max-width: 640px) { #lt-card { left: 6px; right: 6px; width: auto; } }
 body.capture #lt-card { display: none !important; }
+#toast { position: fixed; left: 50%; bottom: calc(var(--hud-gap, 70px) + 56px); transform: translateX(-50%); z-index: 20; max-width: 90vw;
+  padding: 10px 16px; border-radius: 8px; background: rgba(20, 24, 28, 0.94); color: var(--fg); font-size: 14px; pointer-events: none; text-align: center; }
+body.capture #toast, body.capture #share-btn { display: none !important; }
+#measure-layer { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.rs-label, .ms-label { position: absolute; left: 0; top: 0; white-space: nowrap; text-align: center; will-change: transform; }
+.rs-label { display: flex; flex-direction: column; padding: 3px 7px; border-radius: 6px; background: rgba(20, 24, 28, 0.78); color: var(--fg); font-size: 11px; line-height: 1.25; }
+.rs-label b { font-size: 12px; }
+.rs-label.compact span:last-child { display: none; }               /* crowded: name and area only */
+.ms-label { padding: 3px 8px; border-radius: 6px; background: rgba(240, 166, 58, 0.95); color: #1b1b1b; font-size: 12px; font-weight: 700; }
+#measure-card { left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 6px); width: min(320px, calc(100vw - 20px)); z-index: 9; font-size: 13px; }
+#measure-card h2 { font-size: 14px; margin: 0 0 4px; }
+#rs-note { padding: 3px 10px; border-radius: 6px; background: rgba(20, 24, 28, 0.7); width: auto !important; max-width: 92vw; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--hud-gap, 70px) + 52px); z-index: 4; text-shadow: 0 1px 2px #000; pointer-events: none; text-align: center; width: 92vw; }
+body.capture #measure-layer, body.capture #measure-card, body.capture #rs-note, body.capture #measure-btn, body.capture #roomsize-btn, body.capture #plans-btn, body.capture #state-toggle { display: none !important; }
+#sun-card { left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 6px); width: min(340px, calc(100vw - 20px)); z-index: 9; font-size: 13px; }
+#sun-card h3 { font-size: 14px; margin: 0 34px 8px 0; }
+#sun-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
+#sun-card .lt-row { margin: 0 0 10px; }
+#sun-card .sun-date { display: flex; align-items: center; gap: 10px; }
+#sun-card input[type=date] { flex: 1; min-height: 36px; font: inherit; color: var(--fg); background: var(--btn); border: 0; border-radius: 7px; padding: 0 8px; color-scheme: dark; }
+#sun-card input[type=range] { width: 100%; height: 34px; }
+@media (pointer: coarse) { #sun-card input[type=range] { height: 44px; } }
+@media (max-width: 640px) { #sun-card { left: 6px; right: 6px; width: auto; } }
+body.capture #sun-card, body.capture #sun-btn { display: none !important; }
+#tour-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--hud-gap, 70px) + 62px); z-index: 9; min-width: min(420px, calc(100vw - 20px));
+  background: var(--panel, rgba(20,22,26,.86)); color: var(--fg); border-radius: 12px; padding: 8px 12px 10px; backdrop-filter: blur(6px); text-align: center; }
+#tour-cap { font-size: 14px; font-weight: 600; margin: 2px 0 6px; }
+#tour-ctl { display: flex; gap: 6px; justify-content: center; align-items: center; }
+#tour-ctl button { min-height: 40px; min-width: 40px; font-size: 18px; }
+#tour-rec, #tour-ctl #tour-rec { font-size: 13px; padding: 0 12px; }
+#tour-track { height: 4px; background: rgba(255,255,255,.18); border-radius: 2px; margin-top: 8px; overflow: hidden; }
+#tour-prog { height: 100%; width: 0; background: #f0a63a; }
+#tour-rec-note { font-size: 12px; margin-top: 4px; }
+body.capture #tour-bar, body.capture #tour-btn { display: none !important; }
+#layout-card { left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 6px); width: min(360px, calc(100vw - 20px)); z-index: 9; font-size: 13px; }
+#layout-card h3 { font-size: 14px; margin: 0 34px 8px 0; }
+#lo-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
+#layout-card .pvw-actions { margin: 0 0 8px; }
+#layout-card select { width: 100%; min-height: 36px; font: inherit; color: var(--fg); background: var(--btn); border: 0; border-radius: 7px; padding: 0 8px; }
+#layout-card button.active { background: #f0a63a; color: #1a1a1a; }
+#lo-msg { color: #ffb4b4; min-height: 1.2em; }
+#layout-btn:disabled { opacity: .45; }
+@media (max-width: 640px) { #layout-card { left: 6px; right: 6px; width: auto; } }
+body.capture #layout-card, body.capture #layout-btn { display: none !important; }
+#cost-card { left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 6px); width: min(380px, calc(100vw - 20px)); z-index: 9; font-size: 13px; max-height: calc(100vh - var(--hud-gap, 70px) - 40px); overflow: auto; }
+#cost-card h3 { font-size: 14px; margin: 0 34px 8px 0; }
+#cost-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
+.cost-banner { background: #f0a63a; color: #1a1a1a; border-radius: 6px; padding: 5px 8px; font-weight: 600; margin: 0 0 8px; }
+.cost-row { margin: 0 0 10px; }
+.cost-head { display: flex; justify-content: space-between; gap: 10px; font-weight: 600; margin-bottom: 4px; }
+.cost-row select { width: 100%; min-height: 34px; max-width: none; }
+.cost-sub { font-size: 11.5px; margin-top: 3px; }
+.cost-total { display: flex; justify-content: space-between; font-size: 15px; padding: 2px 0; }
+#cost-card .cost-row:first-of-type { border-top: 1px solid rgba(255,255,255,.18); padding-top: 8px; }
+@media (max-width: 640px) { #cost-card { left: 6px; right: 6px; width: auto; } }
+body.capture #cost-card, body.capture #cost-btn { display: none !important; }
+#comment-layer { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.cm-pin { position: absolute; left: 0; top: 0; width: 24px; height: 24px; min-height: 0; min-width: 0; padding: 0; border-radius: 12px 12px 12px 2px; background: #f0a63a; color: #1b1b1b; font-weight: 700; font-size: 12px; pointer-events: auto; will-change: transform; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
+.cm-pin.done { background: #7d8791; opacity: .8; }
+#comment-card { left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 6px); width: min(360px, calc(100vw - 20px)); z-index: 9; font-size: 13px; max-height: calc(100vh - var(--hud-gap, 70px) - 40px); overflow: auto; }
+#comment-card h3 { font-size: 14px; margin: 0 34px 8px 0; }
+#cm-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
+#cm-text { width: 100%; box-sizing: border-box; font: inherit; color: var(--fg); background: var(--btn); border: 0; border-radius: 7px; padding: 8px; resize: vertical; }
+#cm-author { width: 100%; box-sizing: border-box; font: inherit; color: var(--fg); background: var(--btn); border: 0; border-radius: 7px; padding: 0 8px; min-height: 34px; margin: 6px 0; }
+.cm-row { border-top: 1px solid rgba(255,255,255,.14); padding: 6px 0; }
+.cm-row.done .cm-text { text-decoration: line-through; opacity: .7; }
+.cm-head { display: flex; gap: 8px; align-items: baseline; }
+.cm-text { margin: 3px 0 5px; white-space: pre-wrap; word-break: break-word; }
+.cm-act { display: flex; gap: 6px; } .cm-act button { min-height: 30px; font-size: 12px; padding: 0 9px; }
+.cm-note { font-size: 11.5px; }
+@media (max-width: 640px) { #comment-card { left: 6px; right: 6px; width: auto; } }
+body.capture #comment-card, body.capture #comment-btn, body.capture #comment-layer { display: none !important; }
+body.capture #vr-btn { display: none !important; }
+@media (max-width: 640px) {
+  #rs-note { left: 6px; transform: none; width: calc(100vw - 196px) !important; max-width: none; bottom: calc(var(--hud-gap, 70px) + 6px); text-align: left; font-size: 11px; }   /* beside the minimap, not under it */
+}

@@ -12,6 +12,16 @@ import { buildFurniture } from './furniture.js';
 import { renderDesignPanel } from './design.js';
 import { setupPhotoView } from './photoview-ui.js';
 import { RenderBatcher } from './batch.js';
+import { encodeView, decodeView } from './sharelink.js';
+import { setupMeasure } from './measure.js';
+import { buildFloorPlanPdf } from './floorplan.js';
+import { setupStateToggle, setupNewWork } from './states.js';
+import { setupSunPanel } from './sunpanel.js';
+import { setupTour } from './tour.js';
+import { setupLayout } from './layout.js';
+import { setupCosts } from './costs.js';
+import { setupComments } from './comments.js';
+import { setupVR } from './vr.js';
 import { buildExterior } from './environment.js';
 import { buildOutbuildings } from './outbuildings.js';
 import { buildPartitions } from './partitions.js';
@@ -812,6 +822,10 @@ async function main() {
   // ---- Drone picking: click a floor to inspect it; click a room on the inspected floor to fly in.
   const pick = new THREE.Raycaster();
   pick.layers.enableAll();
+  let vrCtl = null;
+  let commentsCtl = null;
+  let layoutCtl = null;                            // furniture layout options (ADR 0052)
+  let toolActive = false;                          // the tape measure owns taps on the model (no floor pick / fly-in)
   const droneClick = (obj) => {
     const d = obj?.userData.dsg;
     if (mode !== 'orbit' || fly || !d || levelOrder[d.level] === undefined) return 'none';
@@ -824,7 +838,7 @@ async function main() {
   let down = null;
   canvas.addEventListener('pointerdown', (e) => { down = { x: e.clientX, y: e.clientY }; camTween = null; });
   canvas.addEventListener('pointerup', (e) => {
-    if (!down || mode !== 'orbit' || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
+    if (!down || mode !== 'orbit' || toolActive || Math.hypot(e.clientX - down.x, e.clientY - down.y) > 5) return;
     const rect = canvas.getBoundingClientRect();
     pick.setFromCamera(new THREE.Vector2(((e.clientX - rect.left) / rect.width) * 2 - 1,
       -((e.clientY - rect.top) / rect.height) * 2 + 1), camera);
@@ -900,6 +914,7 @@ async function main() {
   };
 
   const resize = () => {
+    if (renderer.xr.isPresenting) return;            // the headset owns the drawing size while a VR session is open (ADR 0055)
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -914,6 +929,12 @@ async function main() {
   const batchSources = [];
   for (const o of meshes) { batchSources.push(o); if (o.userData.back) batchSources.push(o.userData.back); }
   const batcher = new RenderBatcher(scene, batchSources);
+  // merged furniture and the garden room's shell and furniture are drawn as batches too (ADR 0057): rebuilt whenever a furniture layer rebuilds
+  const extraSources = () => [...furn.mergedMeshes(), ...(leds?.trimMeshes ?? []), ...(obs?.items ?? []).flatMap((i) => [...i.group.children.filter((c) => c.isMesh && !c.isInstancedMesh && c.userData.site), ...i.furn.mergedMeshes()])];
+  const refreshSources = () => batcher.setSources([...batchSources, ...extraSources()]);
+  furn.setOnBuilt(refreshSources);
+  for (const i of obs?.items ?? []) i.furn.setOnBuilt(refreshSources);
+  refreshSources();
   batcher.update();
   const readyMs = Math.round(performance.now());   // navigation start -> first interactive frame
   await mats.ready();
@@ -982,6 +1003,40 @@ async function main() {
 
   // ---- bottom-right HUD: minimap (2D canvas from manifest.minimap; reuses the room fly-in) and FPS counter
   const hud = $('hud-br');
+  // ---- floor plan PDF (ADR 0048): generated here from the manifest and the window panes; nothing is uploaded
+  const floorPlanPdf = () => {
+    const box = new THREE.Box3(), windows = [];
+    for (const o of meshes) {
+      const d = o.userData.dsg;
+      if (d?.kind !== 'glazing' || d.ghost || !d.level) continue;
+      box.setFromObject(o);
+      windows.push({ level: d.level, x0: box.min.x, z0: box.min.z, x1: box.max.x, z1: box.max.z });
+    }
+    return buildFloorPlanPdf({ manifest: m, windows, date: new Date().toISOString().slice(0, 10) });
+  };
+  $('plans-btn').onclick = () => {
+    const { bytes } = floorPlanPdf();
+    const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
+    const a = document.createElement('a');
+    a.href = url; a.download = `${m.property.id ?? 'property'}-floor-plans-prelim.pdf`; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
+
+  // ---- room sizes and tape measure (ADR 0047)
+  const visibleChain = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
+  const measure = setupMeasure({
+    THREE, scene, camera, canvas, manifest: m,
+    getMode: () => mode, getCut: () => cut, levelOrderIds: Object.fromEntries(m.levels.map((l) => [l.order, l.id])),
+    clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null),
+    pickables: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ...furn.shown()],
+    setToolActive: (v) => { toolActive = v; },
+    requestRender: (ms) => light.requestRender(ms),
+  });
+  // ---- furniture layout options (ADR 0052): Edit layout -> a separate Option 2; the approved layout is never changed
+  layoutCtl = setupLayout({
+    THREE, scene, camera, canvas, orbit, manifest: m, furn, mats, getMode: () => mode, setToolActive: (v) => { toolActive = v; },
+    requestRender: (ms) => light.requestRender(ms), invalidate: () => light.invalidate(),
+  });
   const fps = new FpsCounter({ host: hud, button: $('fps-toggle') });
   const levelById = Object.fromEntries(m.levels.map((l) => [l.order, l.id]));
   ledLevelOf = (p) => (cut !== null ? levelById[cut] : levelAt(m.levels, p.y - 1.0).id);
@@ -1010,6 +1065,15 @@ async function main() {
       flyToRoom(id);            // the existing smooth fly-in; it settles into Walk at the room's validated spawn
     },
   }) : null;
+  // "More" menu: the everyday controls stay on the toolbar, the rest open from here (closes on a choice, outside tap or Escape)
+  {
+    const moreBtn = $('more-btn'), moreMenu = $('more-menu');
+    const setMore = (on) => { moreMenu.hidden = !on; moreBtn.setAttribute('aria-expanded', String(on)); moreBtn.classList.toggle('active', on); };
+    moreBtn.addEventListener('click', (e) => { e.stopPropagation(); setMore(moreMenu.hidden); });
+    moreMenu.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => setMore(false), 0); });
+    document.addEventListener('pointerdown', (e) => { if (!moreMenu.hidden && !e.target.closest('#more-wrap')) setMore(false); });
+    window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !moreMenu.hidden) setMore(false); });
+  }
   const syncHud = () => document.documentElement.style.setProperty('--hud-gap', `${$('toolbar').offsetHeight + 18}px`);
   window.addEventListener('resize', syncHud);
   new ResizeObserver(syncHud).observe($('toolbar'));      // the toolbar wraps / grows (mobile, Photos): keep the HUD clear of it
@@ -1035,24 +1099,35 @@ async function main() {
   };
   let renders = 0;
 
+  let tour = null;                               // the guided tour owns the camera while it runs (ADR 0051)
+  let stateTick = null;                         // the New work tint follows the floor cut (ADR 0049)
   const clock = new THREE.Clock();
   renderer.setAnimationLoop((now) => {
     const dt = clock.getDelta();
     fps.tick(now ?? performance.now());
     pv?.update(dt);
     if (held) { /* a saved camera is held still */ }
+    else if (vrCtl?.update()) { /* the headset drives the camera (ADR 0055) */ }
+    else if (tour?.update(dt)) { /* the guided tour drives the camera */ }
     else if (fly) fly.update(dt);
     else if (mode === 'walk') walk.update(dt);
     else if (!updateTween(dt)) orbit.update();
     const inRoom = nightOn && indoorsAt(camera.position);
     if (nightOn) light.setInside(dollhouse || inRoom, camera.position);       // ADR 0043: lit rooms vs the garden, both tiers
+    else if (tour?.active) light.setInside(tour.inside, camera.position);     // the tour is inside only while it dwells in a room (ADR 0051)
     else light.setInside(!!held || (mode === 'walk' && !fly), camera.position);
     if (scenery?.update(nightOn, inRoom, cut !== null)) light.requestRender();
     if (batcher.update()) light.requestRender(100);
     if (leds?.update(camera.position)) light.requestRender();
     const frame = light.wantsFrame(cameraMoved());
     if (frame) { light.render(frame.moving); renders++; }
+    else if (vrCtl?.active) { light.render(true); renders++; }       // a headset needs a frame every refresh (ADR 0055)
     minimap?.update();
+    tour?.afterRender();
+    measure.update();
+    stateTick?.();
+    layoutCtl?.update();
+    commentsCtl?.update();
   });
   window.__dsgViewer = {
     getRenders: () => renders,
@@ -1060,7 +1135,7 @@ async function main() {
     walkFovDefault, getWalkFov: () => walkFov, setWalkFov, getMode: () => mode, getCut: () => cut,
     getFly: () => fly, isDollhouse: () => dollhouse, orbit, camCfg, canvas, reset: () => $('reset').onclick(),
     mats, floorMeshes, renderer, scene, setChoice, getExterior: () => exterior, localModels, getChoices: () => ({ ...choices }), furn, light,
-    readyMs, startTextureBytes, startDrawCalls, batcher, applyCamera, getHeld: () => held, resetDesign, defaults: defs, getLightingScene: () => leds?.sceneName ?? null, bake, roomPhotos: pv, photoView,
+    measure, floorPlanPdf, readyMs, startTextureBytes, startDrawCalls, batcher, applyCamera, getHeld: () => held, resetDesign, defaults: defs, getLightingScene: () => leds?.sceneName ?? null, bake, roomPhotos: pv, photoView,
     minimap, fps, mapState, leds, outbuildings: obs, partitions: parts, setInternalDoorsHidden, getInternalDoorsHidden: () => leavesHidden, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
   };
 
@@ -1092,6 +1167,114 @@ async function main() {
     if (f && ft > 0 && ft < 1) { f.update(f.duration * ft); fly = null; }
   }
   if (q.get('camera')) applyCamera(q.get('camera'));
+
+  // ---- share link to an exact view (ADR 0046): "Copy link" writes the state into short URL parameters; opening one restores it
+  const slider = (id, v) => { const e = $(id); if (e && v != null) { e.value = Math.round(v * 100); e.dispatchEvent(new Event('input', { bubbles: true })); } };
+  const viewState = () => {
+    const st = { mode, scene: leds?.sceneName ?? null, led: leds?.master.led, room: leds?.master.room };
+    if (cut !== null) { st.level = levelById[cut]; st.dollhouse = dollhouse; }
+    if (mode === 'walk') {
+      st.pos = walk.feet.toArray(); st.yaw = THREE.MathUtils.radToDeg(walk.yaw); st.pitch = THREE.MathUtils.radToDeg(walk.pitch); st.fov = walkFov;
+    } else { st.pos = camera.position.toArray(); st.target = orbit.target.toArray(); }
+    return st;
+  };
+  const shareUrl = () => `${location.origin}${location.pathname}?${encodeView(viewState(), location.search)}`;
+  const applyShare = (sv) => {
+    if (sv.scene && leds && m.lighting.scenes[sv.scene]) { const s = $('lighting-scene'); if (s && s.value !== sv.scene) { s.value = sv.scene; s.onchange(); } }
+    if (leds) { slider('lt-led', sv.led); slider('lt-room', sv.room); }
+    const lvl = m.levels.find((l) => l.id === sv.level);
+    if (sv.mode === 'walk') {
+      if (mode !== 'walk') setMode('walk');
+      if (sv.fov != null) setWalkFov(sv.fov, false);
+      if (sv.pos) walk.setPose(new THREE.Vector3(...sv.pos), THREE.MathUtils.degToRad(sv.yaw ?? 0));
+      if (sv.pitch != null) walk.pitch = THREE.MathUtils.degToRad(sv.pitch);
+      walk._apply();
+    } else {
+      if (mode !== 'orbit') setMode('orbit');
+      if (lvl) setCut(lvl.order, { dollhouse: !!sv.dollhouse });
+      camTween = null;
+      if (sv.pos) camera.position.set(...sv.pos);
+      if (sv.target) orbit.target.set(...sv.target);
+      orbit.update();
+    }
+    light.invalidate();
+  };
+  const toast = (text) => { const t = $('toast'); t.textContent = text; t.hidden = false; clearTimeout(toast.h); toast.h = setTimeout(() => { t.hidden = true; }, 2200); };
+  $('share-btn').onclick = async () => {
+    const url = shareUrl();
+    try { await navigator.clipboard.writeText(url); toast('Link copied: opens this exact view'); }
+    catch {
+      const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select();
+      let ok = false; try { ok = document.execCommand('copy'); } catch { /* ignore */ } ta.remove();
+      if (ok) toast('Link copied: opens this exact view'); else window.prompt('Copy this link:', url);
+    }
+  };
+  window.__dsgViewer.share = { url: shareUrl, state: viewState, apply: applyShare };
+  const sharedView = decodeView(location.search);
+  if (sharedView) applyShare(sharedView);
+
+  // ---- VR headset mode (ADR 0055): the Enter VR button exists only when WebXR reports a headset (or the emulator)
+  vrCtl = setupVR({
+    THREE, renderer, scene, camera, walk, light, eyeHeight: camCfg.eye_height_m, setMode, getMode: () => mode, setCut,
+    meshes: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ground],     // what a controller ray can land on
+    setQuality: async (q) => { const opt = options.find((x) => Object.keys(x.target || {})[0] === 'quality'); if (opt) { await setChoice(opt, q); renderDesignPanel(designBody, options, mats, choices, setChoice); } else await light.setQuality(q); },
+    nextPreset: () => { const s = $('lighting-scene'); if (s && s.options.length > 1) { s.selectedIndex = (s.selectedIndex + 1) % s.options.length; s.onchange?.(); } },
+  });
+  if (vrCtl) window.__dsgViewer.vr = vrCtl;
+
+  // ---- comment pins (ADR 0054): kept in this browser; export / import moves them between people
+  commentsCtl = setupComments({
+    THREE, camera, canvas, manifest: m, getMode: () => mode, getCut: () => cut, levelOrder: Object.fromEntries(m.levels.map((l) => [l.id, l.order])),
+    pickables: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ...furn.shown()],
+    clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null),
+    getView: () => viewState(), applyView: (v) => applyShare(v), setToolActive: (v) => { toolActive = v; }, requestRender: (ms) => light.requestRender(ms),
+  });
+  if (commentsCtl) window.__dsgViewer.comments = commentsCtl;
+
+  // ---- rough finish costs (ADR 0053): only when the manifest declares a price list (example prices until a real list exists)
+  const costDefault = (opt) => {
+    const t = opt.target ?? {};
+    if (t.floor_family) { const room = Object.keys(m.visual?.floor_category ?? {}).find((r) => m.visual.floor_category[r] === `floor_${t.floor_family}`); return room ? mats.floorFinish(room) : null; }
+    if (t.exterior) return mats.surfaceFinish('exterior_wall');
+    return t.surface ? mats.surfaceFinish(t.surface) : null;
+  };
+  setupCosts({
+    manifest: m, meshes, options, getChoices: () => ({ ...choices }), defaultFinish: costDefault,
+    finishLabel: (id) => m.visual?.finishes?.[id]?.label ?? id,
+    setChoice: async (opt, v) => { await setChoice(opt, v); renderDesignPanel(designBody, options, mats, choices, setChoice); },
+  }).then((c) => { if (c) window.__dsgViewer.costs = c; });
+
+  // ---- guided tour (ADR 0051): rooms in the property's gallery order, then floor by floor; Play / Pause / Next / Previous; MP4 / WebM recording
+  const tourTopBox = new THREE.Box3();
+  tour = setupTour({
+    THREE, camera, canvas, manifest: m, spawnRooms, levelOrder, roomPose, eyeHeight: camCfg.eye_height_m, camCfg,
+    galleryRoomIds: () => [...new Set((pvData?.views ?? []).map((v) => v.room).filter((r) => r && r !== 'Exterior'))],
+    topY: () => { tourTopBox.makeEmpty(); meshes.forEach((o) => tourTopBox.expandByObject(o)); return tourTopBox.max.y; },
+    setMode, getMode: () => mode, setCut, goToRoom, goToStart, light,
+  });
+  if (tour) window.__dsgViewer.tour = tour;
+  if (layoutCtl) window.__dsgViewer.layout = layoutCtl;
+
+  // ---- sun path (ADR 0050)
+  const sunPanel = setupSunPanel({ light, manifest: m, closeOthers: () => { const lc = $('lt-card'); if (lc && !lc.hidden) { lc.hidden = true; $('lights-btn')?.classList.remove('active'); } } });
+  if (sunPanel) {
+    onSceneChanged = ((prev) => () => { prev(); sunPanel.refresh(); })(onSceneChanged);      // the Night preset has the moon, not the sun
+    window.__dsgViewer.sunPanel = sunPanel;
+  }
+
+  // ---- Existing / Proposed (ADR 0049): shown only when the property has an existing-state model; New work tints what is new in Proposed
+  setupStateToggle({ manifest: m, getView: viewState }).then(({ available }) => {
+    if (!available || m.state !== 'proposed') return;
+    const nw = setupNewWork({ THREE, scene, meshes, levels: m.levels, getCut: () => cut, requestRender: (ms) => light.requestRender(ms) });
+    const b = $('newwork-btn');
+    if (!nw.count) return;
+    b.hidden = false;
+    const flip = async (v) => { await nw.set(v); b.classList.toggle('active', nw.on); };
+    b.onclick = () => flip(!nw.on);
+    stateTick = () => nw.update();
+    if (q.get('hl') === '1') flip(true);
+    window.__dsgViewer.newWork = nw;
+  });
   if (q.get('selftest') === '1') {
     const { runSelfTest } = await import('./selftest.js');
     await runSelfTest({ viewer: window.__dsgViewer, manifest: m, walk, meshes, camera,

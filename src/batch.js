@@ -30,6 +30,16 @@ export class RenderBatcher {
 
   setClip(clip) { this.clip = clip; }
 
+  /** Replace the source list (furniture meshes are rebuilt when a layout changes, a model arrives or the tier changes). */
+  setSources(sources) {
+    const keep = new Set(sources);
+    for (const s of this.sources) if (!keep.has(s)) s.layers.set(0);
+    for (const s of sources) s.layers.set(SOURCE_LAYER);
+    this.sources = sources;
+    this.stats.sources = sources.length;
+    this.signature = null;
+  }
+
   currentSignature() {
     let h = this.clip ? Math.round(this.clip.y * 1000) + 1 : 0;
     for (const s of this.sources) {

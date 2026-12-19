@@ -83,6 +83,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
   const placedObj = new Map();    // item -> its drawn model object (swapped when the quality tier changes)
   const urlOf = (it) => (mobile ? it.external.url_mobile : it.external.url);
   let instances = 0, triangles = 0;
+  const suppressed = new Set();   // item ids a layout option has moved, swapped or removed: not drawn here (ADR 0052); the manifest is never mutated
 
   const addProcedural = (it) => {
     const a = spec.assets?.[it.asset];
@@ -93,7 +94,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       byMat.get(part.material).push(part);
     }
     for (const [finish, parts] of byMat) {
-      if (a.fixed && !it.external) {
+      if ((a.fixed || mobile) && !it.external) {          // the Performance tier draws ALL built-in furniture merged per finish (ADR 0057)
         const key = `fixed|${finish}|${groupOf(it)}|${levelKey(it)}`;
         if (!byKey.has(key)) byKey.set(key, { merged: true, finish, group: groupOf(it), levels: levelsOf(it), members: [] });
         byKey.get(key).members.push({ it, parts, asset: a.id });
@@ -105,9 +106,11 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     }
   };
   // external items whose model is not (yet) loaded are drawn procedurally until it arrives
-  for (const it of items) if (!excluded.has(it.id)) addProcedural(it);
+  const fill = () => { byKey.clear(); for (const it of items) if (!excluded.has(it.id)) addProcedural(it); };
+  fill();
 
   const instanced = new Map();    // key -> InstancedMesh
+  let onBuilt = null;             // main.js hands the merged meshes to the render batcher whenever they are rebuilt (ADR 0057)
   const build = () => {
     for (const m of instanced.values()) { m.parent?.remove(m); m.geometry.dispose(); }
     instanced.clear();
@@ -122,11 +125,13 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       if (e.merged) {               // static built-ins: one merged mesh, per-item boxes kept for checks
         const geoms = [], members = [];
         for (const mb of e.members) {
+          if (suppressed.has(mb.it.id) || placed.has(mb.it)) continue;
           const g = partsGeometry(mb.parts).applyMatrix4(pose(mb.it));
           g.computeBoundingBox();
           geoms.push(g);
           members.push({ asset: mb.asset, id: mb.it.id, box: g.boundingBox.clone() });
         }
+        if (!geoms.length) continue;
         const geom = geoms.length === 1 ? geoms[0] : mergeGeometries(geoms, false);
         geoms.forEach((g) => { if (g !== geom) g.dispose(); });
         const mesh = new THREE.Mesh(geom, mats.material(e.finish, THREE.FrontSide));
@@ -139,7 +144,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
         triangles += geom.index ? geom.index.count / 3 : geom.attributes.position.count / 3;
         continue;
       }
-      const live = e.items.filter((it) => !placed.has(it));
+      const live = e.items.filter((it) => !placed.has(it) && !suppressed.has(it.id));
       if (!live.length) continue;
       const geom = partsGeometry(e.parts);
       const mesh = new THREE.InstancedMesh(geom, mats.material(e.finish, THREE.FrontSide), live.length);
@@ -154,6 +159,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       triangles += (geom.index.count / 3) * live.length;
     }
     root.updateMatrixWorld(true);
+    onBuilt?.();
   };
 
   const loadExternal = async (wanted) => {
@@ -173,6 +179,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       external.pending--;
       if (scene) {
         const obj = placeExternal(scene, it, mats, url);
+        obj.visible = !suppressed.has(it.id);
         placedObj.set(it, obj);
         levelGroup(groupOf(it), it).add(obj);
         placed.add(it);
@@ -239,6 +246,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
   const setMobile = async (next) => {
     if (next === mobile) return;
     mobile = next;
+    fill(); build();                          // merged (Performance) or instanced (High) built-in furniture
     external.pending += placed.size;
     for (const li of localItems) {            // local models swap tier too (a failed swap keeps what is drawn)
       const objs = localState.placed.get(li.id);
@@ -266,6 +274,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       placedObj.set(it, obj);
     }
     root.updateMatrixWorld(true);
+    onBuilt?.();
   };
   const setMode = async (mode) => {
     const show = MODE_GROUPS[mode] ?? [];
@@ -304,7 +313,31 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     get triangles() { return triangles; },
     get externalItems() { return external.placed; },
   };
+  /** Layout options (ADR 0052): hide these approved items (a moved, swapped or removed one is drawn by the layout layer instead). */
+  const setSuppressed = (ids) => {
+    suppressed.clear();
+    for (const id of ids) suppressed.add(id);
+    build();
+    for (const [it, obj] of placedObj) obj.visible = !suppressed.has(it.id);
+    root.updateMatrixWorld(true);
+  };
+  /** A copy of the model drawn for an item (external models only), with where its origin sits relative to the item's position. */
+  const drawnClone = (id) => {
+    const it = items.find((i) => i.id === id), obj = it && placedObj.get(it);
+    if (!obj) return null;
+    const copy = obj.clone(true);
+    copy.traverse((o) => o.layers.set(0));            // the original's meshes may be drawn by the batcher (layer 1); this copy is drawn normally
+    return { obj: copy, offset: it.external?.position ? it.external.position.map((v, i) => v - it.position[i]) : [0, 0, 0] };
+  };
   return {
+    setOnBuilt: (fn) => { onBuilt = fn; },
+    // meshes the render batcher draws merged (ADR 0057): the merged built-ins plus every single-material mesh of the external models
+    mergedMeshes: () => {
+      const out = [...instanced.values()].filter((m) => m.userData.furniture?.merged);
+      for (const obj of placedObj.values()) obj.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.geometry?.attributes?.position) out.push(o); });
+      return out;
+    },
+    setSuppressed, drawnClone, items, assets: spec?.assets ?? {}, isReplaced: (id) => excluded.has(id), suppressedCount: () => suppressed.size,
     root, setMode, setMobile, localState, localItems, isMobile: () => mobile, urlsShown: () => [...placedObj.values()].map((o) => o.userData.url),
     localUrlsShown: () => [...localState.placed.values()].flat().map((o) => o.userData.url),
     setLevels, shown, missingAssets, external, stats, groups,

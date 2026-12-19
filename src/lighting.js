@@ -107,7 +107,11 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   let composer = null, aoPass = null, bloomPass = null, bloomStrength = 0, quality = null, tier = null;
   let renderScale = 1;        // render-resolution scale (1 / 0.75 / 0.5): only the 3D canvas pixel ratio, never layout or FOV
   let daylight = 1;           // 1 = the scene's normal daylight; lower = dusk (set by the LED lighting scenes)
-  const dl = () => 0.1 + 0.9 * daylight;      // sky / ambient keep a little light at night
+  // Sun path override (ADR 0050): a date and time give the sun's direction, strength and warmth; null = the preset's own sun. Ignored at Night (the moon).
+  let sunOv = null, sunDirty = false, sunShadowAt = 0;
+  const SUN_LOW = new THREE.Color(0xff9a50);
+  const sunActive = () => !!sunOv && !night;
+  const dl = () => (sunActive() ? sunOv.ambient : 0.1 + 0.9 * daylight);      // the sun path replaces the preset's daylight level      // sky / ambient keep a little light at night
   // ---- render on demand (ADR 0036): a frame is drawn only when the camera moved (the caller's check) or something asked for it
   let dirtyUntil = performance.now() + 3000, frames = 3, movedAt = 0, atRest = false;
   const redraw = (n = 2) => { frames = Math.max(frames, n); };
@@ -217,6 +221,18 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     if (bloomPass) bloomPass.threshold = TUNE.bloomT ?? (nightInside ? 1.6 : 0.75);
     redraw();
   };
+  const applySun = () => {
+    if (night) return;
+    if (sunOv) {
+      sun.position.copy(centre).addScaledVector(sunOv.dir, r * 3);
+      sun.color.copy(DAY.sun).lerp(SUN_LOW, sunOv.warm * 0.75);
+    } else { sun.position.copy(DAY.sunPos); sun.color.copy(DAY.sun); }
+    sun.intensity = (sunOv ? SETTINGS[tier].sun * sunOv.strength : SETTINGS[tier].sun * daylight);
+    sun.castShadow = shadows && (sunOv ? sunOv.strength > 0 : daylight > 0.02);
+    scene.backgroundIntensity = 0.85 * dl();
+    fog.color.copy(HAZE).multiplyScalar(dl());
+    if (!(tier === 'high' && probe.inside && probe.env)) useSky(); else hemi.intensity = 0;
+  };
   const useSky = () => {
     if (night) { applyNight(); return; }
     scene.environment = tier === 'performance' ? envNeutral : envTex;
@@ -240,7 +256,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, S.pixelRatio) * renderScale);
       renderer.toneMapping = S.tone;
       renderer.toneMappingExposure = S.exposure * (1 + 0.2 * (1 - daylight));
-      sun.intensity = S.sun * daylight;
+      sun.intensity = sunActive() ? S.sun * sunOv.strength : S.sun * daylight;
       if (shadows) {
         if (sun.shadow.mapSize.x !== S.shadow) {
           sun.shadow.mapSize.set(S.shadow, S.shadow);
@@ -262,8 +278,8 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     /** Daylight factor 1 (normal) .. 0 (dusk): sun, sky, background, fog and exposure follow; the room probe is recaptured. */
     setDaylight(f) {
       daylight = Math.max(0, Math.min(1, f));
-      sun.intensity = SETTINGS[tier].sun * daylight;
-      sun.castShadow = shadows && daylight > 0.02;
+      sun.intensity = sunActive() ? SETTINGS[tier].sun * sunOv.strength : SETTINGS[tier].sun * daylight;
+      sun.castShadow = shadows && (sunActive() ? sunOv.strength > 0 : daylight > 0.02);
       renderer.toneMappingExposure = SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight));
       scene.backgroundIntensity = 0.85 * dl();
       fog.color.copy(HAZE).multiplyScalar(dl());
@@ -285,6 +301,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
         scene.background = bgTex;
         sun.color.copy(DAY.sun);
         sun.position.copy(DAY.sunPos);
+        if (sunOv) applySun();
         hemi.color.copy(DAY.sky);
         hemi.groundColor.copy(DAY.ground);
         probe.inside = false;            // re-enter the room: a fresh probe by day
@@ -293,6 +310,18 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       }
       changed();
     },
+    /** Sun path (ADR 0050): { dir: [x,y,z] towards the sun (glTF), elDeg, strength 0..1, warm 0..1, ambient 0.3..1 } or null for the preset's own sun.
+     *  Cheap to call while dragging: it moves the light and sets intensities; shadows are refreshed at a limited rate (see wantsFrame). */
+    setSun(ov) {
+      sunOv = ov ? { dir: new THREE.Vector3(...ov.dir).normalize(), el: ov.elDeg, strength: ov.strength, warm: ov.warm, ambient: ov.ambient } : null;
+      applySun();
+      sunDirty = true;
+      redraw(2);
+    },
+    /** The sun stopped moving: one full refresh (shadows and the High room probe). */
+    sunSettled() { probe.dirty = true; changed(300); },
+    get sunActive() { return sunActive(); },
+    get sunState() { return sunOv ? { elDeg: sunOv.el, strength: sunOv.strength } : null; },
     /** Bloom strength for emissive LEDs (High Quality only; 0 switches the pass off). */
     setBloom(v) { bloomStrength = v; if (bloomPass) { bloomPass.strength = v; bloomPass.enabled = v > 0.001; bloomPass.threshold = TUNE.bloomT ?? (night ? 0.75 : 1.7); } redraw(); },
     get bloomActive() { return !!bloomPass?.enabled && tier === 'high'; },
@@ -306,6 +335,9 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     wantsFrame(moved) {
       const now = performance.now(), settling = now < dirtyUntil;
       if (moved) { movedAt = now; atRest = false; }
+      if (sunDirty && now - sunShadowAt >= 66) {        // a moving sun refreshes the shadows at most ~15 times a second, the picture draws every frame
+        renderer.shadowMap.needsUpdate = true; sunShadowAt = now; sunDirty = false; frames = Math.max(frames, 1);
+      }
       const rested = now - movedAt >= REST_MS;
       const owed = rested && !atRest;               // one full-quality frame after the camera stops
       if (settling) renderer.shadowMap.needsUpdate = true;

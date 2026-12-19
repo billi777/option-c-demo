@@ -144,7 +144,7 @@ export function setupRoomPhotos(deps, data) {
 
   const toolbarBtn = $el('button', '', 'Photos'); toolbarBtn.id = 'pv-open';
   toolbarBtn.title = 'Room photos: high-quality photographs of the rooms';
-  document.getElementById('toolbar')?.insertBefore(toolbarBtn, document.getElementById('design-toggle')?.parentElement ?? null);
+  document.getElementById('toolbar')?.insertBefore(toolbarBtn, document.getElementById('main-actions') ?? null);
 
   // ---------------------------------------------------------------- list
   // A view may show a different room than the one its camera stands in (an owner-verified `assigned_room`): the saved camera, the

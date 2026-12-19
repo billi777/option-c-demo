@@ -45,15 +45,35 @@
     </div>
     <div class="group" id="levels" role="group" aria-label="Floors"></div>
     <select id="room" title="Go to a room (flies in from Drone, jumps in Walk)" aria-label="Go to room"></select>
-    <div class="group">
-      <button id="ob-toggle" title="Show or hide the garden room (optional outbuilding)" hidden>Garden room</button>
-      <button id="partition-toggle" title="Show or hide the glass partition (proposed design option)" hidden>Glass partition</button>
-      <button id="doors-toggle" title="Show or hide the internal door leaves" hidden>Internal doors</button>
-      <button id="pvw-save" title="Save Photo View: capture this exact camera, design settings and a screenshot">Save view</button>
+    <div class="group" id="main-actions">
       <button id="lights-btn" title="Lighting: preset and brightness of the LED lights and room lights" hidden>Lights</button>
-      <button id="design-toggle" title="Design preview: finishes, furniture, quality">Design</button>
-      <button id="reset" title="Reset camera">Reset</button>
-      <button id="fullscreen" title="Fullscreen">⛶</button>
+      <button id="tour-btn" title="Guided tour: a tour of every room in house order. Play, pause, skip, or record a video.">Tour</button>
+    </div>
+    <div id="more-wrap">
+      <button id="more-btn" aria-haspopup="true" aria-expanded="false" title="More tools: floor plans, room sizes, measure, sun, costs, comments, layout, design, VR and more">More &#9662;</button>
+      <div id="more-menu" hidden role="menu" aria-label="More tools">
+        <button id="ob-toggle" title="Show or hide the garden room (optional outbuilding)" hidden>Garden room</button>
+        <button id="partition-toggle" title="Show or hide the glass partition (proposed design option)" hidden>Glass partition</button>
+        <button id="doors-toggle" title="Show or hide the internal door leaves" hidden>Internal doors</button>
+        <button id="plans-btn" title="Download the floor plans as a PDF (one page per floor, approximate, preliminary)">Floor plans</button>
+        <button id="roomsize-btn" title="Show each room's name, area and main width x length (Drone / dollhouse, approximate)">Room sizes</button>
+        <button id="measure-btn" title="Tape measure: tap two points to see the distance (Drone / dollhouse, approximate)">Measure</button>
+        <span id="state-toggle" class="group" role="group" aria-label="Existing or proposed" hidden>
+          <button id="state-existing" title="The house as it is now (reconstructed from the existing drawings; preliminary)">Existing</button>
+          <button id="state-proposed" title="The proposed design">Proposed</button>
+          <button id="newwork-btn" title="Tint the parts that are new in the proposed design" hidden>New work</button>
+        </span>
+        <button id="share-btn" title="Copy a link that opens this exact view: mode, floor, lighting, sliders and camera">Copy link</button>
+        <button id="pvw-save" title="Save Photo View: capture this exact camera, design settings and a screenshot">Save view</button>
+        <button id="comment-btn" title="Comment pins: leave notes on the model (saved in this browser, exportable)">Comments</button>
+        <button id="cost-btn" title="Rough cost of the finishes (example prices, approximate)" hidden>Costs</button>
+        <button id="layout-btn" title="Move, rotate, swap or remove furniture as a separate Option 2">Edit layout</button>
+        <button id="sun-btn" title="Sun path: shadows and sunlight for any time of day and date (approximate)">Sun</button>
+        <button id="design-toggle" title="Design preview: finishes, furniture, quality">Design</button>
+        <button id="reset" title="Reset camera">Reset</button>
+        <button id="vr-btn" title="View this model in a VR headset (WebXR). Teleport with the trigger, grip changes the lighting preset, thumbstick turns." hidden>Enter VR</button>
+        <button id="fullscreen" title="Fullscreen">⛶</button>
+      </div>
     </div>
   </nav>
 
@@ -67,6 +87,65 @@
   <section id="lt-card" class="card" hidden aria-label="Lighting">
     <button id="lt-close" class="icon" title="Close" aria-label="Close lighting">×</button>
     <div id="lighting-body" hidden></div>
+  </section>
+  <section id="comment-card" class="card" hidden aria-label="Comment pins">
+    <button id="cm-close" class="icon" title="Close" aria-label="Close comments">&times;</button>
+    <h3>Comments</h3>
+    <div class="pvw-actions"><button id="cm-add">Add pin</button><button id="cm-export" title="Download the pins as a file to share">Export</button><button id="cm-import" title="Add the pins from a file">Import</button></div>
+    <div id="cm-draft" hidden>
+      <textarea id="cm-text" rows="3" placeholder="Write a comment" aria-label="Comment"></textarea>
+      <input id="cm-author" type="text" maxlength="40" placeholder="Your name (optional)" aria-label="Your name (optional)">
+      <div class="pvw-actions"><button id="cm-save">Save pin</button><button id="cm-cancel">Cancel</button></div>
+    </div>
+    <p id="cm-msg" class="muted" aria-live="polite"></p>
+    <div id="cm-list"></div>
+    <p id="cm-state" class="muted"></p>
+    <p class="muted cm-note">Comments stay in this browser until you export them. Nothing is uploaded.</p>
+    <input id="cm-file" type="file" accept="application/json,.json" hidden>
+  </section>
+  <section id="cost-card" class="card" hidden aria-label="Rough finish costs">
+    <button id="cost-close" class="icon" title="Close" aria-label="Close costs">&times;</button>
+    <h3>Rough finish costs</h3>
+    <p id="cost-banner" class="cost-banner"></p>
+    <div class="cost-total"><span>Total</span><strong id="cost-total"></strong></div>
+    <p id="cost-delta" class="muted"></p>
+    <div id="cost-body"></div>
+    <p id="cost-note" class="muted"></p>
+    <div class="pvw-actions"><button id="cost-csv" title="Download these figures as a CSV file">Download CSV</button></div>
+  </section>
+  <section id="layout-card" class="card" hidden aria-label="Edit furniture layout">
+    <button id="lo-close" class="icon" title="Close" aria-label="Close">&times;</button>
+    <h3>Furniture layout</h3>
+    <div class="pvw-actions"><button id="lo-view-a" title="The approved layout">Approved layout</button><button id="lo-view-b" title="Your changes, saved in this browser">Option 2</button><button id="lo-edit">Edit</button></div>
+    <p id="lo-sel" class="muted"></p>
+    <div class="pvw-actions"><button id="lo-left" title="Turn 15 degrees anticlockwise (Q)" aria-label="Turn left">&#8634; 15&deg;</button><button id="lo-right" title="Turn 15 degrees clockwise (E)" aria-label="Turn right">&#8635; 15&deg;</button><button id="lo-del" title="Remove from Option 2 (Delete)">Delete</button></div>
+    <div class="lt-row"><select id="lo-swap" aria-label="Swap for another piece from the catalogue"></select></div>
+    <p id="lo-msg" class="muted lo-msg" aria-live="polite"></p>
+    <p id="lo-state" class="muted"></p>
+    <div class="pvw-actions"><button id="lo-reset" title="Empty Option 2 and show the approved layout again">Reset to approved layout</button><button id="lo-export">Export</button><button id="lo-import">Import</button></div>
+    <input id="lo-file" type="file" accept="application/json,.json" hidden>
+  </section>
+  <div id="tour-bar" hidden role="region" aria-label="Guided tour">
+    <div id="tour-cap" aria-live="polite"></div>
+    <div id="tour-ctl">
+      <button id="tour-prev" title="Previous room" aria-label="Previous room">&#9198;</button>
+      <button id="tour-play" title="Pause" aria-label="Pause">&#9208;</button>
+      <button id="tour-next" title="Next room" aria-label="Next room">&#9197;</button>
+      <button id="tour-rec" title="Record the tour as a 1080p30 video (MP4 or WebM, made in your browser)">Record</button>
+      <button id="tour-x" title="End the tour" aria-label="End the tour">&times;</button>
+    </div>
+    <div id="tour-track"><div id="tour-prog"></div></div>
+    <div id="tour-rec-note" class="muted"></div>
+  </div>
+  <section id="sun-card" class="card" hidden aria-label="Sun path">
+    <button id="sun-close" class="icon" title="Close" aria-label="Close sun path">&times;</button>
+    <h3>Sun path</h3>
+    <div class="lt-row"><button id="sun-toggle" aria-pressed="false" title="Switch the sun path on or off (off = the lighting preset's own sun)">Sun path: off</button></div>
+    <div class="lt-row"><label for="sun-time"><span>Time of day</span><output id="sun-time-v">14:00</output></label><input id="sun-time" type="range" min="0" max="24" step="0.25" value="14" aria-label="Time of day"></div>
+    <div class="lt-row sun-date"><label for="sun-date"><span>Date</span></label><input id="sun-date" type="date" aria-label="Date"></div>
+    <div class="pvw-actions"><button id="sun-winter" title="21 December">Midwinter</button><button id="sun-spring" title="20 March">Spring</button><button id="sun-summer" title="21 June">Midsummer</button></div>
+    <p id="sun-info" class="muted"></p>
+    <p id="sun-note" class="muted"></p>
   </section>
   <section id="pvw-card" class="card" hidden aria-label="Saved photo view">
     <h2>Photo view saved</h2>
@@ -82,6 +161,13 @@
     <p id="pvw-status" class="muted" role="status"></p>
     <p class="muted">Stays on this device. Reusable in Blender Cycles (see ADR 0025).</p>
   </section>
+  <section id="measure-card" class="card" hidden aria-label="Tape measure">
+    <h2>Tape measure</h2>
+    <p id="measure-hint" class="muted"></p>
+    <div class="pvw-actions"><button id="measure-clear">Clear</button><button id="measure-done">Done</button></div>
+  </section>
+  <div id="rs-note" class="muted" hidden></div>
+  <div id="toast" role="status" aria-live="polite" hidden></div>
   <div id="hud-br" aria-label="Map and performance"></div>
   <div id="help" class="muted"></div>
   <div id="private-badge" hidden></div>

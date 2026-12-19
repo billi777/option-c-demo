@@ -1,0 +1,104 @@
+// Furniture layout maths (ADR 0052). Pure (no DOM, no Three.js): footprints, collisions, placement rules and the Option 2 file format.
+// Everything is in the viewer's frame: x, z in metres on the floor plane, rotation about the vertical axis in degrees (as Three.js rotation.y).
+export const FORMAT = 'dsg-layout/1';
+export const STEP_DEG = 15;
+const DEG = Math.PI / 180;
+/** Local (x, z) rotated as Three.js rotation.y does. */
+export const rotXZ = (x, z, deg) => { const c = Math.cos(deg * DEG), s = Math.sin(deg * DEG); return [x * c + z * s, -x * s + z * c]; };
+/** The 4 corners of a local bounding box {minX,maxX,minZ,maxZ} placed at pos [x, z] with a rotation (and an x scale). */
+export function corners(bb, pos, rotDeg = 0, sx = 1) {
+  return [[bb.minX * sx, bb.minZ], [bb.maxX * sx, bb.minZ], [bb.maxX * sx, bb.maxZ], [bb.minX * sx, bb.maxZ]]
+    .map(([x, z]) => { const [rx, rz] = rotXZ(x, z, rotDeg); return [pos[0] + rx, pos[1] + rz]; });
+}
+export const centroid = (q) => [q.reduce((a, p) => a + p[0], 0) / q.length, q.reduce((a, p) => a + p[1], 0) / q.length];
+/** The same shape pulled in towards its centre by `m` metres on every side (tolerance for things that touch). */
+export function inset(q, m) {
+  const c = centroid(q);
+  return q.map((p) => { const dx = p[0] - c[0], dz = p[1] - c[1], l = Math.hypot(dx, dz) || 1; return [p[0] - (dx / l) * m, p[1] - (dz / l) * m]; });
+}
+const axes = (q) => [[q[1][0] - q[0][0], q[1][1] - q[0][1]], [q[3][0] - q[0][0], q[3][1] - q[0][1]]].map(([x, z]) => { const l = Math.hypot(x, z) || 1; return [-z / l, x / l]; });
+const project = (q, a) => { let lo = Infinity, hi = -Infinity; for (const p of q) { const d = p[0] * a[0] + p[1] * a[1]; lo = Math.min(lo, d); hi = Math.max(hi, d); } return [lo, hi]; };
+/** Separating-axis overlap of two rectangles: 0 when apart, else the smallest push-out distance (metres). */
+export function overlapDepth(a, b) {
+  let min = Infinity;
+  for (const ax of [...axes(a), ...axes(b)]) {
+    const [a0, a1] = project(a, ax), [b0, b1] = project(b, ax);
+    const o = Math.min(a1, b1) - Math.max(a0, b0);
+    if (o <= 0) return 0;
+    min = Math.min(min, o);
+  }
+  return min;
+}
+export function pointInPoly(p, poly) {
+  let inside = false;
+  for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+    const [xi, zi] = poly[i], [xj, zj] = poly[j];
+    if ((zi > p[1]) !== (zj > p[1]) && p[0] < ((xj - xi) * (p[1] - zi)) / (zj - zi) + xi) inside = !inside;
+  }
+  return inside;
+}
+export function distToSeg(p, a, b) {
+  const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz;
+  const t = l2 ? Math.max(0, Math.min(1, ((p[0] - a[0]) * dx + (p[1] - a[1]) * dz) / l2)) : 0;
+  return Math.hypot(p[0] - (a[0] + t * dx), p[1] - (a[1] + t * dz));
+}
+export const nearPoly = (p, poly, tol) => poly.some((a, i) => distToSeg(p, a, poly[(i + 1) % poly.length]) <= tol);
+const ccw = (a, b, c) => (c[1] - a[1]) * (b[0] - a[0]) > (b[1] - a[1]) * (c[0] - a[0]);
+export const segCross = (a, b, c, d) => ccw(a, c, d) !== ccw(b, c, d) && ccw(a, b, c) !== ccw(a, b, d);
+/** Does a rectangle overlap a polygon (edges cross, or one is inside the other)? */
+export function quadHitsPoly(q, poly) {
+  for (let i = 0; i < 4; i++) for (let j = 0; j < poly.length; j++) if (segCross(q[i], q[(i + 1) % 4], poly[j], poly[(j + 1) % poly.length])) return true;
+  return q.some((p) => pointInPoly(p, poly)) || poly.some((p) => pointInPoly(p, q));
+}
+const inAnyRoom = (p, rooms, tol) => rooms.some((poly) => pointInPoly(p, poly) || nearPoly(p, poly, tol));
+
+/**
+ * Can this footprint stand here? `lv` = { rooms: [polygon], walls: [polygon], stairs: [polygon], doors: [rectangle] } of the item's floor;
+ * `others` = [{ id, quad }] other furniture footprints on that floor. Returns { ok: true } or { ok: false, reason, with }.
+ * tol: the slack for surfaces that touch (a chair against a wall); slack: the overlap a tucked-in chair or a rug is allowed.
+ */
+export function checkPlacement(quad, lv, others = [], { tol = 0.03, slack = 0.06 } = {}) {
+  const mids = quad.map((p, i) => [(p[0] + quad[(i + 1) % 4][0]) / 2, (p[1] + quad[(i + 1) % 4][1]) / 2]);
+  if (lv.rooms.length && ![...quad, ...mids, centroid(quad)].every((p) => inAnyRoom(p, lv.rooms, tol))) return { ok: false, reason: 'outside the rooms' };
+  const core = inset(quad, tol);
+  for (const w of lv.walls ?? []) if (quadHitsPoly(core, w)) return { ok: false, reason: 'in a wall' };
+  for (const s of lv.stairs ?? []) if (quadHitsPoly(core, s)) return { ok: false, reason: 'on the stairs' };
+  for (const d of lv.doors ?? []) if (overlapDepth(core, d) > 0) return { ok: false, reason: 'blocking a doorway' };
+  for (const o of others) { const d = overlapDepth(quad, o.quad); if (d > slack) return { ok: false, reason: 'overlapping other furniture', with: o.id }; }
+  return { ok: true };
+}
+/** Doorway clearance rectangles from the manifest's openings: the opening's width, 0.45 m each side of its plane. */
+export function doorRects(openings, levelId, half = 0.45) {
+  return (openings ?? []).filter((o) => o.level === levelId && (o.type === 'door' || o.type === 'opening')).map((o) => {
+    const n = o.normal ?? [0, 0, 1], t = [-n[2], n[0]], w = (o.width_m ?? 0.8) / 2, c = [o.center[0], o.center[2]];
+    return [[c[0] - t[0] * w - n[0] * half, c[1] - t[1] * w - n[2] * half], [c[0] + t[0] * w - n[0] * half, c[1] + t[1] * w - n[2] * half],
+      [c[0] + t[0] * w + n[0] * half, c[1] + t[1] * w + n[2] * half], [c[0] - t[0] * w + n[0] * half, c[1] - t[1] * w + n[2] * half]];
+  });
+}
+
+// ---- what can be moved
+const MOVABLE_CATEGORIES = new Set(['bedroom', 'living', 'dining', 'storage', 'decor', 'utility']);
+/** A catalogue asset the visitor may move or swap in: free-standing furniture, not fitted, not wall or ceiling mounted. */
+export const assetMovable = (a) => !!a && !a.fixed && !a.mount && MOVABLE_CATEGORIES.has(a.category);
+/** A placed item may be moved when its asset is movable and it stands on the floor (so pendants, curtains and artwork stay put). */
+export const itemMovable = (it, assets) => assetMovable(assets?.[it.asset]) && (it.position?.[1] ?? 0) < 0.25 && !it.external?.fixed;
+
+// ---- Option 2 file
+/** layout: { format, name, model: {title, state}, items: { id: { x, z, rot, asset?, deleted? } } } */
+export function newLayout(name, model) { return { format: FORMAT, name, model, items: {} }; }
+export function parseLayout(text, knownIds = null, knownAssets = null) {
+  let doc; try { doc = JSON.parse(text); } catch { return { error: 'This is not a layout file (it is not valid JSON).' }; }
+  if (!doc || doc.format !== FORMAT || typeof doc.items !== 'object' || doc.items === null) return { error: 'This is not a Digital Showhome layout file.' };
+  const items = {}, ignored = [];
+  for (const [id, v] of Object.entries(doc.items)) {
+    const bad = !v || typeof v !== 'object' || (v.deleted !== true && !(Number.isFinite(v.x) && Number.isFinite(v.z) && Number.isFinite(v.rot)))
+      || (v.asset != null && typeof v.asset !== 'string') || (knownIds && !knownIds.has(id)) || (v.asset && knownAssets && !knownAssets.has(v.asset));
+    if (bad) { ignored.push(id); continue; }
+    items[id] = v.deleted === true ? { deleted: true } : { x: Math.round(v.x * 1000) / 1000, z: Math.round(v.z * 1000) / 1000, rot: ((Math.round(v.rot) % 360) + 360) % 360, ...(v.asset ? { asset: v.asset } : {}) };
+  }
+  return { layout: { format: FORMAT, name: typeof doc.name === 'string' && doc.name ? doc.name.slice(0, 60) : 'Option 2', model: doc.model ?? null, items }, ignored };
+}
+export const layoutChanges = (layout) => Object.keys(layout?.items ?? {}).length;
+export const stepRot = (deg, dir) => ((Math.round(deg / STEP_DEG) * STEP_DEG + dir * STEP_DEG) % 360 + 360) % 360;
+/** The storage key for a property's saved layout: its title and state only (no address or personal data). */
+export const storageKey = (model) => `dsg-layout:${model?.title ?? 'house'}:${model?.state ?? 'proposed'}`;

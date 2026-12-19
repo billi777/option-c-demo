@@ -1,0 +1,77 @@
+{
+ "currency": "GBP",
+ "format": "dsg-price-list/1",
+ "note": "EXAMPLE PRICES ONLY: placeholder rates to show how the costs work. They are not supplier quotes and must not be relied on. A real price list is needed.",
+ "options": {
+  "exterior": {
+   "label": "Exterior",
+   "rates": {
+    "brick_original_red": 0,
+    "brick_warm_red_brown": 95,
+    "render_light_grey": 58,
+    "render_stone_greige": 70,
+    "render_warm_off_white": 58,
+    "render_white": 58
+   },
+   "unit": "m2"
+  },
+  "floor_finish": {
+   "label": "Floor finish (living areas)",
+   "rates": {
+    "epoxy_blue_grey_metallic": 60,
+    "epoxy_charcoal_satin": 60,
+    "epoxy_grey_flake": 60,
+    "epoxy_light_grey_satin": 60,
+    "epoxy_terrazzo_chip": 78,
+    "epoxy_white_grey_marble": 72,
+    "oak_herringbone": 85,
+    "oak_natural": 55,
+    "tile_charcoal_porcelain_600": 58,
+    "tile_concrete_effect_600": 48,
+    "tile_greige_porcelain_600x1200": 62,
+    "tile_light_porcelain_600": 48,
+    "walnut": 75
+   },
+   "unit": "m2"
+  },
+  "frames": {
+   "label": "Window frames",
+   "rates": {
+    "frame_anthracite": 430,
+    "frame_white": 360
+   },
+   "unit": "each"
+  },
+  "wall_colour": {
+   "label": "Interior walls",
+   "rates": {
+    "paint_light_warm_grey": 7,
+    "paint_neutral_white": 7,
+    "paint_pale_sage": 7,
+    "paint_soft_greige": 7,
+    "paint_warm_white": 7
+   },
+   "unit": "m2"
+  },
+  "wet_floor_finish": {
+   "label": "Floor finish (bathrooms / utility)",
+   "rates": {
+    "epoxy_charcoal_satin": 60,
+    "epoxy_grey_flake": 60,
+    "epoxy_light_grey_satin": 60,
+    "epoxy_terrazzo_chip": 78,
+    "tile_charcoal_porcelain_600": 58,
+    "tile_concrete_effect_600": 48,
+    "tile_dark_porcelain": 52,
+    "tile_greige_porcelain_600x1200": 62,
+    "tile_light_porcelain": 48,
+    "tile_light_porcelain_600": 48,
+    "tile_patterned_bathroom": 70
+   },
+   "unit": "m2"
+  }
+ },
+ "status": "example_prices",
+ "symbol": "£",
+ "waste_percent": 10
+}

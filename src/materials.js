@@ -398,7 +398,8 @@ export class MaterialSystem {
   }
 
   maps(id, f, fill = null) {
-    const size = f.quality?.[this.variant()] ?? (this.mobile ? 512 : 1024);
+    let size = f.quality?.[this.variant()] ?? (this.mobile ? 512 : 1024);
+    if (this.mobile && f.family === 'fabric') size = Math.min(size, 256);      // small soft furnishings on a phone: a quarter of the memory (ADR 0057)
     const key = `${id}|${size}|${fill ? 'fill' : ''}`;
     if (!this.textures.has(key)) {
       try {
