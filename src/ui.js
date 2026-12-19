@@ -46,7 +46,8 @@ export function renderStatus(m) {
 
   const panel = $('panel');
   const toggle = $('panel-toggle');
-  if (window.innerWidth < 640) { panel.classList.add('collapsed'); toggle.setAttribute('aria-expanded', 'false'); }
+  // phones and tablets start as the small (i) button so the house fills the screen (ADR 0058)
+  if (window.innerWidth <= 1100 || window.matchMedia('(pointer: coarse)').matches) { panel.classList.add('collapsed'); toggle.setAttribute('aria-expanded', 'false'); }
   toggle.onclick = () => {
     const collapsed = panel.classList.toggle('collapsed');
     toggle.setAttribute('aria-expanded', String(!collapsed));

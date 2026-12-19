@@ -1,7 +1,7 @@
 {
  "base_path": "/option-c-demo/",
  "build": "proposed-9ad7d6e3ebb6b466-preliminary",
- "file_count": 166,
+ "file_count": 167,
  "files": [
   {
    "bytes": 0,
@@ -9,9 +9,9 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 12249,
+   "bytes": 12529,
    "path": "index.html",
-   "sha256": "d8af3b6c6312000db508aa13daceb0d59c15b65ab359f9fdfc87e4fdc1c538c5"
+   "sha256": "cd4f8ee005ebc82c34174c0dec9c01eeef3394d0cda70c47e3bccafc6221271a"
   },
   {
    "bytes": 1330412,
@@ -699,9 +699,9 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 76224,
+   "bytes": 76770,
    "path": "src/main.js",
-   "sha256": "fd0dd3cbece2507c84ac5df57427e6abff501dfc6c081f63d19fe9019be863ae"
+   "sha256": "48d8110c33f6aa30f91b85f35243d7b9d10ea07f3fda86fe25e7685230e16c05"
   },
   {
    "bytes": 28289,
@@ -719,9 +719,9 @@
    "sha256": "6a8a25cdebc6b178210bc36ae1ca543e0104a0055daf72e9e5af6a84b88cce26"
   },
   {
-   "bytes": 12151,
+   "bytes": 12102,
    "path": "src/minimap.js",
-   "sha256": "9ddd620b2016c80cf6e14c1bda15146c6c9acd56a44c615e0d831c1a15cac7b1"
+   "sha256": "3f3ba86cc83fa01601f7181fe9dd6d2e69eef9043a4fa1503cbc9560327b08e8"
   },
   {
    "bytes": 16331,
@@ -789,6 +789,11 @@
    "sha256": "5ababae8dd8c5864f1d7248a44a95387980b300cc1ce3b0cff4e17f055a5c744"
   },
   {
+   "bytes": 2519,
+   "path": "src/toolbar.js",
+   "sha256": "ff8525586a0f21732bc7928342be0f20d5560130c60685de8b7bfa4efef556bd"
+  },
+  {
    "bytes": 6292,
    "path": "src/tour-math.js",
    "sha256": "0ddb16bc7a4ddf74cf1033d65e42fa34ef40e8c2e9362ab35f3bb47f6345b11d"
@@ -799,9 +804,9 @@
    "sha256": "e26b398048dfe6d1261c0b1e7e1cee204cb34689772c787a3a20f8ac63a7447c"
   },
   {
-   "bytes": 3068,
+   "bytes": 3215,
    "path": "src/ui.js",
-   "sha256": "5336163f200bc1b80cce8bb2bd71cc93bca1b88da586840cc128edf2d895218b"
+   "sha256": "cb7c9c4a569019a785597caeaf2a03ac7cae0403de70ec90490e34a91bb6d598"
   },
   {
    "bytes": 2552,
@@ -824,9 +829,9 @@
    "sha256": "c63299a33578892296bf6f10fbbbe238dd548c97893587f743866b4312bde22d"
   },
   {
-   "bytes": 24472,
+   "bytes": 30393,
    "path": "style.css",
-   "sha256": "4f906fe257b3d846d89bd2af1998751b66a7636935c8c5b2fc6a3b0eb83afd87"
+   "sha256": "2f54a6a470d59ec6facff25020035dcabb30d8516287b96a6a0f5a1ad8403c71"
   }
  ],
  "format": "dsg-deploy-package/1",

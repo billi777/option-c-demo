@@ -39,9 +39,10 @@
   </section>
 
   <nav id="toolbar" class="card" aria-label="Viewer controls">
+    <button id="tb-collapse" class="tb-tab" title="Hide the toolbar (a round button brings it back)" aria-label="Hide the toolbar">&#9662;</button>
     <div class="group" role="group" aria-label="Mode">
       <button id="mode-orbit" class="active" title="Drone: fly around and inspect the property">Drone</button>
-      <button id="mode-walk">Walk</button>
+      <button id="mode-walk" title="Walk: step inside and look around">Walk</button>
     </div>
     <div class="group" id="levels" role="group" aria-label="Floors"></div>
     <select id="room" title="Go to a room (flies in from Drone, jumps in Walk)" aria-label="Go to room"></select>
@@ -50,7 +51,7 @@
       <button id="tour-btn" title="Guided tour: a tour of every room in house order. Play, pause, skip, or record a video.">Tour</button>
     </div>
     <div id="more-wrap">
-      <button id="more-btn" aria-haspopup="true" aria-expanded="false" title="More tools: floor plans, room sizes, measure, sun, costs, comments, layout, design, VR and more">More &#9662;</button>
+      <button id="more-btn" aria-haspopup="true" aria-expanded="false" title="More tools: floor plans, room sizes, measure, sun, costs, comments, layout, design, VR and more">More</button>
       <div id="more-menu" hidden role="menu" aria-label="More tools">
         <button id="ob-toggle" title="Show or hide the garden room (optional outbuilding)" hidden>Garden room</button>
         <button id="partition-toggle" title="Show or hide the glass partition (proposed design option)" hidden>Glass partition</button>
@@ -76,6 +77,7 @@
       </div>
     </div>
   </nav>
+  <button id="tb-restore" title="Show the toolbar" aria-label="Show the toolbar">&#9652;</button>
 
   <section id="design" class="card" hidden aria-label="Design preview">
     <h2>Design preview</h2>

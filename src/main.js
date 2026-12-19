@@ -30,6 +30,7 @@ import { loadRoomPhotos, setupRoomPhotos } from './roomphotos.js';
 import { Minimap, levelAt } from './minimap.js';
 import { FpsCounter } from './fps.js';
 import { buildLeds } from './leds.js';
+import { setupToolbar } from './toolbar.js';
 import { createNightScenery } from './night.js';
 
 const MANIFEST_FORMAT = 'dsg-viewer-manifest/1';
@@ -787,6 +788,7 @@ async function main() {
   };
 
   const help = $('help');
+  let helpTimer = 0;
   const setMode = (next, { skipStart = false } = {}) => {
     mode = next;
     camera.fov = mode === 'walk' ? walkFov : camCfg.orbit_fov_deg;
@@ -802,9 +804,11 @@ async function main() {
       help.textContent = touch
         ? 'Left thumb: move · Right thumb: look · two fingers: pinch to change view angle'
         : 'Click to look (Esc releases) · W A S D / arrows to move · Shift to run · wheel: view angle · pick a room';
+      clearTimeout(helpTimer); helpTimer = setTimeout(() => { if (mode === 'walk') help.textContent = ''; }, 5000);      // shown once, 5 seconds, when Walk starts
     } else {
       if (document.pointerLockElement) document.exitPointerLock();
       resetDrone();
+      clearTimeout(helpTimer);
       help.textContent = touch ? 'Drone: drag to fly round · pinch to zoom · tap a floor, then a room to fly in'
         : 'Drone: drag to fly round · scroll to zoom · click a floor, then a room to fly in';
     }
@@ -1074,7 +1078,7 @@ async function main() {
     document.addEventListener('pointerdown', (e) => { if (!moreMenu.hidden && !e.target.closest('#more-wrap')) setMore(false); });
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !moreMenu.hidden) setMore(false); });
   }
-  const syncHud = () => document.documentElement.style.setProperty('--hud-gap', `${$('toolbar').offsetHeight + 18}px`);
+  const syncHud = () => document.documentElement.style.setProperty('--hud-gap', `${Math.max($('toolbar').offsetHeight, 40) + 18}px`);      // collapsed: the round restore button keeps the space
   window.addEventListener('resize', syncHud);
   new ResizeObserver(syncHud).observe($('toolbar'));      // the toolbar wraps / grows (mobile, Photos): keep the HUD clear of it
   syncHud();
@@ -1253,6 +1257,8 @@ async function main() {
     setMode, getMode: () => mode, setCut, goToRoom, goToStart, light,
   });
   if (tour) window.__dsgViewer.tour = tour;
+  const toolbarCtl = setupToolbar({ isAuto: () => mode === 'walk' || !!tour?.active, onChange: syncHud });      // collapse tab + fade in Walk / on the tour (ADR 0058)
+  window.__dsgViewer.toolbar = toolbarCtl;
   if (layoutCtl) window.__dsgViewer.layout = layoutCtl;
 
   // ---- sun path (ADR 0050)

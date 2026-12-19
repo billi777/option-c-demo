@@ -50,7 +50,7 @@ export function levelAt(levels, y, tol = 0.25) {
 /** Heading on the map (canvas radians, 0 = east, +y down) from a world direction (x, z). */
 export const dirAngle = (fx, fz) => Math.atan2(fz, fx);
 
-const COMPACT = { desktop: [210, 210], mobile: [132, 132] };
+const COMPACT = { desktop: [210, 210], tablet: [150, 150], mobile: [100, 100] };      // phones and tablets: smaller so the house fills the screen (ADR 0058)
 
 export class Minimap {
   /**
@@ -112,7 +112,8 @@ export class Minimap {
   _boxMax() {
     if (this.expanded) return [Math.min(window.innerWidth - 24, 680), Math.min(window.innerHeight - 140, 560)];
     if (window.innerHeight < 520) return [112, 112];        // landscape phones: keep the walkthrough viewport
-    return this.touch || window.innerWidth <= 640 ? COMPACT.mobile : COMPACT.desktop;
+    if (this.touch || window.innerWidth <= 640) return window.innerWidth <= 640 ? COMPACT.mobile : COMPACT.tablet;
+    return window.innerWidth <= 1100 ? COMPACT.tablet : COMPACT.desktop;
   }
 
   _applyLayout() {

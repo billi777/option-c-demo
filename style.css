@@ -300,3 +300,54 @@ body.capture #vr-btn { display: none !important; }
 @media (max-width: 640px) {
   #rs-note { left: 6px; transform: none; width: calc(100vw - 196px) !important; max-width: none; bottom: calc(var(--hud-gap, 70px) + 6px); text-align: left; font-size: 11px; }   /* beside the minimap, not under it */
 }
+/* ---- compact toolbar (ADR 0058): one row of icon buttons; labels under the icons on desktop, icons only on phones */
+#mode-orbit { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='6' cy='6' r='2.6'/%3E%3Ccircle cx='18' cy='6' r='2.6'/%3E%3Ccircle cx='6' cy='18' r='2.6'/%3E%3Ccircle cx='18' cy='18' r='2.6'/%3E%3Crect x='9.5' y='9.5' width='5' height='5' rx='1'/%3E%3Cpath d='M8 8l1.8 1.8M16 8l-1.8 1.8M8 16l1.8-1.8M16 16l-1.8-1.8'/%3E%3C/svg%3E"); }
+#mode-walk { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='4.5' r='2'/%3E%3Cpath d='M12 8v6M12 14l-3 7M12 14l3 7M8 11l4-3 4 3'/%3E%3C/svg%3E"); }
+#pv-open { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.6'/%3E%3Cpath d='M3 17l5-4 4 3 3-2 6 4'/%3E%3C/svg%3E"); }
+#lights-btn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E"); }
+#tour-btn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M10 8l6 4-6 4z'/%3E%3C/svg%3E"); }
+#more-btn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='12' r='1.7' fill='%23000'/%3E%3Ccircle cx='12' cy='12' r='1.7' fill='%23000'/%3E%3Ccircle cx='19' cy='12' r='1.7' fill='%23000'/%3E%3C/svg%3E"); }
+#room { --pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8ecef' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.5'/%3E%3C/svg%3E"); }
+
+:is(#mode-orbit, #mode-walk, #pv-open, #lights-btn, #tour-btn, #more-btn) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
+  min-width: 52px; min-height: 46px; padding: 0 6px; font-size: 10.5px; line-height: 1; }
+:is(#mode-orbit, #mode-walk, #pv-open, #lights-btn, #tour-btn, #more-btn)::before { content: ''; width: 20px; height: 20px; background: currentColor;
+  -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
+#levels button { min-width: 38px; min-height: 46px; padding: 0 6px; font-size: 12px; }
+#toolbar { flex-wrap: nowrap; gap: 4px; padding: 6px 8px; align-items: stretch; }
+#toolbar > * { flex: 0 0 auto; }
+#room { width: 126px; min-height: 46px; max-width: none; font-size: 12px; padding: 0 4px 0 28px;
+  background: var(--btn) var(--pin) no-repeat 7px center / 16px 16px; }
+.tb-tab { position: absolute; left: 50%; top: -17px; transform: translateX(-50%); min-height: 17px; min-width: 40px; height: 17px; padding: 0; line-height: 15px; font-size: 12px;
+  border-radius: 8px 8px 0 0; background: var(--card); color: var(--muted); }
+#tb-restore { display: none; position: fixed; left: 50%; bottom: calc(10px + env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 6; width: 40px; height: 40px;
+  min-height: 40px; min-width: 40px; padding: 0; border-radius: 50%; background: var(--card); box-shadow: 0 2px 12px rgba(0, 0, 0, 0.4); font-size: 16px; }
+body.tb-collapsed #toolbar { display: none; }
+body.tb-collapsed #tb-restore { display: block; }
+body.capture #tb-restore, body.capture .tb-tab { display: none !important; }
+#toolbar { transition: opacity 0.4s ease; }
+#toolbar.tb-faded { opacity: 0; pointer-events: none; }
+#more-wrap, #main-actions { display: flex; }
+@media (min-width: 641px) { #toolbar { max-width: calc(100vw - 20px); } }
+@media (min-width: 1101px) { #toolbar { max-width: calc(100vw - 440px); } }
+@media (max-width: 640px) {
+  :is(#mode-orbit, #mode-walk, #pv-open, #lights-btn, #tour-btn, #more-btn) { font-size: 0; min-width: 34px; min-height: 40px; padding: 0 4px; gap: 0; }
+  #levels button { min-width: 29px; min-height: 40px; padding: 0 3px; font-size: 12px; }
+  #toolbar { gap: 2px; padding: 4px; justify-content: space-between; }
+  #room { width: 40px; min-height: 40px; padding: 0; font-size: 0; background-position: center; background-size: 18px 18px; -webkit-appearance: none; appearance: none; }
+  #levels, #toolbar .group { gap: 1px; }
+}
+/* phones and tablets: the corner furniture takes less room so the house fills the screen (ADR 0058) */
+@media (max-width: 1100px), (pointer: coarse) {
+  #panel.collapsed { padding: 3px; border-radius: 8px; }
+  #panel-toggle.icon { min-height: 22px; min-width: 22px; font-size: 12px; }
+  #status-banner { font-size: 9px; min-height: 0; line-height: 1.2; padding: 2px 6px; top: calc(6px + env(safe-area-inset-top)); right: 6px; max-width: 56vw; border-radius: 5px; }
+  #fps { font-size: 9px; padding: 3px 5px; border-left-width: 3px; }
+  .mm-pill { min-height: 24px; padding: 0 8px; font-size: 10px; }
+  .mm { padding: 3px; }
+  .mm-head { min-height: 20px; margin-bottom: 2px; }
+  .mm-title { font-size: 10px; }
+  .mm-tab, .mm-btn { min-height: 20px; min-width: 20px; font-size: 11px; padding: 0 5px; }
+}
+#help { bottom: calc(var(--hud-gap, 66px) + 14px); }
+@media (max-width: 640px) { #help { bottom: auto; } }
