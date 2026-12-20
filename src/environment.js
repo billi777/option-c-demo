@@ -114,7 +114,7 @@ function blobGeometry(detail, seed, [sx, sy, sz]) {
   return geo;
 }
 
-export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
+export function buildExterior({ scene, ground, box, manifest, tier = 'high', siteMaterial = null }) {
   const root = new THREE.Group();
   root.name = 'exterior';
   scene.add(root);
@@ -124,10 +124,11 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
   const gy = ground.position.y;
   const floorY = manifest.levels?.[0]?.ffl_m ?? 0;
   const size = box.getSize(new THREE.Vector3()), centre = box.getCenter(new THREE.Vector3());
-  // "front": the side the walk start faces towards the house from (the entrance side)
-  const ws = manifest.walk_start?.position;
+  // "front": the side the property's front garden is on; without one, the side the walk start faces towards the house from (a state whose
+  // walk starts at a back door would otherwise get its patio in front of the house)
+  const ws = manifest.walk_start?.position, side = manifest.site?.front_garden?.front?.normal;
   let fx = 0, fz = 1;
-  if (ws) {
+  if (side) { fx = side[0]; fz = side[2]; } else if (ws) {
     const dx = ws[0] - centre.x, dz = ws[2] - centre.z;
     if (Math.abs(dx) > Math.abs(dz)) { fx = Math.sign(dx); fz = 0; } else { fx = 0; fz = Math.sign(dz) || 1; }
   }
@@ -190,7 +191,7 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high' }) {
   const lateral = ws ? (ws[0] - centre.x) * fz - (ws[2] - centre.z) * fx : 0;
   if (ws && !fg) slab(lateral - 0.5, lateral + 0.5, halfV - 0.2, plot.vFront, Math.min(gy + 0.1, floorY - 0.1));
 
-  if (fg) buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep });
+  if (fg) buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep, siteMaterial });
 
   // garden paths from the site data (outbuilding patio to the house patio): oriented paved strips in world space
   for (const p of manifest.site?.paths ?? []) {

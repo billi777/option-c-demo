@@ -9309,7 +9309,7 @@
   },
   "format": "dsg-site/1",
   "front_garden": {
-   "evidence": "Estimated by eye on 20 December 2026, about 1 m either way. Not a survey.",
+   "evidence": "Traced from the owner's outline on an overhead view on 20 December 2026, scaled to the width of the house. Rough, not a survey.",
    "front": {
     "face_m": 0,
     "normal": [
@@ -9320,32 +9320,32 @@
    },
    "label": "Front garden: approximate",
    "label_at": [
-    3,
+    5.6,
     0,
-    5.2
+    4
    ],
-   "note": "Plot about 7.5 m wide at the pavement and about 8 m deep to the bay. The garage was estimated at 10 m, but the model puts it 8.5 m from the pavement; the drawn house is kept. The gravel is about 3 m wide instead of 3.5 m, so it stays clear of the new front door. The width of the road is assumed.",
+   "note": "A wedge: 8.3 m along the house, with the brick wall at about 45 degrees. The opening onto the pavement measured about 2.7 m on the outline and is drawn 3.5 m wide so that a vehicle fits. The width of the road, the neighbours' drives and the wall's height are assumed.",
    "parts": [
     {
      "centre": [
-      -0.172,
+      4.065,
       0.45,
-      3.89
+      4.4145
      ],
      "material": "brick",
      "of": "FG-WALL",
      "size": [
-      8.22,
+      12.6157,
       0.9,
       0.215
      ],
-     "yaw_deg": 90
+     "yaw_deg": -45.3244
     },
     {
      "centre": [
-      -0.172,
+      -0.254,
       0.45,
-      7.835
+      0.0463
      ],
      "material": "brick",
      "of": "FG-WALL",
@@ -9354,13 +9354,13 @@
       0.9,
       0.33
      ],
-     "yaw_deg": 90
+     "yaw_deg": -45.3244
     },
     {
      "centre": [
-      -0.172,
+      1.1857,
       0.45,
-      5.8625
+      1.5024
      ],
      "material": "brick",
      "of": "FG-WALL",
@@ -9369,13 +9369,13 @@
       0.9,
       0.33
      ],
-     "yaw_deg": 90
+     "yaw_deg": -45.3244
     },
     {
      "centre": [
-      -0.172,
+      2.6253,
       0.45,
-      3.89
+      2.9584
      ],
      "material": "brick",
      "of": "FG-WALL",
@@ -9384,13 +9384,13 @@
       0.9,
       0.33
      ],
-     "yaw_deg": 90
+     "yaw_deg": -45.3244
     },
     {
      "centre": [
-      -0.172,
+      4.065,
       0.45,
-      1.9175
+      4.4145
      ],
      "material": "brick",
      "of": "FG-WALL",
@@ -9399,13 +9399,13 @@
       0.9,
       0.33
      ],
-     "yaw_deg": 90
+     "yaw_deg": -45.3244
     },
     {
      "centre": [
-      -0.172,
+      5.5047,
       0.45,
-      -0.055
+      5.8706
      ],
      "material": "brick",
      "of": "FG-WALL",
@@ -9414,7 +9414,37 @@
       0.9,
       0.33
      ],
-     "yaw_deg": 90
+     "yaw_deg": -45.3244
+    },
+    {
+     "centre": [
+      6.9443,
+      0.45,
+      7.3266
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": -45.3244
+    },
+    {
+     "centre": [
+      8.384,
+      0.45,
+      8.7827
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": -45.3244
     },
     {
      "centre": [
@@ -9571,104 +9601,379 @@
    "surfaces": [
     {
      "id": "FG-DRIVE",
-     "kind": "concrete",
+     "kind": "stamped",
      "polygon": [
       [
-       -0.065,
+       -0.0596,
        0,
-       8
+       -0.0413
       ],
       [
-       7.15,
+       8.5008,
        0,
-       8
+       8.6164
       ],
       [
-       7.368,
+       10.7348,
        0,
-       4.12
+       6.3823
       ],
       [
-       4.56,
+       7.8,
        0,
-       4.12
+       0.0441
       ],
       [
-       4.56,
+       7.8,
        0,
-       -1.045
+       -0.22
       ],
       [
-       3,
+       4.36,
        0,
-       -1.045
+       -0.22
       ],
       [
-       3,
+       4.36,
        0,
-       -0.5
+       -0.845
       ],
       [
-       -0.065,
+       3.2,
        0,
-       -0.5
+       -0.845
+      ],
+      [
+       3.2,
+       0,
+       -0.3
+      ],
+      [
+       0.062,
+       0,
+       -0.3
       ]
      ],
      "top_m": 0.05
     },
     {
-     "id": "FG-GRAVEL",
-     "kind": "gravel",
+     "id": "FG-DRIVE-B0",
+     "kind": "border",
      "polygon": [
       [
-       4.66,
-       0,
-       4
-      ],
-      [
-       7.375,
-       0,
-       4
-      ],
-      [
-       7.6,
+       -0.3,
        0,
        0
       ],
       [
-       7.6,
+       8.5,
        0,
-       -0.4
+       8.9
       ],
       [
-       4.66,
+       8.5008,
        0,
-       -0.4
+       8.6164
+      ],
+      [
+       -0.0596,
+       0,
+       -0.0413
       ]
      ],
-     "top_m": 0.04
+     "top_m": 0.05
     },
     {
-     "id": "FG-NEXT-DRIVE",
+     "id": "FG-DRIVE-B1",
+     "kind": "border",
+     "polygon": [
+      [
+       8.5,
+       0,
+       8.9
+      ],
+      [
+       10.975,
+       0,
+       6.425
+      ],
+      [
+       10.7348,
+       0,
+       6.3823
+      ],
+      [
+       8.5008,
+       0,
+       8.6164
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-DRIVE-B2",
+     "kind": "border",
+     "polygon": [
+      [
+       10.975,
+       0,
+       6.425
+      ],
+      [
+       8,
+       0,
+       0
+      ],
+      [
+       7.8,
+       0,
+       0.0441
+      ],
+      [
+       10.7348,
+       0,
+       6.3823
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-DRIVE-B3",
+     "kind": "border",
+     "polygon": [
+      [
+       8,
+       0,
+       0
+      ],
+      [
+       8,
+       0,
+       -0.42
+      ],
+      [
+       7.8,
+       0,
+       -0.22
+      ],
+      [
+       7.8,
+       0,
+       0.0441
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-DRIVE-B4",
+     "kind": "border",
+     "polygon": [
+      [
+       8,
+       0,
+       -0.42
+      ],
+      [
+       4.56,
+       0,
+       -0.42
+      ],
+      [
+       4.36,
+       0,
+       -0.22
+      ],
+      [
+       7.8,
+       0,
+       -0.22
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-DRIVE-B5",
+     "kind": "border",
+     "polygon": [
+      [
+       4.56,
+       0,
+       -0.42
+      ],
+      [
+       4.56,
+       0,
+       -1.045
+      ],
+      [
+       4.36,
+       0,
+       -0.845
+      ],
+      [
+       4.36,
+       0,
+       -0.22
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-DRIVE-B6",
+     "kind": "border",
+     "polygon": [
+      [
+       4.56,
+       0,
+       -1.045
+      ],
+      [
+       3,
+       0,
+       -1.045
+      ],
+      [
+       3.2,
+       0,
+       -0.845
+      ],
+      [
+       4.36,
+       0,
+       -0.845
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-DRIVE-B7",
+     "kind": "border",
+     "polygon": [
+      [
+       3,
+       0,
+       -1.045
+      ],
+      [
+       3,
+       0,
+       -0.5
+      ],
+      [
+       3.2,
+       0,
+       -0.3
+      ],
+      [
+       3.2,
+       0,
+       -0.845
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-DRIVE-B8",
+     "kind": "border",
+     "polygon": [
+      [
+       3,
+       0,
+       -0.5
+      ],
+      [
+       -0.065,
+       0,
+       -0.5
+      ],
+      [
+       0.062,
+       0,
+       -0.3
+      ],
+      [
+       3.2,
+       0,
+       -0.3
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-DRIVE-B9",
+     "kind": "border",
+     "polygon": [
+      [
+       -0.065,
+       0,
+       -0.5
+      ],
+      [
+       -0.3,
+       0,
+       0
+      ],
+      [
+       -0.0596,
+       0,
+       -0.0413
+      ],
+      [
+       0.062,
+       0,
+       -0.3
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-LEFT-DRIVE",
      "kind": "grey",
      "polygon": [
       [
-       7.45,
-       0,
-       8
-      ],
-      [
-       10.95,
-       0,
-       8
-      ],
-      [
-       11.4,
+       -0.3,
        0,
        0
       ],
       [
-       7.9,
+       -7,
+       0,
+       0
+      ],
+      [
+       -7,
+       0,
+       10.4
+      ],
+      [
+       0,
+       0,
+       17.4
+      ],
+      [
+       8.5,
+       0,
+       8.9
+      ]
+     ],
+     "top_m": 0.045
+    },
+    {
+     "id": "FG-RIGHT-DRIVE",
+     "kind": "grey",
+     "polygon": [
+      [
+       8,
+       0,
+       0
+      ],
+      [
+       10.975,
+       0,
+       6.425
+      ],
+      [
+       17.4,
        0,
        0
       ]
@@ -9680,24 +9985,24 @@
      "kind": "pavement",
      "polygon": [
       [
-       -9,
+       -1,
        0,
-       9.8
+       18.4
       ],
       [
-       18,
+       18.4,
        0,
-       9.8
+       -1
       ],
       [
-       18,
+       19.673,
        0,
-       8
+       0.273
       ],
       [
-       -9,
+       0.273,
        0,
-       8
+       19.673
       ]
      ],
      "top_m": 0.05
@@ -9707,24 +10012,24 @@
      "kind": "kerb",
      "polygon": [
       [
-       -9,
+       0.273,
        0,
-       9.925
+       19.673
       ],
       [
-       18,
+       19.673,
        0,
-       9.925
+       0.273
       ],
       [
-       18,
+       19.761,
        0,
-       9.8
+       0.361
       ],
       [
-       -9,
+       0.361,
        0,
-       9.8
+       19.761
       ]
      ],
      "top_m": 0.055
@@ -9734,24 +10039,24 @@
      "kind": "road",
      "polygon": [
       [
-       -9,
+       0.361,
        0,
-       14.925
+       19.761
       ],
       [
-       18,
+       19.761,
        0,
-       14.925
+       0.361
       ],
       [
-       18,
+       23.297,
        0,
-       9.925
+       3.897
       ],
       [
-       -9,
+       3.897,
        0,
-       9.925
+       23.297
       ]
      ],
      "top_m": 0.03
@@ -13067,6 +13372,176 @@
     "family": "door",
     "label": "White painted timber door",
     "roughness": 0.55
+   },
+   "drive_ashlar_slate": {
+    "color": "#54595d",
+    "family": "ground",
+    "label": "Ashlar slate, grey",
+    "mapping": "world_box",
+    "normal": 0.8,
+    "pattern": {
+     "joint": "#2d3033",
+     "joint_mm": 12,
+     "round_mm": 8,
+     "scale_m": [
+      3.6,
+      3.6
+     ],
+     "tones": [
+      "#54595d",
+      "#494e53",
+      "#62666a"
+     ],
+     "true_colour": true,
+     "type": "ashlar",
+     "unit_mm": 200,
+     "variation": 0.06
+    },
+    "quality": {
+     "desktop": 1024,
+     "mobile": 512
+    },
+    "roughness": 0.75
+   },
+   "drive_brushed_concrete": {
+    "color": "#84837f",
+    "family": "ground",
+    "label": "Brushed concrete, light grey",
+    "mapping": "world_box",
+    "normal": 0.5,
+    "pattern": {
+     "scale_m": [
+      2.4,
+      2.4
+     ],
+     "true_colour": true,
+     "type": "brushed",
+     "variation": 0.16
+    },
+    "quality": {
+     "desktop": 1024,
+     "mobile": 512
+    },
+    "roughness": 0.9
+   },
+   "drive_cobble_fan_terracotta": {
+    "color": "#7f4433",
+    "family": "ground",
+    "label": "Cobble fan, terracotta",
+    "mapping": "world_box",
+    "normal": 0.8,
+    "pattern": {
+     "block_mm": 100,
+     "fan_mm": 600,
+     "joint": "#42322a",
+     "joint_mm": 10,
+     "round_mm": 12,
+     "scale_m": [
+      2.4,
+      2.4
+     ],
+     "tones": [
+      "#7f4433",
+      "#6f3929",
+      "#8c5241"
+     ],
+     "true_colour": true,
+     "type": "cobble_fan",
+     "variation": 0.08
+    },
+    "quality": {
+     "desktop": 1024,
+     "mobile": 512
+    },
+    "roughness": 0.85
+   },
+   "drive_flagstone_charcoal": {
+    "color": "#3b3c3e",
+    "family": "ground",
+    "label": "Random stone, charcoal",
+    "mapping": "world_box",
+    "normal": 0.8,
+    "pattern": {
+     "joint": "#1e1f22",
+     "joint_mm": 14,
+     "round_mm": 12,
+     "scale_m": [
+      3.6,
+      3.6
+     ],
+     "stone_mm": 450,
+     "tones": [
+      "#3b3c3e",
+      "#333538",
+      "#474744"
+     ],
+     "true_colour": true,
+     "type": "flagstone",
+     "variation": 0.08
+    },
+    "quality": {
+     "desktop": 1024,
+     "mobile": 512
+    },
+    "roughness": 0.8
+   },
+   "drive_flagstone_sandstone": {
+    "color": "#8a714b",
+    "family": "ground",
+    "label": "Random stone, sandstone",
+    "mapping": "world_box",
+    "normal": 0.8,
+    "pattern": {
+     "joint": "#4d402e",
+     "joint_mm": 14,
+     "round_mm": 12,
+     "scale_m": [
+      3.6,
+      3.6
+     ],
+     "stone_mm": 450,
+     "tones": [
+      "#8a714b",
+      "#7b6140",
+      "#99835e",
+      "#766952"
+     ],
+     "true_colour": true,
+     "type": "flagstone",
+     "variation": 0.07
+    },
+    "quality": {
+     "desktop": 1024,
+     "mobile": 512
+    },
+    "roughness": 0.85
+   },
+   "drive_herringbone_brick": {
+    "color": "#673527",
+    "family": "ground",
+    "label": "Herringbone brick, red-brown",
+    "mapping": "world_box",
+    "normal": 0.8,
+    "pattern": {
+     "block_mm": [
+      100,
+      200
+     ],
+     "joint": "#3a2d26",
+     "joint_mm": 8,
+     "scale_m": [
+      1.697056,
+      1.697056
+     ],
+     "true_colour": true,
+     "type": "herringbone",
+     "variation": 0.14
+    },
+    "quality": {
+     "desktop": 1024,
+     "mobile": 512
+    },
+    "roughness": 0.85
    },
    "epoxy_blue_grey_metallic": {
     "clearcoat": 0.7,
@@ -33074,6 +33549,21 @@
     "label": "Window frames",
     "target": {
      "surface": "window_frame"
+    }
+   },
+   {
+    "choices": [
+     "drive_flagstone_charcoal",
+     "drive_flagstone_sandstone",
+     "drive_ashlar_slate",
+     "drive_cobble_fan_terracotta",
+     "drive_herringbone_brick",
+     "drive_brushed_concrete"
+    ],
+    "id": "driveway",
+    "label": "Driveway",
+    "target": {
+     "site": "driveway"
     }
    },
    {

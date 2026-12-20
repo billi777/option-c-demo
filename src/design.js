@@ -13,7 +13,7 @@ export function renderDesignPanel(body, options, mats, current, onChange) {
     name.textContent = opt.label;
     const sel = document.createElement('select');
     sel.dataset.option = opt.id;
-    if (kind !== 'furniture' && kind !== 'quality') {
+    if (kind !== 'furniture' && kind !== 'quality' && kind !== 'site') {
       const none = document.createElement('option');
       none.value = '';
       none.textContent = 'As designed';
@@ -25,7 +25,7 @@ export function renderDesignPanel(body, options, mats, current, onChange) {
       o.textContent = kind === 'furniture' || kind === 'quality' ? (MODE_LABEL[c] ?? c) : mats.finish(c).label;
       sel.appendChild(o);
     }
-    sel.value = current[opt.id] ?? '';
+    sel.value = current[opt.id] ?? (kind === 'site' ? opt.choices[0] : '');          // a site surface: the first style is the designed one
     sel.onchange = () => onChange(opt, sel.value || null);
     row.append(name, sel);
     body.appendChild(row);

@@ -376,6 +376,21 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
       const kind = Object.keys(opt.target || {})[0];
       const choice = opt.choices[opt.choices.length - 1];
       if (kind === 'furniture' || kind === 'quality') continue;
+      if (kind === 'site') {       // a surface of the plot (ADR 0070): every style in turn, then back; the house itself never changes
+        const site = () => { const out = []; viewer.getExterior().root.traverse((o) => { if (o.userData.siteTarget === opt.target.site) out.push(o); }); return out; };
+        const house = live.map((o) => o.userData.finish).join(), first = site().map((o) => o.userData.finish).join();
+        let good = site().length;
+        for (const c of opt.choices) {
+          await viewer.setChoice(opt, c);
+          if (!site().every((o) => o.userData.finish === c && o.material.userData.finish === c && (o.material.map || mats.textureFallbacks.has(c)))) good = 0;
+        }
+        await viewer.setChoice(opt, startChoices[opt.id] ?? null);
+        if (mats.mobile && opt.choices.some((c) => c !== site()[0]?.userData.finish && mats.textures.has(`${c}|512|`))) good = 0;      // a phone keeps only the style it shows
+        const back = site().map((o) => o.userData.finish).join() === first && live.map((o) => o.userData.finish).join() === house;
+        if (!good || !back) optsOk = false;
+        optLines.push(`${opt.id}: ${opt.choices.length} styles on ${site().length} surface${good ? '' : ' (WRONG)'}${back ? '' : ' NOT REVERTED'}`);
+        continue;
+      }
       const base = new Map(live.map((o) => [o, o.userData.finish]));
       await viewer.setChoice(opt, choice);
       let changed = 0, wrong = 0;

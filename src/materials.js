@@ -7,6 +7,7 @@
 // tiled floors are offset per room so each layout is centred in its room (origins come from the engine).
 import * as THREE from 'three';
 import { bakeMaterial } from './bake.js';
+import { PAVING, drawPaving } from './paving.js';
 
 const FALLBACK = { label: 'Unassigned (fallback)', family: 'fallback', color: '#c8c8c8', roughness: 0.9 };
 
@@ -21,6 +22,7 @@ function rng(seed) {   // mulberry32: deterministic textures
 }
 const hash = (s) => [...s].reduce((h, c) => (Math.imul(h, 31) + c.charCodeAt(0)) | 0, 7);
 const rgb = (hex) => { const c = new THREE.Color(hex); return [c.r * 255, c.g * 255, c.b * 255]; };
+const srgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
 const css = (c) => `rgb(${c.map((v) => Math.max(0, Math.min(255, Math.round(v)))).join(',')})`;
 const vary = (c, r, amt) => { const k = 1 + (r() - 0.5) * 2 * amt; return [c[0] * k, c[1] * k * (1 + (r() - 0.5) * amt * 0.3), c[2] * k]; };
 
@@ -52,7 +54,8 @@ function drawPattern(f, S, detail = 1, fill = null) {
   al.width = al.height = ht.width = ht.height = S;
   const A = al.getContext('2d'), Hc = ht.getContext('2d');
   const r = rng(hash(p.type + f.color));
-  const base = rgb(f.color), joint = rgb(p.joint || f.color);
+  const paint = p.true_colour ? srgb : rgb;                    // rgb() draws older finishes darker than their colour value; they were chosen by eye that way, so it stays
+  const base = paint(f.color), joint = paint(p.joint || f.color);
   const v = p.variation ?? 0.06;
   const rect = (ctx, x, y, w, h) => {   // wrapped rectangle: the texture tiles seamlessly
     for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) ctx.fillRect(x + dx, y + dy, w, h);
@@ -139,7 +142,7 @@ function drawPattern(f, S, detail = 1, fill = null) {
               ctx.fillRect(x, y, w, h);
               ctx.globalAlpha = 1;
             }
-            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = 2.2; ctx.strokeRect(x, y, w, h); }
+            if (stroke) { ctx.strokeStyle = stroke; ctx.lineWidth = p.joint_mm ?? 2.2; ctx.strokeRect(x, y, w, h); }
           }
         }
       }
@@ -156,9 +159,12 @@ function drawPattern(f, S, detail = 1, fill = null) {
         return pat;
       };
     }
-    draw(A, paintA, css(base.map((q) => q * 0.78)));
+    draw(A, paintA, css(p.joint ? joint : base.map((q) => q * 0.78)));
     draw(Hc, () => 'rgb(240,240,240)', 'rgb(80,80,80)');
     if (fill) noiseAmt = 0.01;
+    noiseAmt = 0.03; heightNoise = 0.02;
+  } else if (PAVING.has(p.type)) {
+    drawPaving(p, S, { A, Hc, r, fbm, base, joint, tones: (p.tones ?? [f.color]).map(paint), vary });
     noiseAmt = 0.03; heightNoise = 0.02;
   } else if (p.type === 'tiles') {
     // exact module: pitch = tile + grout; joint lines sit on the texture edges (the room origin is a joint line)
@@ -449,6 +455,17 @@ export class MaterialSystem {
       }
     }
     return this.textures.get(key);
+  }
+
+  /** Forget a finish that nothing shows any more: its drawn textures leave the graphics memory (phones, when a driveway style is replaced). */
+  release(id) {
+    for (const [key, tex] of this.textures) {
+      if (!key.startsWith(`${id}|`)) continue;
+      const size = Number(key.split('|')[1]);
+      if (tex) { tex.map?.dispose(); tex.normalMap?.dispose(); this.textureBytes -= size * size * 4 * (tex.normalMap ? 2 : 1); }
+      this.textures.delete(key);
+    }
+    for (const [key, m] of this.cache) if (key.startsWith(`${id}|`)) { m.dispose(); this.cache.delete(key); }
   }
 
   /** Clear coat used for this finish at the current quality (mobile drops it: cheaper and never mirror-like). */

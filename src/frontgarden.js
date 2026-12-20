@@ -1,10 +1,10 @@
 // The front garden (ADR 0069): drawn from manifest.site.front_garden (compiled from the property's site.json). Flat surfaces, low brick walls and
-// a few fixed objects, merged into three meshes whatever their number, with small procedural textures (nothing is downloaded). Like the rest of
+// a few fixed objects, merged into at most four meshes whatever their number, with small procedural textures (nothing is downloaded). Like the rest of
 // the exterior it never collides. Its on-screen label says what it is worth: "Front garden: approximate".
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const SURFACE = { concrete: 0x877c6b, gravel: 0xffffff, grey: 0x777879, pavement: 0x55555a, kerb: 0x86827b, road: 0x424347 };
+const SURFACE = { concrete: 0x877c6b, gravel: 0xffffff, grey: 0x777879, pavement: 0x55555a, kerb: 0x86827b, road: 0x424347, stamped: 0x877c6b, border: 0x4a4947 };
 const PART = { brick: 0xffffff, black: 0x1d1f21, red: 0x8f1420, green: 0x2f5a35, blue: 0x27466f, brown: 0x5a4030, white: 0xe9e9e6 };
 
 // fine speckle for concrete and tarmac: light enough for the surface's own colour to carry it
@@ -53,8 +53,9 @@ export const onFrontGarden = (fg, x, z, margin = 0) => {
   return (fg?.surfaces ?? []).some((s) => at.some(([dx, dz]) => inside(x + dx, z + dz, s.polygon)));
 };
 
-/** deps: the exterior's seeded random source and texture maker. Adds the meshes to `root`. */
-export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep }) {
+/** deps: the exterior's seeded random source and texture maker; `siteMaterial('driveway')` = { finish, material } of the property's Driveway choice, or
+ *  null when it has none (a stamped surface is then plain concrete). Adds the meshes to `root`. */
+export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep, siteMaterial = null }) {
   const tex = high ? 512 : 256;
   const material = (draw, seed, extra) => keep(new THREE.MeshStandardMaterial({ map: keep(canvasTexture(tex, (g, S) => draw(g, S, rng(seed)))), vertexColors: true,
     roughness: 0.95, metalness: 0, envMapIntensity: 0.5, ...extra }));
@@ -64,6 +65,7 @@ export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep 
     geos.forEach((g) => g.dispose());
     mesh.castShadow = cast; mesh.receiveShadow = true; mesh.userData.site = 'front-garden';
     root.add(mesh);
+    return mesh;
   };
   const surface = (s) => {
     const shape = new THREE.Shape(s.polygon.map((p) => new THREE.Vector2(p[0], -p[2])));
@@ -73,8 +75,12 @@ export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep 
     for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.6, uv.getY(i) / 1.6);
     return tint(geo, SURFACE[s.kind] ?? SURFACE.grey);
   };
-  add(fg.surfaces.filter((s) => s.kind !== 'gravel').map(surface), material(speckle, 71), false);
-  add(fg.surfaces.filter((s) => s.kind === 'gravel').map(surface), material(pebbles, 72), false);
+  const style = siteMaterial?.('driveway') ?? null, styled = (s) => style && s.kind === 'stamped';
+  add(fg.surfaces.filter((s) => s.kind !== 'gravel' && !styled(s)).map(surface), material(speckle, 71), false);
+  const gravel = fg.surfaces.filter((s) => s.kind === 'gravel');
+  if (gravel.length) add(gravel.map(surface), material(pebbles, 72), false);
+  const drive = add(fg.surfaces.filter(styled).map(surface), style?.material, false);      // textured by position in the world, like the house
+  if (drive) Object.assign(drive.userData, { siteTarget: 'driveway', finish: style.finish });
   const up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   add(fg.parts.map((p) => {
     const [w, h, d] = p.size, geo = new THREE.BoxGeometry(w, h, d), uv = geo.attributes.uv, n = geo.attributes.normal;

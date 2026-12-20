@@ -262,6 +262,7 @@ async function main() {
       }
     }
     for (const x of m.visual?.site?.surfaces ?? []) { const role = m.visual?.finishes?.[x.finish]?.external?.role; if (role) mats.useOf.set(role, { first: true, levels: new Set() }); }
+    for (const o of options) if (o.target?.site) mats.useOf.set(choices[o.id] ?? o.choices[0], { first: !openRoom, levels: new Set() });
   };
   noteUse();
   plan.setFocus(openRoom?.level ?? null);
@@ -337,13 +338,20 @@ async function main() {
     try { localStorage.setItem('dsg.renderScale', k); } catch { /* private mode */ }
   };
   scaleSel.onchange = () => setScale(scaleSel.value);
+  // a site surface the Design panel can change (ADR 0070): the choice, or the option's first style
+  const siteMaterial = (target) => {
+    const opt = options.find((o) => o.target?.site === target);
+    if (!opt) return null;
+    const finish = choices[opt.id] ?? opt.choices[0];
+    return { finish, material: mats.material(finish, THREE.FrontSide) };
+  };
   // provisional exterior (lawn, fence, planting, patio): quality-dependent, rebuilt when the tier changes
-  let exterior = buildExterior({ scene, ground, box, manifest: m, tier: light.tier });
+  let exterior = buildExterior({ scene, ground, box, manifest: m, tier: light.tier, siteMaterial });
   const frontLabel = setupFrontGardenLabel({ fg: m.site?.front_garden, camera, canvas: renderer.domElement, THREE, groundY: ground.position.y, isShown: () => exterior.root.visible });
   const rebuildExterior = () => {
     if (exterior.tier === light.tier) return;
     exterior.dispose();
-    exterior = buildExterior({ scene, ground, box, manifest: m, tier: light.tier });
+    exterior = buildExterior({ scene, ground, box, manifest: m, tier: light.tier, siteMaterial });
     light.invalidate();
   };
 
@@ -1020,7 +1028,13 @@ async function main() {
       rebuildExterior();
       await furn.setMobile(light.quality === 'mobile');
     }
-    else refreshFinishes();
+    else if (kind === 'site') {
+      const s = siteMaterial(opt.target.site);
+      let was = null;
+      exterior.root.traverse((o) => { if (o.userData.siteTarget === opt.target.site) { was = o.userData.finish; o.material = s.material; o.userData.finish = s.finish; } });
+      if (mats.mobile && was && was !== s.finish && !meshes.some((o) => o.userData.finish === was)) mats.release(was);      // trying every style must not fill a phone's memory
+      light.invalidate();
+    } else refreshFinishes();
     light.requestRender(400);
   };
   const designBody = $('design-body');
