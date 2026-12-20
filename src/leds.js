@@ -125,6 +125,8 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     mesh.userData.level = b.level;
     mesh.userData.plane = b.plane;
     mesh.userData.items = b.items;
+    mesh.geometry.computeBoundingBox();
+    mesh.userData.shown = true; mesh.userData.top = mesh.geometry.boundingBox.max.y;
     mesh.castShadow = false;
     root.add(mesh);
     glowMeshes.push(mesh);
@@ -230,7 +232,8 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
   return {
     root, glowMeshes, trimMeshes, pool, emitters,
     get sceneName() { return state.scene; },
-    get stats() { return { elements: lighting.elements.length, glowMeshes: glowMeshes.length, drawCalls: glowMeshes.length + trimMeshes.length, pool: active, lights: pool.filter((l) => l.intensity > 0).length }; },
+    // the trims share one material, so the batcher draws them all in one call (ADR 0057)
+    get stats() { return { elements: lighting.elements.length, glowMeshes: glowMeshes.length, drawCalls: glowMeshes.length + (trimMeshes.length ? 1 : 0), pool: active, lights: pool.filter((l) => l.intensity > 0).length }; },
     scenes: lighting.scenes,
     /** A baked LED lightmap lights the architecture: the live pool is reduced to a gentle fill for furniture. */
     setBaked(on) { state.baked = on; state.dirty = true; },
@@ -270,15 +273,19 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     showLevels(ids, cutLevel = null) {
       // the cut floor has no ceiling in the view: its ceiling LEDs would float, so they go with it
       for (const m of [...glowMeshes, ...trimMeshes]) {
-        if (m.userData.plane === 'exterior') { m.visible = !ids; continue; }
-        m.visible = (!ids || ids.includes(m.userData.level)) && !(m.userData.plane === 'ceiling' && m.userData.level === cutLevel);
+        if (m.userData.plane === 'exterior') { m.visible = m.userData.shown = !ids; continue; }
+        m.visible = m.userData.shown = (!ids || ids.includes(m.userData.level)) && !(m.userData.plane === 'ceiling' && m.userData.level === cutLevel);
       }
       state.visibleLevels = ids;
       state.dirty = true;
     },
     /** Current dimmer level of a group in the active scene. */
     level(group) { return state.levels[group] ?? 0; },
-    update(camPos) { return assign(camPos); },
+    update(camPos) {
+      // a ceiling light faces down: from above its ceiling nothing of it can be seen, so it is not drawn (phone budget, ADR 0067)
+      for (const m of glowMeshes) if (m.userData.plane === 'ceiling') m.visible = m.userData.shown && camPos.y <= m.userData.top;
+      return assign(camPos);
+    },
     dispose() { scene.remove(root); root.traverse((o) => { o.geometry?.dispose(); o.material?.dispose?.(); }); },
   };
 }

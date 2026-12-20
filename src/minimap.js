@@ -164,6 +164,8 @@ export class Minimap {
       b.className = `mm-tab${l.id === view ? ' on' : ''}`;
       b.textContent = l.id;
       b.title = l.name;
+      b.setAttribute('aria-label', `Map of ${l.name}`);
+      b.setAttribute('aria-pressed', String(l.id === view));
       b.onclick = () => { this.override = l.id; this.lastKey = ''; this.cache = null; };
       this.tabs.appendChild(b);
     }

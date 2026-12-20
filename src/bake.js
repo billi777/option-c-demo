@@ -44,6 +44,9 @@ class LightmapArray {
   }
 }
 
+/** A wall between two rooms is in both rooms' baked light: the later room in the index wins, whatever arrives first (ADR 0062). */
+export const replaces = (has, layer) => !has || layer >= has.layer;
+
 /** small: use the half-size lightmaps a package may offer for phones. onArrive(level) runs whenever another floor's light is complete. */
 export async function loadBake(indexUrl, { plan = null, renderer = null, small = false, index = null, onArrive = () => {} } = {}) {
   const state = { loaded: false, settled: false, rooms: [], meshes: 0, bytes: 0, error: null };
@@ -103,7 +106,8 @@ export async function loadBake(indexUrl, { plan = null, renderer = null, small =
         for (let i = 0; i < n; i++) { v[i * 4] = layer; v[i * 4 + 1] = room.scale; }
         o.geometry.setAttribute('aLm', new THREE.BufferAttribute(v, 4));
       }
-      byKey.set(`${ids.has(p.userData?.name) ? p.userData.name : p.name}|${o.material?.name}`, { geometry: o.geometry, bake });
+      const key = `${ids.has(p.userData?.name) ? p.userData.name : p.name}|${o.material?.name}`;
+      if (replaces(byKey.get(key), layer)) byKey.set(key, { geometry: o.geometry, bake, layer });
     });
     state.rooms.push(room.room);
     state.bytes += (room.bytes?.glb ?? 0) + (map.bytes ?? 0) + sceneEntries.reduce((t, [, s]) => t + (s.bytes?.lightmap ?? 0), 0);

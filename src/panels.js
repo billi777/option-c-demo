@@ -25,6 +25,7 @@ export function setupPanelDismiss(deps = {}) {
     ['comment-card', () => $('cm-close')?.click()],
     ['sun-card', () => $('sun-close')?.click()],
     ['pvw-card', () => $('pvw-close')?.click()],
+    ['help-card', () => $('help-close')?.click()],
   ];
   // the info (i) panel is open by default on desktop; only phones and tablets (where it starts collapsed) auto-close it
   const small = () => innerWidth <= 1100 || matchMedia('(pointer: coarse)').matches;
@@ -46,5 +47,15 @@ export function setupPanelDismiss(deps = {}) {
     if (small() && body && tog && tog.getAttribute('aria-expanded') === 'true') fadeThen($('panel'), () => tog.click());
   };
   window.addEventListener('pointerdown', onDown, { capture: true, passive: true });
-  return { panels: panels.map(([id]) => id) };
+  /** Escape, or another card opening (ADR 0063): close every open panel at once; returns how many were open. */
+  const closeAll = () => {
+    let n = 0;
+    for (const [id, close] of [...panels, ['layout-card', () => $('lo-close')?.click()]]) {
+      const el = $(id);
+      const writing = id === 'comment-card' && !$('cm-draft')?.hidden && $('cm-text')?.value.trim();      // never throw away a comment that is being written
+      if (el && shouldClosePanel({ visible: !el.hidden, busy: !!deps.busy?.(id) || writing })) { close(); n++; }
+    }
+    return n;
+  };
+  return { panels: panels.map(([id]) => id), closeAll };
 }

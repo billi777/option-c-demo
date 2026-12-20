@@ -64,9 +64,9 @@ export class WalkControls {
       else if (drag) { look(e.clientX - drag.x, e.clientY - drag.y, 0.005); drag = { x: e.clientX, y: e.clientY }; }
     });
     window.addEventListener('keydown', (e) => {
-      if (!this.enabled || e.target.closest?.('select')) return;
+      if (!this.enabled || e.target.closest?.('select, input:not([type=checkbox]), textarea')) return;      // typing a comment or moving a slider must not walk
       this.keys.add(e.code);
-      if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
+      if (e.code.startsWith('Arrow') || (e.code === 'Space' && !e.target.closest?.('button, summary, input, a'))) e.preventDefault();      // Space still presses a button that has the focus
     });
     window.addEventListener('keyup', (e) => this.keys.delete(e.code));
     window.addEventListener('blur', () => this.keys.clear());

@@ -19,11 +19,13 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
 
 #panel { top: calc(10px + env(safe-area-inset-top)); left: calc(10px + env(safe-area-inset-left));
   max-width: min(360px, calc(100vw - 20px)); max-height: calc(100vh - 120px); overflow: auto; font-size: 13px; }
-#panel h1 { font-size: 15px; margin: 0 30px 2px 0; }
+#panel h1 { font-size: 15px; margin: 0 66px 2px 0; }
 #panel-toggle { position: absolute; top: 8px; right: 8px; }
 #panel.collapsed #panel-body { display: none; }
 #panel.collapsed { padding: 6px; }
 #panel.collapsed #panel-toggle { position: static; }
+#help-btn { position: absolute; top: 8px; right: 42px; }
+#panel.collapsed #help-btn { position: static; margin-left: 6px; }
 #readiness { margin: 8px 0 4px; }
 .chip { display: inline-block; padding: 2px 8px; border-radius: 10px; font-weight: 600; font-size: 12px;
   margin: 0 4px 4px 0; background: var(--btn); }
@@ -357,7 +359,9 @@ body.capture #tb-restore, body.capture .tb-tab { display: none !important; }
 /* phones and tablets: the corner furniture takes less room so the house fills the screen (ADR 0058) */
 @media (max-width: 1100px), (pointer: coarse) {
   #panel.collapsed { padding: 3px; border-radius: 8px; }
-  #panel-toggle.icon { min-height: 22px; min-width: 22px; font-size: 12px; }
+  #panel-toggle.icon, #help-btn.icon { min-height: 22px; min-width: 22px; font-size: 12px; }
+  #panel.collapsed :is(#panel-toggle, #help-btn) { position: relative; top: auto; right: auto; }
+  :is(#panel-toggle, #help-btn)::after { content: ''; position: absolute; inset: -10px -3px; }      /* small to look at, easy to hit */
   #status-banner { font-size: 9px; min-height: 0; line-height: 1.2; padding: 2px 6px; top: calc(6px + env(safe-area-inset-top)); right: 6px; max-width: 56vw; border-radius: 5px; }
   #fps { font-size: 9px; padding: 3px 5px; border-left-width: 3px; }
   .mm-pill { min-height: 30px; padding: 0 10px; font-size: 10px; }
@@ -381,3 +385,26 @@ body.capture #tb-restore, body.capture .tb-tab { display: none !important; }
 #perf-note button { min-height: 0; padding: 3px 8px; font-size: 12px; }
 @media (max-width: 1100px), (pointer: coarse) { #perf-note { font-size: 11px; } #perf-note button { font-size: 11px; } }
 body.capture #perf-note { display: none !important; }
+
+/* ---- help card, keyboard focus, screen readers and reduced motion (ADR 0063) */
+#help-card { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(460px, calc(100vw - 20px)); max-height: calc(100vh - 20px); max-height: calc(100dvh - 20px);
+  overflow: auto; z-index: 16; font-size: 14px; line-height: 1.45; padding: 14px 16px; box-sizing: border-box; background: rgba(22, 27, 32, 0.97); }
+#help-card[hidden] { display: none; }
+#help-card h2 { font-size: 17px; margin: 0 40px 8px 0; }
+#help-card summary { cursor: pointer; font-weight: 600; padding: 8px 0; border-top: 1px solid rgba(255, 255, 255, 0.12); }
+#help-card dl { margin: 0 0 8px; }
+#help-card dt { color: var(--muted); }
+#help-card dd { margin: 0 0 6px; }
+#help-card dl.keys { display: grid; grid-template-columns: max-content 1fr; gap: 5px 14px; align-items: baseline; }
+#help-card dl.keys dd { margin: 0; }
+#help-card kbd { display: inline-block; min-width: 1.5em; padding: 0 5px; border-radius: 4px; border: 1px solid rgba(255, 255, 255, 0.3); background: rgba(255, 255, 255, 0.08);
+  font: inherit; font-size: 12px; line-height: 1.6; text-align: center; color: var(--fg); box-sizing: border-box; }
+#help-go { width: 100%; margin-top: 8px; background: var(--btn-on); color: #1b1b1b; font-weight: 600; }
+#help-close { position: absolute; top: 10px; right: 10px; min-height: 32px; min-width: 32px; border-radius: 16px; font-size: 17px; }
+body.capture #help-card { display: none !important; }
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+:focus-visible { outline: 3px solid #8fc3ff; outline-offset: 2px; }
+.card:focus { outline: none; }                              /* a card only takes the focus so that the next Tab starts inside it */
+#help-motion { display: flex; gap: 8px; align-items: center; padding: 10px 0 2px; border-top: 1px solid rgba(255, 255, 255, 0.12); cursor: pointer; }
+/* html.calm is set from the device's reduced-motion setting or the visitor's tick box (a11y.js) */
+html.calm *, html.calm *::before, html.calm *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }

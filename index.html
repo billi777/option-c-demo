@@ -54,6 +54,9 @@
   <link rel="modulepreload" href="src/toolbar.js">
   <link rel="modulepreload" href="src/panels.js">
   <link rel="modulepreload" href="src/autoperf.js">
+  <link rel="modulepreload" href="src/shortcuts.js">
+  <link rel="modulepreload" href="src/help.js">
+  <link rel="modulepreload" href="src/a11y.js">
   <link rel="modulepreload" href="src/bestview.js">
   <link rel="modulepreload" href="src/night.js">
   <link rel="modulepreload" href="src/bake.js">
@@ -100,11 +103,12 @@
   <link rel="preload" as="fetch" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/basis_transcoder.wasm" crossorigin>
 </head>
 <body>
-  <canvas id="view"></canvas>
+  <canvas id="view" role="img" aria-label="3D model of the house"></canvas>
   <button id="status-banner" type="button" hidden title="Show readiness, assumptions and placeholders"></button>
 
   <section id="panel" class="card" aria-label="Model information">
-    <button id="panel-toggle" class="icon" aria-expanded="true" title="Show/hide model information">i</button>
+    <button id="panel-toggle" class="icon" aria-expanded="true" aria-label="Model information" title="Show/hide model information">i</button>
+    <button id="help-btn" class="icon" type="button" aria-expanded="false" aria-controls="help-card" aria-label="Help: how to look round" title="Help: how to look round (?)">?</button>
     <div id="panel-body">
       <h1 id="prop-name">Loading…</h1>
       <div id="state-label" class="muted"></div>
@@ -131,8 +135,8 @@
       <button id="tour-btn" title="Guided tour: a tour of every room in house order. Play, pause, skip, or record a video.">Tour</button>
     </div>
     <div id="more-wrap">
-      <button id="more-btn" aria-haspopup="true" aria-expanded="false" title="More tools: floor plans, room sizes, measure, sun, costs, comments, layout, design, VR and more">More</button>
-      <div id="more-menu" hidden role="menu" aria-label="More tools">
+      <button id="more-btn" aria-controls="more-menu" aria-expanded="false" title="More tools: floor plans, room sizes, measure, sun, costs, comments, layout, design, VR and more">More</button>
+      <div id="more-menu" hidden role="group" aria-label="More tools">
         <button id="ob-toggle" title="Show or hide the garden room (optional outbuilding)" hidden>Garden room</button>
         <button id="partition-toggle" title="Show or hide the glass partition (proposed design option)" hidden>Glass partition</button>
         <button id="doors-toggle" title="Show or hide the internal door leaves" hidden>Internal doors</button>
@@ -154,7 +158,7 @@
         <button id="reset" title="Reset camera">Reset</button>
         <button id="vr-btn" title="View this model in a VR headset (WebXR). Teleport with the trigger, grip changes the lighting preset, thumbstick turns." hidden>Enter VR</button>
         <button id="about-btn" title="About this model and credits for the models and textures">About</button>
-        <button id="fullscreen" title="Fullscreen">⛶</button>
+        <button id="fullscreen" title="Fullscreen" aria-label="Fullscreen">⛶</button>
       </div>
     </div>
   </nav>
@@ -205,6 +209,30 @@
     <h4>Credits</h4>
     <div id="about-credits"></div>
     <p class="muted">All other furniture, kitchens, bathrooms and lamps were made for this project. Viewer: three.js (MIT licence).</p>
+  </section>
+  <section id="help-card" class="card" role="dialog" aria-labelledby="help-title" hidden>
+    <button id="help-close" class="icon" title="Close" aria-label="Close help">&times;</button>
+    <h2 id="help-title">How to look round</h2>
+    <div id="help-body">
+      <details id="help-touch"><summary>Touch</summary>
+        <dl><dt>Outside (Drone)</dt><dd>Drag to fly round, pinch to zoom. Tap a floor to open it, then a room to fly in.</dd>
+          <dt>Inside (Walk)</dt><dd>Left thumb moves, right thumb looks. Pinch with two fingers for a wider or narrower view.</dd></dl></details>
+      <details id="help-mouse"><summary>Mouse</summary>
+        <dl><dt>Outside (Drone)</dt><dd>Drag to fly round, scroll to zoom, drag with the right button to shift. Click a floor to open it, then a room to fly in.</dd>
+          <dt>Inside (Walk)</dt><dd>Click the view, then move the mouse to look; <kbd>Esc</kbd> lets the mouse go. Scroll for a wider or narrower view.</dd></dl></details>
+      <details id="help-keys"><summary>Keyboard</summary>
+        <dl class="keys"><dt><kbd>W</kbd> <kbd>A</kbd> <kbd>S</kbd> <kbd>D</kbd> or arrows</dt><dd>Walk; outside, fly round</dd>
+          <dt><kbd>Shift</kbd></dt><dd>Run (in Walk)</dd>
+          <dt><kbd>+</kbd> <kbd>-</kbd></dt><dd>Nearer, further (outside)</dd>
+          <dt id="help-floor-keys"></dt><dd id="help-floors"></dd>
+          <dt><kbd>0</kbd></dt><dd>The whole house</dd>
+          <dt><kbd>L</kbd></dt><dd>Lights</dd>
+          <dt><kbd>T</kbd></dt><dd>Start or stop the tour</dd>
+          <dt><kbd>Esc</kbd></dt><dd>Close a panel</dd>
+          <dt><kbd>?</kbd></dt><dd>This help</dd></dl></details>
+    </div>
+    <label id="help-motion"><input type="checkbox" id="help-calm"> Less motion: no camera flights or fades</label>
+    <button id="help-go" type="button">Start looking round</button>
   </section>
   <section id="layout-card" class="card" hidden aria-label="Edit furniture layout">
     <button id="lo-close" class="icon" title="Close" aria-label="Close">&times;</button>
@@ -260,8 +288,9 @@
     <div class="pvw-actions"><button id="measure-clear">Clear</button><button id="measure-done">Done</button></div>
   </section>
   <div id="rs-note" class="muted" hidden></div>
+  <div id="sr-live" class="sr-only" role="status" aria-live="polite"></div>
   <div id="toast" role="status" aria-live="polite" hidden></div>
-  <div id="hud-br" aria-label="Map and performance"></div>
+  <div id="hud-br" role="region" aria-label="Map and performance"></div>
   <div id="help" class="muted"></div>
   <div id="private-badge" hidden></div>
   <div id="fov-indicator" hidden></div>

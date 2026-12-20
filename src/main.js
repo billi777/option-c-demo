@@ -29,12 +29,15 @@ import { buildOutbuildings } from './outbuildings.js';
 import { buildPartitions } from './partitions.js';
 import { loadLocalModels } from './localmodels.js';
 import { loadRoomPhotos, setupRoomPhotos } from './roomphotos.js';
-import { Minimap, levelAt } from './minimap.js';
+import { Minimap, levelAt, roomAt } from './minimap.js';
 import { FpsCounter } from './fps.js';
 import { buildLeds } from './leds.js';
 import { setupToolbar } from './toolbar.js';
 import { setupPanelDismiss } from './panels.js';
 import { AutoPerf } from './autoperf.js';
+import { setupShortcuts } from './shortcuts.js';
+import { setupHelp } from './help.js';
+import { setupA11y, setupMotion, calm } from './a11y.js';
 import { bestViewSteps, finish, itemRing, FAN } from './bestview.js';
 import { createNightScenery } from './night.js';
 
@@ -170,6 +173,12 @@ async function main() {
     return base;
   };
   let bakeOrigin = () => {};                     // bake.js setSharedOrigin once the baked light is used
+  // a flat roof lies on exactly the same plane as the tops of the walls under it: without an offset the two flicker through each other
+  const isFlatRoof = (o) => {
+    if (o.userData.dsg?.kind !== 'roof') return false;
+    o.geometry.boundingBox ?? o.geometry.computeBoundingBox();
+    return o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y < 1e-3;
+  };
   // the material a surface has now, or would have with this baked light
   const finishMaterial = (o, baked = o.userData.bake ?? null) => {
     const d = o.userData.dsg, finish = chosen(o.userData.surface, o.userData.baseFinish);
@@ -177,7 +186,7 @@ async function main() {
     const lay = d?.kind === 'floor' ? m.visual?.floor_layout?.[o.userData.room] : null;
     const origin = lay?.tiles?.[finish]?.origin ?? null;
     return { finish, origin, material: mats.material(finish, m.visual?.underside?.[o.userData.surface] ? THREE.FrontSide : THREE.DoubleSide,
-      { offset: d?.kind === 'floor', origin, axis: lay?.axis ?? null, bake: baked }) };
+      { offset: d?.kind === 'floor' || isFlatRoof(o), origin, axis: lay?.axis ?? null, bake: baked }) };
   };
   const applyFinish = (o) => {
     const d = o.userData.dsg;
@@ -440,7 +449,7 @@ async function main() {
     lightsBtn.onclick = () => { card.hidden = !card.hidden; lightsBtn.classList.toggle('active', !card.hidden); };
     $('lt-close').onclick = () => { card.hidden = true; lightsBtn.classList.remove('active'); };
     if (q.get('panel') === 'lights') lightsBtn.onclick();
-    body.innerHTML = '<h3>Lighting</h3><div class="design-row"><span>Scene</span><select id="lighting-scene"></select></div>'
+    body.innerHTML = '<h3>Lighting</h3><div class="design-row"><span>Scene</span><select id="lighting-scene" aria-label="Lighting scene"></select></div>'
       + '<div class="lt-row"><button id="lights-toggle" aria-pressed="true" title="All lights on / off (remembers the brightness you had)">Lights: on</button></div>'
       + '<div class="lt-row"><label for="lt-led"><span>LED lights</span><output id="lt-led-v"></output></label><input id="lt-led" type="range" min="0" max="100" step="1" aria-label="LED lights brightness"></div>'
       + '<div class="lt-row"><label for="lt-room"><span>Room lights</span><output id="lt-room-v"></output></label><input id="lt-room" type="range" min="0" max="100" step="1" aria-label="Room lights brightness"></div>';
@@ -526,10 +535,11 @@ async function main() {
   };
   const levelsEl = $('levels');
   const levelButtons = [];
-  const addLevelButton = (label, value, title) => {
+  const addLevelButton = (label, value, title, aria) => {
     const b = document.createElement('button');
     b.textContent = label;
     b.title = title;
+    b.setAttribute('aria-label', aria);
     b.onclick = () => { setCut(value, { dollhouse: true }); };
     levelsEl.appendChild(b);
     levelButtons.push([b, value]);
@@ -548,7 +558,7 @@ async function main() {
   let dollSaved = null;       // what to restore on exit
   let camTween = null;
   const tweenCamera = (toPos, toTarget, seconds, onDone) => {
-    camTween = { t: 0, dur: seconds, p0: camera.position.clone(), t0: orbit.target.clone(), p1: toPos, t1: toTarget, onDone };
+    camTween = { t: 0, dur: calm() ? 1e-3 : seconds, p0: camera.position.clone(), t0: orbit.target.clone(), p1: toPos, t1: toTarget, onDone };
   };
   const updateTween = (dt) => {
     if (!camTween) return false;
@@ -660,14 +670,15 @@ async function main() {
     applyVisibility();
     setDollhouse(dollView, value);
   };
-  addLevelButton('All', null, 'Show every floor and the roof');
-  for (const l of m.levels) addLevelButton(l.id, l.order, `Inspect ${l.name} (cut away above)`);
+  addLevelButton('All', null, 'Show every floor and the roof (key 0)', 'Whole house');
+  const floorsUp = [...m.levels].sort((a, b) => a.order - b.order);      // the keys 1, 2, 3 go up the house (ADR 0063)
+  for (const l of m.levels) addLevelButton(l.id, l.order, `Inspect ${l.name} (cut away above, key ${floorsUp.indexOf(l) + 1})`, l.name);
   setCut(null);
   if (leafIds.size) setInternalDoorsHidden(leavesHidden);
 
   // ---- controls
   const orbit = new OrbitControls(camera, canvas);   // Drone mode
-  orbit.enableDamping = true;
+  orbit.enableDamping = !calm();      // reduced motion: the view stops when the hand does
   orbit.maxPolarAngle = Math.PI * 0.495;
   const diag = size.length();
   orbit.maxDistance = diag * 4;
@@ -899,7 +910,7 @@ async function main() {
     const c1 = new THREE.Vector3(p0.x, Math.max(p0.y, hoverY), p0.z);
     const c2 = new THREE.Vector3(eye.x, hoverY, eye.z);
     const dist = p0.distanceTo(c1) + c1.distanceTo(c2) + c2.distanceTo(eye);
-    const duration = THREE.MathUtils.clamp(camCfg.fly_min_s + dist / 40, camCfg.fly_min_s, camCfg.fly_max_s);
+    const duration = calm() ? 1e-3 : THREE.MathUtils.clamp(camCfg.fly_min_s + dist / 40, camCfg.fly_min_s, camCfg.fly_max_s);      // reduced motion: straight there
     const curve = new THREE.CubicBezierCurve3(p0, c1, c2, eye);
     const qEnd = new THREE.Quaternion().setFromEuler(new THREE.Euler(0, yaw, 0, 'YXZ'));
     const floorMesh = meshes.find((o) => o.userData.dsg?.id === `${r.id}.floor`);
@@ -1235,6 +1246,7 @@ async function main() {
       flyToRoom(id);            // the existing smooth fly-in; it settles into Walk at the room's validated spawn
     },
   }) : null;
+  let panelsCtl = null;
   // "More" menu: the everyday controls stay on the toolbar, the rest open from here (closes on a choice, outside tap or Escape)
   {
     const moreBtn = $('more-btn'), moreMenu = $('more-menu');
@@ -1243,7 +1255,7 @@ async function main() {
     moreMenu.addEventListener('click', (e) => { if (e.target.closest('button')) setTimeout(() => setMore(false), 0); });
     document.addEventListener('pointerdown', (e) => { if (!moreMenu.hidden && !e.target.closest('#more-wrap') && e.target !== canvas) setMore(false); });      // a touch on the 3D view closes it with a fade (panels.js)
     window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && !moreMenu.hidden) setMore(false); });
-    setupPanelDismiss({ closeMore: () => setMore(false) });      // a touch on the 3D view closes open panels with a quick fade, and still moves / looks (ADR 0059)
+    panelsCtl = setupPanelDismiss({ closeMore: () => setMore(false) });      // a touch on the 3D view closes open panels with a quick fade, and still moves / looks (ADR 0059)
   }
   const syncHud = () => document.documentElement.style.setProperty('--hud-gap', `${Math.max($('toolbar').offsetHeight, 40) + 18}px`);      // collapsed: the round restore button keeps the space
   window.addEventListener('resize', syncHud);
@@ -1468,6 +1480,27 @@ async function main() {
   const toolbarCtl = setupToolbar({ isAuto: () => mode === 'walk' || !!tour?.active, isTour: () => !!tour?.active, onChange: syncHud });      // collapse tab + fade in Walk / on the tour (ADR 0058)
   window.__dsgViewer.toolbar = toolbarCtl;
   if (layoutCtl) window.__dsgViewer.layout = layoutCtl;
+
+  // ---- help card, keyboard shortcuts and screen readers (ADR 0063). A shortcut presses the button it stands for, so both always do the same.
+  const press = (b) => { if (!b || b.hidden) return false; b.click(); return true; };
+  const helpCtl = setupHelp({ plain: q.get('ui') !== '0' && q.get('selftest') !== '1', touch, levels: floorsUp, closeOthers: () => panelsCtl?.closeAll() });
+  setupShortcuts({
+    act: {
+      close: () => panelsCtl?.closeAll(), help: () => helpCtl?.toggle(), lights: () => press($('lights-btn')), tour: () => press($('tour-btn')),
+      floor: (n) => (tour?.active || fly || held ? false : press(levelButtons.find(([, v]) => v === (n === 0 ? null : floorsUp[n - 1]?.order))?.[0])),
+    },
+    drone: { orbit, camera, active: () => mode === 'orbit' && !fly && !held && !tour?.active && !vrCtl?.active, start: () => { camTween = null; },
+      limits: () => ({ minPolar: orbit.minPolarAngle, maxPolar: orbit.maxPolarAngle, minDist: orbit.minDistance, maxDist: orbit.maxDistance }) },
+    isModal: () => !!$('pv-stage') && !$('pv-stage').hidden, isEditing: () => !!layoutCtl?.editing,
+  });
+  setupMotion(() => { orbit.enableDamping = !calm(); });
+  const roomName = new Map((m.rooms ?? spawnRooms).map((r) => [r.id, r.name ?? r.id]));
+  setupA11y({ state: () => {
+    if (tour?.active || fly) return { mode, floor: undefined, room: null, quiet: true };      // the tour reads out its own captions
+    const s = mapState();
+    return { mode, floor: cut === null ? null : m.levels.find((l) => l.order === cut)?.name ?? null, room: mode === 'walk' && m.minimap ? roomName.get(roomAt(m.minimap, s.levelId, s.x, s.z)) ?? null : null };
+  } });
+  if (helpCtl) { window.__dsgViewer.help = helpCtl; helpCtl.first(); }
 
   // ---- sun path (ADR 0050)
   const sunPanel = setupSunPanel({ light, manifest: m, closeOthers: () => { const lc = $('lt-card'); if (lc && !lc.hidden) { lc.hidden = true; $('lights-btn')?.classList.remove('active'); } } });

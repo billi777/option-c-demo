@@ -13,7 +13,6 @@ const RAD = Math.PI / 180;
 
 // ---- frames -----------------------------------------------------------------------------------------------------
 export const glToPlanMm = (p) => [R3(p[0] * 1000), R3(-p[2] * 1000), R3(p[1] * 1000)];
-export const planMmToGl = (p) => [R6(p[0] / 1000), R6(p[2] / 1000), R6(-p[1] / 1000)];
 
 // ---- quaternions (x, y, z, w) -----------------------------------------------------------------------------------
 export const rotate = (q, v) => {
@@ -162,4 +161,3 @@ export function validatePreset(p) {
 }
 
 export const presetId = (now, room) => `pv-${String(room).replace(/[^A-Za-z0-9]+/g, '-').toLowerCase()}-${now.replace(/[^0-9]/g, '').slice(0, 14)}`;
-export const angleBetween = (a, b) => Math.acos(Math.max(-1, Math.min(1, dot(norm(a), norm(b)))));

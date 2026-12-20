@@ -2438,6 +2438,170 @@
     "width_m": 0.018
    },
    {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "FF-R01-DL-01",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "FF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     0.7575,
+     4.92,
+     -7.7
+    ],
+    "p1": [
+     0.8425,
+     4.92,
+     -7.7
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "FF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "FF-R01-DL-02",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "FF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     2.1575,
+     4.92,
+     -7.7
+    ],
+    "p1": [
+     2.2425,
+     4.92,
+     -7.7
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "FF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "FF-R01-DL-03",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "FF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     0.7575,
+     4.92,
+     -9.9
+    ],
+    "p1": [
+     0.8425,
+     4.92,
+     -9.9
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "FF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "FF-R01-DL-04",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "FF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     2.1575,
+     4.92,
+     -9.9
+    ],
+    "p1": [
+     2.2425,
+     4.92,
+     -9.9
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "FF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
     "brightness": 0.8,
     "cct_k": 3000,
     "collision": false,
@@ -2600,6 +2764,334 @@
     "room": "LF-R01",
     "style": "vertical",
     "width_m": 0.018
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "LF-R01-DL-01",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "LF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     3.3575,
+     7.42,
+     -4.3
+    ],
+    "p1": [
+     3.4425,
+     7.42,
+     -4.3
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "LF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "LF-R01-DL-02",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "LF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     4.4575,
+     7.42,
+     -4.3
+    ],
+    "p1": [
+     4.5425,
+     7.42,
+     -4.3
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "LF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "LF-R01-DL-03",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "LF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     5.5575,
+     7.42,
+     -4.3
+    ],
+    "p1": [
+     5.6425,
+     7.42,
+     -4.3
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "LF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "LF-R01-DL-04",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "LF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     6.6575,
+     7.42,
+     -4.3
+    ],
+    "p1": [
+     6.7425,
+     7.42,
+     -4.3
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "LF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "LF-R01-DL-05",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "LF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     3.3575,
+     7.42,
+     -5.9
+    ],
+    "p1": [
+     3.4425,
+     7.42,
+     -5.9
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "LF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "LF-R01-DL-06",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "LF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     4.4575,
+     7.42,
+     -5.9
+    ],
+    "p1": [
+     4.5425,
+     7.42,
+     -5.9
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "LF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "LF-R01-DL-07",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "LF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     5.5575,
+     7.42,
+     -5.9
+    ],
+    "p1": [
+     5.6425,
+     7.42,
+     -5.9
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "LF-R01",
+    "style": "downlight",
+    "width_m": 0.085
+   },
+   {
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "LF-R01-DL-08",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "LF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     6.6575,
+     7.42,
+     -5.9
+    ],
+    "p1": [
+     6.7425,
+     7.42,
+     -5.9
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "LF-R01",
+    "style": "downlight",
+    "width_m": 0.085
    },
    {
     "brightness": 0.75,
@@ -3370,6 +3862,24 @@
     "room": "EXT-REAR-R"
    },
    {
+    "group": "downlights",
+    "id": "FF-R01:downlights",
+    "level": "FF",
+    "lumens": 1680,
+    "position": [
+     1.5,
+     4.17,
+     -8.8
+    ],
+    "radius_m": 2.5,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "FF-R01"
+   },
+   {
     "group": "bed_wall",
     "id": "FF-R08:bed_wall",
     "level": "FF",
@@ -3524,6 +4034,24 @@
      -5.64
     ],
     "radius_m": 2.5,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "LF-R01"
+   },
+   {
+    "group": "downlights",
+    "id": "LF-R01:downlights",
+    "level": "LF",
+    "lumens": 3360,
+    "position": [
+     5.05,
+     6.67,
+     -5.1
+    ],
+    "radius_m": 3.37,
     "rgb": [
      1,
      0.6949,
@@ -13391,6 +13919,26 @@
     },
     "roughness": 0.5
    },
+   "wool_throw_clay": {
+    "color": "#d9b9a6",
+    "family": "fabric",
+    "label": "Clay wool throw",
+    "mapping": "world_box",
+    "normal": 0.6,
+    "pattern": {
+     "scale_m": [
+      0.1,
+      0.1
+     ],
+     "type": "carpet"
+    },
+    "quality": {
+     "desktop": 512,
+     "mobile": 512
+    },
+    "roughness": 0.95,
+    "sheen": 0.5
+   },
    "wool_throw_oat": {
     "color": "#c9bba3",
     "family": "fabric",
@@ -15397,6 +15945,632 @@
         400,
         130,
         400
+       ]
+      }
+     ],
+     "under_stair": null
+    },
+    "bed_double_upholstered_clay": {
+     "category": "bedroom",
+     "dims": [
+      1560,
+      2050,
+      1050
+     ],
+     "fitted": null,
+     "fixed": false,
+     "id": "bed_double_upholstered_clay",
+     "label": "Double bed, upholstered headboard, layered bedding, clay throw",
+     "license": "original - authored for this project (procedural parameters / primitive geometry); no third-party asset",
+     "mount": null,
+     "parts": [
+      {
+       "at": [
+        -690,
+        -905,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
+      },
+      {
+       "at": [
+        690,
+        -905,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
+      },
+      {
+       "at": [
+        0,
+        -25,
+        70
+       ],
+       "material": "fabric_oatmeal",
+       "radius": 34,
+       "shape": "rounded_box",
+       "size": [
+        1540,
+        1980,
+        230
+       ]
+      },
+      {
+       "at": [
+        0,
+        -30,
+        296
+       ],
+       "material": "linen_white",
+       "radius": 60,
+       "shape": "rounded_box",
+       "size": [
+        1470,
+        1920,
+        204
+       ]
+      },
+      {
+       "at": [
+        0,
+        977,
+        0
+       ],
+       "material": "fabric_oatmeal",
+       "sections": [
+        [
+         0,
+         1614,
+         88,
+         0,
+         0,
+         9
+        ],
+        [
+         1005,
+         1620,
+         92,
+         0,
+         0,
+         9
+        ],
+        [
+         1038,
+         1604,
+         78,
+         0,
+         0,
+         8
+        ],
+        [
+         1050,
+         1574,
+         48,
+         0,
+         0,
+         7
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        1620,
+        92,
+        1050
+       ]
+      },
+      {
+       "at": [
+        -526.7,
+        925,
+        330
+       ],
+       "axis": "y",
+       "ear": -0.03,
+       "edge": 0.35,
+       "material": "fabric_light_grey",
+       "rot": [
+        0,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        524.7,
+        74,
+        688
+       ]
+      },
+      {
+       "at": [
+        0,
+        925,
+        330
+       ],
+       "axis": "y",
+       "ear": -0.03,
+       "edge": 0.35,
+       "material": "fabric_light_grey",
+       "rot": [
+        0,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        524.7,
+        74,
+        688
+       ]
+      },
+      {
+       "at": [
+        526.7,
+        925,
+        330
+       ],
+       "axis": "y",
+       "ear": -0.03,
+       "edge": 0.35,
+       "material": "fabric_light_grey",
+       "rot": [
+        0,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        524.7,
+        74,
+        688
+       ]
+      },
+      {
+       "at": [
+        0,
+        -330,
+        235
+       ],
+       "hang": [
+        262,
+        250,
+        0
+       ],
+       "material": "linen_white",
+       "seed": 1,
+       "shape": "drape",
+       "size": [
+        1606,
+        1420,
+        318
+       ],
+       "wave": 18,
+       "wrinkle": 13
+      },
+      {
+       "at": [
+        0,
+        250,
+        262
+       ],
+       "hang": [
+        236,
+        0,
+        0
+       ],
+       "material": "linen_white",
+       "seed": 5,
+       "shape": "drape",
+       "size": [
+        1616,
+        300,
+        303
+       ],
+       "wave": 14,
+       "wrinkle": 9
+      },
+      {
+       "at": [
+        0,
+        -650,
+        285
+       ],
+       "hang": [
+        215,
+        0,
+        0
+       ],
+       "material": "wool_throw_clay",
+       "seed": 3,
+       "shape": "drape",
+       "size": [
+        1628,
+        470,
+        285
+       ],
+       "wave": 14,
+       "wrinkle": 8
+      },
+      {
+       "at": [
+        -380,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        690,
+        190,
+        440
+       ]
+      },
+      {
+       "at": [
+        380,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        690,
+        190,
+        440
+       ]
+      },
+      {
+       "at": [
+        -370,
+        610,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_natural",
+       "rot": [
+        -24,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        600,
+        165,
+        390
+       ]
+      },
+      {
+       "at": [
+        370,
+        610,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_natural",
+       "rot": [
+        -24,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        600,
+        165,
+        390
+       ]
+      },
+      {
+       "at": [
+        -205,
+        470,
+        520
+       ],
+       "axis": "y",
+       "chop": 0.07,
+       "ear": 0.05,
+       "edge": 0,
+       "material": "fabric_cushion_sage",
+       "rot": [
+        -26,
+        0,
+        5
+       ],
+       "shape": "cushion",
+       "size": [
+        400,
+        130,
+        400
+       ]
+      },
+      {
+       "at": [
+        200,
+        470,
+        520
+       ],
+       "axis": "y",
+       "chop": 0.07,
+       "ear": 0.05,
+       "edge": 0,
+       "material": "fabric_oatmeal",
+       "rot": [
+        -26,
+        0,
+        -6
+       ],
+       "shape": "cushion",
+       "size": [
+        400,
+        130,
+        400
+       ]
+      }
+     ],
+     "under_stair": null
+    },
+    "bed_double_warm": {
+     "category": "bedroom",
+     "dims": [
+      1500,
+      2050,
+      1000
+     ],
+     "fitted": null,
+     "fixed": false,
+     "id": "bed_double_warm",
+     "label": "Double bed, natural linen bedding, clay throw",
+     "license": "original - authored for this project (procedural parameters / primitive geometry); no third-party asset",
+     "mount": null,
+     "parts": [
+      {
+       "at": [
+        -660,
+        -905,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
+      },
+      {
+       "at": [
+        660,
+        -905,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
+      },
+      {
+       "at": [
+        0,
+        -25,
+        70
+       ],
+       "material": "fabric_oatmeal",
+       "radius": 34,
+       "shape": "rounded_box",
+       "size": [
+        1480,
+        1980,
+        230
+       ]
+      },
+      {
+       "at": [
+        0,
+        -30,
+        296
+       ],
+       "material": "linen_white",
+       "radius": 60,
+       "shape": "rounded_box",
+       "size": [
+        1410,
+        1920,
+        204
+       ]
+      },
+      {
+       "at": [
+        0,
+        977,
+        0
+       ],
+       "material": "fabric_oatmeal",
+       "sections": [
+        [
+         0,
+         1494,
+         88,
+         0,
+         0,
+         9
+        ],
+        [
+         955,
+         1500,
+         92,
+         0,
+         0,
+         9
+        ],
+        [
+         988,
+         1484,
+         78,
+         0,
+         0,
+         8
+        ],
+        [
+         1000,
+         1454,
+         48,
+         0,
+         0,
+         7
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        1500,
+        92,
+        1000
+       ]
+      },
+      {
+       "at": [
+        0,
+        -330,
+        235
+       ],
+       "hang": [
+        262,
+        250,
+        0
+       ],
+       "material": "linen_natural",
+       "seed": 1,
+       "shape": "drape",
+       "size": [
+        1546,
+        1420,
+        318
+       ],
+       "wave": 18,
+       "wrinkle": 13
+      },
+      {
+       "at": [
+        0,
+        250,
+        262
+       ],
+       "hang": [
+        236,
+        0,
+        0
+       ],
+       "material": "linen_white",
+       "seed": 5,
+       "shape": "drape",
+       "size": [
+        1556,
+        300,
+        303
+       ],
+       "wave": 14,
+       "wrinkle": 9
+      },
+      {
+       "at": [
+        0,
+        -650,
+        285
+       ],
+       "hang": [
+        215,
+        0,
+        0
+       ],
+       "material": "wool_throw_clay",
+       "seed": 3,
+       "shape": "drape",
+       "size": [
+        1568,
+        470,
+        285
+       ],
+       "wave": 14,
+       "wrinkle": 8
+      },
+      {
+       "at": [
+        -355,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        640,
+        190,
+        440
+       ]
+      },
+      {
+       "at": [
+        355,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        640,
+        190,
+        440
        ]
       }
      ],
@@ -29919,7 +31093,7 @@
      "scale_x": 1
     },
     {
-     "asset": "bed_double",
+     "asset": "bed_double_warm",
      "authority": "owner_preferred",
      "group": "essential",
      "id": "FF-R01-1",
@@ -30114,7 +31288,7 @@
      "scale_x": 1
     },
     {
-     "asset": "bed_double_upholstered",
+     "asset": "bed_double_upholstered_clay",
      "authority": "auto_generated",
      "group": "essential",
      "id": "LF-R01-1",

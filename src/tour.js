@@ -1,6 +1,7 @@
 // Guided tour controller and recorder (ADR 0051). The path is the pure timeline of tour-math.js; this file applies it to the camera, runs the
 // transport controls (Play / Pause / Next / Previous) and records the canvas to 1080p30 MP4 or WebM in the browser (no upload, no AI).
-import { orderRooms, buildTimeline, sampleTimeline, fmtClock, pickRecordType, extOf } from './tour-math.js';
+import { calm } from './a11y.js';
+import { orderRooms, buildTimeline, sampleTimeline, pickRecordType, extOf } from './tour-math.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -22,8 +23,8 @@ export function setupTour(deps) {
     }
     return stops;
   };
-  let stops = [], tl = null;
-  const ensure = () => { if (!tl) { stops = buildStops(); tl = buildTimeline(stops, { topY: topY(), minS: camCfg.fly_min_s, maxS: camCfg.fly_max_s }); } return tl; };
+  let stops = [], tl = null, tlCalm = null;
+  const ensure = () => { if (!tl || (!active && tlCalm !== calm())) { tlCalm = calm(); stops = buildStops(); tl = buildTimeline(stops, { topY: topY(), ...(tlCalm ? { minS: 1e-3, maxS: 1e-3, sway: 0 } : { minS: camCfg.fly_min_s, maxS: camCfg.fly_max_s }) }); } return tl; };      // reduced motion: from room to room without the flight or the pan
 
   let active = false, playing = false, t = 0, lastCut = undefined, lastStop = -1;
   const fwd = new THREE.Vector3(), tgt = new THREE.Vector3();
@@ -111,6 +112,7 @@ export function setupTour(deps) {
   recBtn.onclick = () => { if (rec) stopRecording(false); else { begin(); startRecording(); } };
   addEventListener('keydown', (e) => {
     if (!active || e.target?.closest?.('input,select,textarea')) return;
+    if (e.key === ' ' && e.target?.closest?.('button')) return;      // Space presses the button that has the focus
     if (e.key === ' ' ) { e.preventDefault(); play.onclick(); } else if (e.key === 'ArrowRight') $('tour-next').onclick(); else if (e.key === 'ArrowLeft') $('tour-prev').onclick(); else if (e.key === 'Escape') end();
   });
 
