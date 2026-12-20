@@ -1,7 +1,7 @@
 {
  "base_path": "/option-c-demo/",
  "build": "proposed-ffb5e75a20157bfc-preliminary",
- "file_count": 169,
+ "file_count": 171,
  "files": [
   {
    "bytes": 0,
@@ -9,94 +9,74 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 12745,
+   "bytes": 20324,
    "path": "index.html",
-   "sha256": "db4fbfbe83f0919a1f1080c64e5f61627e492b17ea69763579087bf3cbc9b1d0"
+   "sha256": "93411a9354cf097929d435cab2d9558530db24bbb6be9bc6ba312daa15a0caa5"
   },
   {
-   "bytes": 1330412,
+   "bytes": 222004,
+   "path": "model/assets/furniture/ph_calathea_orbifolia_01/desktop.glb",
+   "sha256": "74f4c7d032f96c5ba95b97feba7545b732c7930846e2cd9a24dd610b882ed732"
+  },
+  {
+   "bytes": 135816,
+   "path": "model/assets/furniture/ph_calathea_orbifolia_01/mobile.glb",
+   "sha256": "26d0014f61ce9f751a0a28e5bd0cf8b4ec0ff3fd8b2ffcc2aa55ee5f62c83a0e"
+  },
+  {
+   "bytes": 717000,
    "path": "model/assets/furniture/ph_modern_coffee_table_01/desktop.glb",
-   "sha256": "701a3397a077054cc93c253ce0584eb523a98e7710ac386e54815dfdbc8adad1"
+   "sha256": "c42b65f812538e477ff7cedeeba9d22de120192a0eea2b585fc72bc951b06b75"
   },
   {
-   "bytes": 247852,
+   "bytes": 152652,
    "path": "model/assets/furniture/ph_modern_coffee_table_01/mobile.glb",
-   "sha256": "5db01cfd2372a299d3ed0222c700a5bbf7749dd81be9a9b1760406f4129f3b0d"
+   "sha256": "edba7217a0fca6a2cf8202083f05137f137a8e65b35eda00d2077fdd4e0b6c35"
   },
   {
-   "bytes": 1778584,
+   "bytes": 528028,
    "path": "model/assets/furniture/ph_painted_wooden_table/desktop.glb",
-   "sha256": "2bf7aa944554309f2988f05277e4cbbaa73fa2318fc60777f3dc269640a23af8"
+   "sha256": "c4b25fdc2f9e5b88fec01e22c2627e6b789c91d811e0ac4c9f473de42c63bb16"
   },
   {
-   "bytes": 155604,
+   "bytes": 139160,
    "path": "model/assets/furniture/ph_painted_wooden_table/mobile.glb",
-   "sha256": "7882959899c22fe1e69e02c5a159d8f631bb528c6ff28ff02b42ec67f184afc6"
+   "sha256": "5d7b389eea5639c27bd8ed9fcff00ce51bceb6240bad7debaefc22d400bbe9af"
   },
   {
-   "bytes": 2119940,
+   "bytes": 288152,
    "path": "model/assets/furniture/ph_potted_plant_04/desktop.glb",
-   "sha256": "514f5ff7554e7e00386a5bac8aa33b76ee4dd3f2f9725a0b288406b880b906f1"
+   "sha256": "6323e993328d31c82a11d2ad12395f05e86088007af95b647dcc8d9ec7957391"
   },
   {
-   "bytes": 438476,
+   "bytes": 153156,
    "path": "model/assets/furniture/ph_potted_plant_04/mobile.glb",
-   "sha256": "16918ffc252cd0b7428f5735b0346d343efa781dd38d226338a5b549933ef236"
+   "sha256": "cf3f580bc1f51d5d13bc67bb84cc69575d5bae48d93968bb65693ab234f3f6e7"
   },
   {
-   "bytes": 13248,
-   "path": "model/assets/furniture/q_chair_a/desktop.glb",
-   "sha256": "64e5c900e767b00a33de3990888e00387c8b8456230b9c6aeaf8673cbae4d2cb"
-  },
-  {
-   "bytes": 13248,
-   "path": "model/assets/furniture/q_chair_a/mobile.glb",
-   "sha256": "64e5c900e767b00a33de3990888e00387c8b8456230b9c6aeaf8673cbae4d2cb"
-  },
-  {
-   "bytes": 16288,
-   "path": "model/assets/furniture/q_houseplant_monstera/desktop.glb",
-   "sha256": "66dd9fbca74f5e10883a5b6a7d2cf5c552268213d6982c09dfc34bbabfa75f8d"
-  },
-  {
-   "bytes": 16288,
-   "path": "model/assets/furniture/q_houseplant_monstera/mobile.glb",
-   "sha256": "66dd9fbca74f5e10883a5b6a7d2cf5c552268213d6982c09dfc34bbabfa75f8d"
-  },
-  {
-   "bytes": 10000,
+   "bytes": 7520,
    "path": "model/assets/furniture/q_light_ceiling_single/desktop.glb",
-   "sha256": "281a66be64d67f5afeba08eb8725edd262d698eb4747c97dcfd5c356402e9ea5"
+   "sha256": "bba76ca72c46ed705b20ea3c3640aff88ca555d5086b463fb6f2f6af97e3cd4f"
   },
   {
-   "bytes": 10000,
+   "bytes": 7520,
    "path": "model/assets/furniture/q_light_ceiling_single/mobile.glb",
-   "sha256": "281a66be64d67f5afeba08eb8725edd262d698eb4747c97dcfd5c356402e9ea5"
+   "sha256": "bba76ca72c46ed705b20ea3c3640aff88ca555d5086b463fb6f2f6af97e3cd4f"
   },
   {
-   "bytes": 14232,
-   "path": "model/assets/furniture/q_toilet/desktop.glb",
-   "sha256": "e461c365f1626c775a846a2ac10fa90ab68c6d4a1e89945168eb6ae7a6bcd995"
+   "bytes": 124107,
+   "path": "model/assets/materials/acg_bricks085/color.ktx2",
+   "sha256": "1e9c0ec32d1735d1107eaad3e16ca174c8c5d12eb1dc6a1168a472c3e7d38a0d"
   },
   {
-   "bytes": 14232,
-   "path": "model/assets/furniture/q_toilet/mobile.glb",
-   "sha256": "e461c365f1626c775a846a2ac10fa90ab68c6d4a1e89945168eb6ae7a6bcd995"
+   "bytes": 39983,
+   "path": "model/assets/materials/acg_bricks085/color_512.ktx2",
+   "sha256": "7bc3ea72ccdbc1aeefc1dd8fe37adbec4967c7f2038386967744bf083d3e5eac"
   },
   {
-   "bytes": 154448,
-   "path": "model/assets/materials/acg_bricks085/color.jpg",
-   "sha256": "4b51b0abd17629e6d0948131974e16ef181d50b872a51d1dcfed3557733b6cf3"
-  },
-  {
-   "bytes": 44795,
-   "path": "model/assets/materials/acg_bricks085/color_512.jpg",
-   "sha256": "2bb2c0546e20cdec114d0981c81f889069751fecaaf3f96cc14b6384b3c4cf02"
-  },
-  {
-   "bytes": 119830,
-   "path": "model/assets/materials/acg_bricks085/normal.jpg",
-   "sha256": "56bd5446977289e0455f78f04cf8ba48540e06d738c74c00d2615d9925c28314"
+   "bytes": 124975,
+   "path": "model/assets/materials/acg_bricks085/normal.ktx2",
+   "sha256": "36a6ec943e5b7b2e57ad7e88d85b0f0550b99c4345d1ae79ac3a51a748440c7d"
   },
   {
    "bytes": 28930,
@@ -104,29 +84,29 @@
    "sha256": "480d42fcc8470e5da59f7236c0b5e189902e8049978970f8981f0001c993e7b0"
   },
   {
-   "bytes": 90431,
-   "path": "model/assets/materials/acg_bricks085/roughness.jpg",
-   "sha256": "953fee9069f54036a44c3accb89dd655e41af521ddd2a3420d097474a7172c30"
+   "bytes": 86680,
+   "path": "model/assets/materials/acg_bricks085/roughness.ktx2",
+   "sha256": "a402973263ee889bbc4a50da3af1e0997b9c9f7e27fec102024ff88f879b5d7e"
   },
   {
-   "bytes": 27486,
-   "path": "model/assets/materials/acg_bricks085/roughness_512.jpg",
-   "sha256": "c895e0d7ed1510614d89c194f5c487a04657bb30da087ce4e1a2351a5163ac2c"
+   "bytes": 26680,
+   "path": "model/assets/materials/acg_bricks085/roughness_512.ktx2",
+   "sha256": "f75dfa5a228ecfabbb0366c57ed41f9fe23e3accfa1fef00f8d82e9d59018dfa"
   },
   {
-   "bytes": 139049,
-   "path": "model/assets/materials/acg_bricks094/color.jpg",
-   "sha256": "a461d09dceac08039898e872fa355f5353256c9c4fbcae049c3439548ed9dbc4"
+   "bytes": 124444,
+   "path": "model/assets/materials/acg_bricks094/color.ktx2",
+   "sha256": "aa72c731e99f310e300dbef044cabb6e0db7bbe5d5efca4d02c22c64fdbd67cc"
   },
   {
-   "bytes": 39643,
-   "path": "model/assets/materials/acg_bricks094/color_512.jpg",
-   "sha256": "3e93310b4a1cf1ad6532f7ed422a8c22f18fbe8a19e8b02355e5b5241f32ec63"
+   "bytes": 40238,
+   "path": "model/assets/materials/acg_bricks094/color_512.ktx2",
+   "sha256": "c9701558fed4ad1f06f9ea87eba5a51e9aa83d0730b2ca1572cb5c0f4f48974a"
   },
   {
-   "bytes": 143511,
-   "path": "model/assets/materials/acg_bricks094/normal.jpg",
-   "sha256": "605556f515fbf037edaea7f1934e37aa0c0499f313116006d09a836f7a6e13de"
+   "bytes": 135207,
+   "path": "model/assets/materials/acg_bricks094/normal.ktx2",
+   "sha256": "abee31ab706f40216e3be1ac782db352e09e8bde60cffac4c5e0a7fdc1287e15"
   },
   {
    "bytes": 34761,
@@ -134,14 +114,14 @@
    "sha256": "8b72256f77fdd5bd0e5b5ba39f762f072a8ea9166aa18967f523ffb9c2363314"
   },
   {
-   "bytes": 168007,
-   "path": "model/assets/materials/acg_bricks094/roughness.jpg",
-   "sha256": "491e55f4c1b2a4fc14da3a9f107298fe35d39a5cb31084ab2ed936bf362af6a2"
+   "bytes": 99835,
+   "path": "model/assets/materials/acg_bricks094/roughness.ktx2",
+   "sha256": "70e1847b5309303d153af44d8cfae1c3fd81603eb959cb99f21ad555f1841c21"
   },
   {
-   "bytes": 45009,
-   "path": "model/assets/materials/acg_bricks094/roughness_512.jpg",
-   "sha256": "08b93a228d7fd063a7428cc5989fa701b697a9c277826f52003a5863efe91336"
+   "bytes": 30000,
+   "path": "model/assets/materials/acg_bricks094/roughness_512.ktx2",
+   "sha256": "260363f6e24379a52e61d6ff8d286cc580196ea7e96b72206fae6bfda64cb315"
   },
   {
    "bytes": 214590,
@@ -154,24 +134,24 @@
    "sha256": "8c0a90fe9001463da35f3d842ac71380a5fd549ad97eaecfd7bc3a761901b978"
   },
   {
-   "bytes": 421726,
-   "path": "model/assets/materials/acg_carpet016/normal.jpg",
-   "sha256": "7726e5f7a6aac8d93b6659237eb81de105eeb076d3c0b21954a15ef1f888e4c4"
+   "bytes": 259813,
+   "path": "model/assets/materials/acg_carpet016/normal.ktx2",
+   "sha256": "84cb9195d24d738521cecf07b360e45d0ec22acd79c5e06dce8f374239ab7052"
   },
   {
-   "bytes": 98163,
-   "path": "model/assets/materials/acg_carpet016/normal_512.jpg",
-   "sha256": "4f34cf369f58ac1a9920b4abea56ccc85f320ae18bb13d9bfbb17e7488cacf6a"
+   "bytes": 81593,
+   "path": "model/assets/materials/acg_carpet016/normal_512.ktx2",
+   "sha256": "487773d1ad6b0aadfaafde870f9e06dd2bd95db327f7997f82fa6ea6b72be29c"
   },
   {
-   "bytes": 274795,
-   "path": "model/assets/materials/acg_carpet016/roughness.jpg",
-   "sha256": "93720d80e898b3d2955ca8ea1d52bab19d5c830d03bda0c02bb87c0d678c623f"
+   "bytes": 170303,
+   "path": "model/assets/materials/acg_carpet016/roughness.ktx2",
+   "sha256": "ae517fae80ff1dd476134969dae7183299814d3a946646136f9859de85754abc"
   },
   {
-   "bytes": 69760,
-   "path": "model/assets/materials/acg_carpet016/roughness_512.jpg",
-   "sha256": "1f8345be1c72701f2273954006ad67f0e6313538cdedc9b833d8bde3499de581"
+   "bytes": 49779,
+   "path": "model/assets/materials/acg_carpet016/roughness_512.ktx2",
+   "sha256": "a5a1b227fced7c2601bef1eafff4181ea4e9393bea2ffe26c5102a5c4a4c0f46"
   },
   {
    "bytes": 162443,
@@ -184,19 +164,19 @@
    "sha256": "b5777dccb7f43a8b78394095e4d8a174bc3c0914a09d01f99051a17cf22c1689"
   },
   {
-   "bytes": 364832,
-   "path": "model/assets/materials/acg_plaster001/normal.jpg",
-   "sha256": "8ef74342d567ba1de120e56109d297aca4318a2bab3ab1000f95190f3d726fe5"
+   "bytes": 253417,
+   "path": "model/assets/materials/acg_plaster001/normal.ktx2",
+   "sha256": "c0140e162aaefbf3911b8b8f923607d24d37a37ce5a5102f69c748af0d7f5fa4"
   },
   {
-   "bytes": 66427,
-   "path": "model/assets/materials/acg_plaster001/normal_512.jpg",
-   "sha256": "9bc82b13ce88e09e0b4cb7a41518f3d1ed5f6d81930298e517515d9cc72195f7"
+   "bytes": 79776,
+   "path": "model/assets/materials/acg_plaster001/normal_512.ktx2",
+   "sha256": "aaf9430b66d4a3fe107dd2813f6f00bf0ee1abf9c754e1126dd416e43d11677b"
   },
   {
-   "bytes": 101348,
-   "path": "model/assets/materials/acg_plaster001/roughness.jpg",
-   "sha256": "92e49bcf2b30da32827fddcb8a039dc0933cdd1916db641866def93b525db9f3"
+   "bytes": 120279,
+   "path": "model/assets/materials/acg_plaster001/roughness.ktx2",
+   "sha256": "f46a690a1f475ef1dc14557a12d4874a65bac702b4e4109e7786c0cb1d231f52"
   },
   {
    "bytes": 28311,
@@ -204,34 +184,34 @@
    "sha256": "3928251f4b6b1156f7065bb92791520bfb8f5131fed2f321a0a6a7bad08eef42"
   },
   {
-   "bytes": 312976,
-   "path": "model/assets/materials/acg_tiles131/color.jpg",
-   "sha256": "e8d027b63f7b88cfb694ba458c6aa766ab253e3c6772bafb1e46e6e53724b6ab"
+   "bytes": 206036,
+   "path": "model/assets/materials/acg_tiles131/color.ktx2",
+   "sha256": "a07a7498ad86ed1d907c40000159b218f40c67806600b9ff983aaaa51736fc97"
   },
   {
-   "bytes": 77870,
-   "path": "model/assets/materials/acg_tiles131/color_512.jpg",
-   "sha256": "b0d758e88e5f27798efb87c1591e43ce5b0ba6b561763ed82772317d26177be1"
+   "bytes": 69192,
+   "path": "model/assets/materials/acg_tiles131/color_512.ktx2",
+   "sha256": "b251d23cf8a8ebb20f45d381f733b6530950c9ee6cd87b3d8d52a9d72b4b1b48"
   },
   {
-   "bytes": 401762,
-   "path": "model/assets/materials/acg_tiles131/normal.jpg",
-   "sha256": "b271bb3198485dac264abb88cdaf320c724fe956fc5da0eeecd846f8117c6b34"
+   "bytes": 244697,
+   "path": "model/assets/materials/acg_tiles131/normal.ktx2",
+   "sha256": "a48650ea54bcdcd8f0252a2b8053c613f2ec65ccb4604a1deb61a83d5394ba55"
   },
   {
-   "bytes": 77360,
-   "path": "model/assets/materials/acg_tiles131/normal_512.jpg",
-   "sha256": "d527cc7a9f26dd7bdb72483b86363751c9393efd12e58214f40012e3bea655db"
+   "bytes": 77306,
+   "path": "model/assets/materials/acg_tiles131/normal_512.ktx2",
+   "sha256": "49a5c2d4e232315f1d342ec40ae05e925fce8f63ef8d0b7d8b1b65bfc223e140"
   },
   {
-   "bytes": 377038,
-   "path": "model/assets/materials/acg_tiles131/roughness.jpg",
-   "sha256": "774bbad8b9a8f30c1b2cceca97006c496ebf24adeed77cc50cac21175afc19a1"
+   "bytes": 170667,
+   "path": "model/assets/materials/acg_tiles131/roughness.ktx2",
+   "sha256": "3f77e9fdcd56d4f52ebac3914987b970dfb2a35669d143d31b5646312433b920"
   },
   {
-   "bytes": 80826,
-   "path": "model/assets/materials/acg_tiles131/roughness_512.jpg",
-   "sha256": "9f757c760aefeb6d15ab20d17deeff76f2ab83d10aeade73bbaff62ff73533af"
+   "bytes": 51327,
+   "path": "model/assets/materials/acg_tiles131/roughness_512.ktx2",
+   "sha256": "876de9b81f7d8651535612f906367edff2c9bb8da463c4141546f07aa4fc9838"
   },
   {
    "bytes": 193563,
@@ -244,24 +224,24 @@
    "sha256": "16dafe1c600c3c2b61c5f15843eaaf000843fae47a80df5b01be64dc8951069a"
   },
   {
-   "bytes": 87083,
-   "path": "model/assets/materials/acg_woodfloor051/normal.jpg",
-   "sha256": "6b7f357b3e485b61b1798f506381bdb033abe2245262d07e950aee6a2d935ff6"
+   "bytes": 48633,
+   "path": "model/assets/materials/acg_woodfloor051/normal.ktx2",
+   "sha256": "8140c9bc6fa016ab66638176efcc06066a81f4679b46c1f1cd3d8f738eba4f45"
   },
   {
-   "bytes": 16165,
-   "path": "model/assets/materials/acg_woodfloor051/normal_512.jpg",
-   "sha256": "f2d527a9820ccf39f6495484552950280eaed6b7d1736fc99eef71c49cd8c36f"
+   "bytes": 8689,
+   "path": "model/assets/materials/acg_woodfloor051/normal_512.ktx2",
+   "sha256": "a20250cbcd2fc1262897caedde2264e43134a1af614e95d16f64fa816d521b27"
   },
   {
-   "bytes": 161033,
-   "path": "model/assets/materials/acg_woodfloor051/roughness.jpg",
-   "sha256": "c009fef89f8ec4e4a7997b02008e543f341f96b9013dc915bd269eb71f19163c"
+   "bytes": 139546,
+   "path": "model/assets/materials/acg_woodfloor051/roughness.ktx2",
+   "sha256": "db152b29ac300afebabe4bd8e84e47ca2c5a480ed4d3250abd247208eda74027"
   },
   {
-   "bytes": 42603,
-   "path": "model/assets/materials/acg_woodfloor051/roughness_512.jpg",
-   "sha256": "4c28e49a4a88f8844d280f1c5ec9cefb5308542e85b635357ba7929f3e94e8d6"
+   "bytes": 42138,
+   "path": "model/assets/materials/acg_woodfloor051/roughness_512.ktx2",
+   "sha256": "e5aee292c4746d6adf1bcd2b13649687116013de6f66e276d1c037ce5729a67f"
   },
   {
    "bytes": 594108,
@@ -269,34 +249,34 @@
    "sha256": "f436484b0b8f468a3e2e591a089fdbc2ff996c92c6a0d8a9b4110f1fa3c2375e"
   },
   {
-   "bytes": 426974,
+   "bytes": 521558,
    "path": "model/viewer.json",
-   "sha256": "2704b81c3d858d0d1c6079aa0b3c8a759702373119bf934c17af6deacd4e3da8"
+   "sha256": "7248d22f5d438d19ad192b82b351bf18c3ac64e7acda16c89fd238cffeab3b28"
   },
   {
-   "bytes": 14232,
+   "bytes": 7280,
    "path": "model-existing/assets/furniture/q_toilet/desktop.glb",
-   "sha256": "e461c365f1626c775a846a2ac10fa90ab68c6d4a1e89945168eb6ae7a6bcd995"
+   "sha256": "dc1d3d863fa82c5f75ce064c8f0f6c8a4c01db623e915ac43a023a4c698d8f3d"
   },
   {
-   "bytes": 14232,
+   "bytes": 7280,
    "path": "model-existing/assets/furniture/q_toilet/mobile.glb",
-   "sha256": "e461c365f1626c775a846a2ac10fa90ab68c6d4a1e89945168eb6ae7a6bcd995"
+   "sha256": "dc1d3d863fa82c5f75ce064c8f0f6c8a4c01db623e915ac43a023a4c698d8f3d"
   },
   {
-   "bytes": 154448,
-   "path": "model-existing/assets/materials/acg_bricks085/color.jpg",
-   "sha256": "4b51b0abd17629e6d0948131974e16ef181d50b872a51d1dcfed3557733b6cf3"
+   "bytes": 124107,
+   "path": "model-existing/assets/materials/acg_bricks085/color.ktx2",
+   "sha256": "1e9c0ec32d1735d1107eaad3e16ca174c8c5d12eb1dc6a1168a472c3e7d38a0d"
   },
   {
-   "bytes": 44795,
-   "path": "model-existing/assets/materials/acg_bricks085/color_512.jpg",
-   "sha256": "2bb2c0546e20cdec114d0981c81f889069751fecaaf3f96cc14b6384b3c4cf02"
+   "bytes": 39983,
+   "path": "model-existing/assets/materials/acg_bricks085/color_512.ktx2",
+   "sha256": "7bc3ea72ccdbc1aeefc1dd8fe37adbec4967c7f2038386967744bf083d3e5eac"
   },
   {
-   "bytes": 119830,
-   "path": "model-existing/assets/materials/acg_bricks085/normal.jpg",
-   "sha256": "56bd5446977289e0455f78f04cf8ba48540e06d738c74c00d2615d9925c28314"
+   "bytes": 124975,
+   "path": "model-existing/assets/materials/acg_bricks085/normal.ktx2",
+   "sha256": "36a6ec943e5b7b2e57ad7e88d85b0f0550b99c4345d1ae79ac3a51a748440c7d"
   },
   {
    "bytes": 28930,
@@ -304,29 +284,29 @@
    "sha256": "480d42fcc8470e5da59f7236c0b5e189902e8049978970f8981f0001c993e7b0"
   },
   {
-   "bytes": 90431,
-   "path": "model-existing/assets/materials/acg_bricks085/roughness.jpg",
-   "sha256": "953fee9069f54036a44c3accb89dd655e41af521ddd2a3420d097474a7172c30"
+   "bytes": 86680,
+   "path": "model-existing/assets/materials/acg_bricks085/roughness.ktx2",
+   "sha256": "a402973263ee889bbc4a50da3af1e0997b9c9f7e27fec102024ff88f879b5d7e"
   },
   {
-   "bytes": 27486,
-   "path": "model-existing/assets/materials/acg_bricks085/roughness_512.jpg",
-   "sha256": "c895e0d7ed1510614d89c194f5c487a04657bb30da087ce4e1a2351a5163ac2c"
+   "bytes": 26680,
+   "path": "model-existing/assets/materials/acg_bricks085/roughness_512.ktx2",
+   "sha256": "f75dfa5a228ecfabbb0366c57ed41f9fe23e3accfa1fef00f8d82e9d59018dfa"
   },
   {
-   "bytes": 139049,
-   "path": "model-existing/assets/materials/acg_bricks094/color.jpg",
-   "sha256": "a461d09dceac08039898e872fa355f5353256c9c4fbcae049c3439548ed9dbc4"
+   "bytes": 124444,
+   "path": "model-existing/assets/materials/acg_bricks094/color.ktx2",
+   "sha256": "aa72c731e99f310e300dbef044cabb6e0db7bbe5d5efca4d02c22c64fdbd67cc"
   },
   {
-   "bytes": 39643,
-   "path": "model-existing/assets/materials/acg_bricks094/color_512.jpg",
-   "sha256": "3e93310b4a1cf1ad6532f7ed422a8c22f18fbe8a19e8b02355e5b5241f32ec63"
+   "bytes": 40238,
+   "path": "model-existing/assets/materials/acg_bricks094/color_512.ktx2",
+   "sha256": "c9701558fed4ad1f06f9ea87eba5a51e9aa83d0730b2ca1572cb5c0f4f48974a"
   },
   {
-   "bytes": 143511,
-   "path": "model-existing/assets/materials/acg_bricks094/normal.jpg",
-   "sha256": "605556f515fbf037edaea7f1934e37aa0c0499f313116006d09a836f7a6e13de"
+   "bytes": 135207,
+   "path": "model-existing/assets/materials/acg_bricks094/normal.ktx2",
+   "sha256": "abee31ab706f40216e3be1ac782db352e09e8bde60cffac4c5e0a7fdc1287e15"
   },
   {
    "bytes": 34761,
@@ -334,14 +314,14 @@
    "sha256": "8b72256f77fdd5bd0e5b5ba39f762f072a8ea9166aa18967f523ffb9c2363314"
   },
   {
-   "bytes": 168007,
-   "path": "model-existing/assets/materials/acg_bricks094/roughness.jpg",
-   "sha256": "491e55f4c1b2a4fc14da3a9f107298fe35d39a5cb31084ab2ed936bf362af6a2"
+   "bytes": 99835,
+   "path": "model-existing/assets/materials/acg_bricks094/roughness.ktx2",
+   "sha256": "70e1847b5309303d153af44d8cfae1c3fd81603eb959cb99f21ad555f1841c21"
   },
   {
-   "bytes": 45009,
-   "path": "model-existing/assets/materials/acg_bricks094/roughness_512.jpg",
-   "sha256": "08b93a228d7fd063a7428cc5989fa701b697a9c277826f52003a5863efe91336"
+   "bytes": 30000,
+   "path": "model-existing/assets/materials/acg_bricks094/roughness_512.ktx2",
+   "sha256": "260363f6e24379a52e61d6ff8d286cc580196ea7e96b72206fae6bfda64cb315"
   },
   {
    "bytes": 214590,
@@ -354,24 +334,24 @@
    "sha256": "8c0a90fe9001463da35f3d842ac71380a5fd549ad97eaecfd7bc3a761901b978"
   },
   {
-   "bytes": 421726,
-   "path": "model-existing/assets/materials/acg_carpet016/normal.jpg",
-   "sha256": "7726e5f7a6aac8d93b6659237eb81de105eeb076d3c0b21954a15ef1f888e4c4"
+   "bytes": 259813,
+   "path": "model-existing/assets/materials/acg_carpet016/normal.ktx2",
+   "sha256": "84cb9195d24d738521cecf07b360e45d0ec22acd79c5e06dce8f374239ab7052"
   },
   {
-   "bytes": 98163,
-   "path": "model-existing/assets/materials/acg_carpet016/normal_512.jpg",
-   "sha256": "4f34cf369f58ac1a9920b4abea56ccc85f320ae18bb13d9bfbb17e7488cacf6a"
+   "bytes": 81593,
+   "path": "model-existing/assets/materials/acg_carpet016/normal_512.ktx2",
+   "sha256": "487773d1ad6b0aadfaafde870f9e06dd2bd95db327f7997f82fa6ea6b72be29c"
   },
   {
-   "bytes": 274795,
-   "path": "model-existing/assets/materials/acg_carpet016/roughness.jpg",
-   "sha256": "93720d80e898b3d2955ca8ea1d52bab19d5c830d03bda0c02bb87c0d678c623f"
+   "bytes": 170303,
+   "path": "model-existing/assets/materials/acg_carpet016/roughness.ktx2",
+   "sha256": "ae517fae80ff1dd476134969dae7183299814d3a946646136f9859de85754abc"
   },
   {
-   "bytes": 69760,
-   "path": "model-existing/assets/materials/acg_carpet016/roughness_512.jpg",
-   "sha256": "1f8345be1c72701f2273954006ad67f0e6313538cdedc9b833d8bde3499de581"
+   "bytes": 49779,
+   "path": "model-existing/assets/materials/acg_carpet016/roughness_512.ktx2",
+   "sha256": "a5a1b227fced7c2601bef1eafff4181ea4e9393bea2ffe26c5102a5c4a4c0f46"
   },
   {
    "bytes": 162443,
@@ -384,19 +364,19 @@
    "sha256": "b5777dccb7f43a8b78394095e4d8a174bc3c0914a09d01f99051a17cf22c1689"
   },
   {
-   "bytes": 364832,
-   "path": "model-existing/assets/materials/acg_plaster001/normal.jpg",
-   "sha256": "8ef74342d567ba1de120e56109d297aca4318a2bab3ab1000f95190f3d726fe5"
+   "bytes": 253417,
+   "path": "model-existing/assets/materials/acg_plaster001/normal.ktx2",
+   "sha256": "c0140e162aaefbf3911b8b8f923607d24d37a37ce5a5102f69c748af0d7f5fa4"
   },
   {
-   "bytes": 66427,
-   "path": "model-existing/assets/materials/acg_plaster001/normal_512.jpg",
-   "sha256": "9bc82b13ce88e09e0b4cb7a41518f3d1ed5f6d81930298e517515d9cc72195f7"
+   "bytes": 79776,
+   "path": "model-existing/assets/materials/acg_plaster001/normal_512.ktx2",
+   "sha256": "aaf9430b66d4a3fe107dd2813f6f00bf0ee1abf9c754e1126dd416e43d11677b"
   },
   {
-   "bytes": 101348,
-   "path": "model-existing/assets/materials/acg_plaster001/roughness.jpg",
-   "sha256": "92e49bcf2b30da32827fddcb8a039dc0933cdd1916db641866def93b525db9f3"
+   "bytes": 120279,
+   "path": "model-existing/assets/materials/acg_plaster001/roughness.ktx2",
+   "sha256": "f46a690a1f475ef1dc14557a12d4874a65bac702b4e4109e7786c0cb1d231f52"
   },
   {
    "bytes": 28311,
@@ -404,34 +384,34 @@
    "sha256": "3928251f4b6b1156f7065bb92791520bfb8f5131fed2f321a0a6a7bad08eef42"
   },
   {
-   "bytes": 312976,
-   "path": "model-existing/assets/materials/acg_tiles131/color.jpg",
-   "sha256": "e8d027b63f7b88cfb694ba458c6aa766ab253e3c6772bafb1e46e6e53724b6ab"
+   "bytes": 206036,
+   "path": "model-existing/assets/materials/acg_tiles131/color.ktx2",
+   "sha256": "a07a7498ad86ed1d907c40000159b218f40c67806600b9ff983aaaa51736fc97"
   },
   {
-   "bytes": 77870,
-   "path": "model-existing/assets/materials/acg_tiles131/color_512.jpg",
-   "sha256": "b0d758e88e5f27798efb87c1591e43ce5b0ba6b561763ed82772317d26177be1"
+   "bytes": 69192,
+   "path": "model-existing/assets/materials/acg_tiles131/color_512.ktx2",
+   "sha256": "b251d23cf8a8ebb20f45d381f733b6530950c9ee6cd87b3d8d52a9d72b4b1b48"
   },
   {
-   "bytes": 401762,
-   "path": "model-existing/assets/materials/acg_tiles131/normal.jpg",
-   "sha256": "b271bb3198485dac264abb88cdaf320c724fe956fc5da0eeecd846f8117c6b34"
+   "bytes": 244697,
+   "path": "model-existing/assets/materials/acg_tiles131/normal.ktx2",
+   "sha256": "a48650ea54bcdcd8f0252a2b8053c613f2ec65ccb4604a1deb61a83d5394ba55"
   },
   {
-   "bytes": 77360,
-   "path": "model-existing/assets/materials/acg_tiles131/normal_512.jpg",
-   "sha256": "d527cc7a9f26dd7bdb72483b86363751c9393efd12e58214f40012e3bea655db"
+   "bytes": 77306,
+   "path": "model-existing/assets/materials/acg_tiles131/normal_512.ktx2",
+   "sha256": "49a5c2d4e232315f1d342ec40ae05e925fce8f63ef8d0b7d8b1b65bfc223e140"
   },
   {
-   "bytes": 377038,
-   "path": "model-existing/assets/materials/acg_tiles131/roughness.jpg",
-   "sha256": "774bbad8b9a8f30c1b2cceca97006c496ebf24adeed77cc50cac21175afc19a1"
+   "bytes": 170667,
+   "path": "model-existing/assets/materials/acg_tiles131/roughness.ktx2",
+   "sha256": "3f77e9fdcd56d4f52ebac3914987b970dfb2a35669d143d31b5646312433b920"
   },
   {
-   "bytes": 80826,
-   "path": "model-existing/assets/materials/acg_tiles131/roughness_512.jpg",
-   "sha256": "9f757c760aefeb6d15ab20d17deeff76f2ab83d10aeade73bbaff62ff73533af"
+   "bytes": 51327,
+   "path": "model-existing/assets/materials/acg_tiles131/roughness_512.ktx2",
+   "sha256": "876de9b81f7d8651535612f906367edff2c9bb8da463c4141546f07aa4fc9838"
   },
   {
    "bytes": 193563,
@@ -444,24 +424,24 @@
    "sha256": "16dafe1c600c3c2b61c5f15843eaaf000843fae47a80df5b01be64dc8951069a"
   },
   {
-   "bytes": 87083,
-   "path": "model-existing/assets/materials/acg_woodfloor051/normal.jpg",
-   "sha256": "6b7f357b3e485b61b1798f506381bdb033abe2245262d07e950aee6a2d935ff6"
+   "bytes": 48633,
+   "path": "model-existing/assets/materials/acg_woodfloor051/normal.ktx2",
+   "sha256": "8140c9bc6fa016ab66638176efcc06066a81f4679b46c1f1cd3d8f738eba4f45"
   },
   {
-   "bytes": 16165,
-   "path": "model-existing/assets/materials/acg_woodfloor051/normal_512.jpg",
-   "sha256": "f2d527a9820ccf39f6495484552950280eaed6b7d1736fc99eef71c49cd8c36f"
+   "bytes": 8689,
+   "path": "model-existing/assets/materials/acg_woodfloor051/normal_512.ktx2",
+   "sha256": "a20250cbcd2fc1262897caedde2264e43134a1af614e95d16f64fa816d521b27"
   },
   {
-   "bytes": 161033,
-   "path": "model-existing/assets/materials/acg_woodfloor051/roughness.jpg",
-   "sha256": "c009fef89f8ec4e4a7997b02008e543f341f96b9013dc915bd269eb71f19163c"
+   "bytes": 139546,
+   "path": "model-existing/assets/materials/acg_woodfloor051/roughness.ktx2",
+   "sha256": "db152b29ac300afebabe4bd8e84e47ca2c5a480ed4d3250abd247208eda74027"
   },
   {
-   "bytes": 42603,
-   "path": "model-existing/assets/materials/acg_woodfloor051/roughness_512.jpg",
-   "sha256": "4c28e49a4a88f8844d280f1c5ec9cefb5308542e85b635357ba7929f3e94e8d6"
+   "bytes": 42138,
+   "path": "model-existing/assets/materials/acg_woodfloor051/roughness_512.ktx2",
+   "sha256": "e5aee292c4746d6adf1bcd2b13649687116013de6f66e276d1c037ce5729a67f"
   },
   {
    "bytes": 418892,
@@ -469,9 +449,9 @@
    "sha256": "231d95b87e9d565cbe3781ee7ae9a2ef1c91552eb2605af3aafd2a224c667afb"
   },
   {
-   "bytes": 220106,
+   "bytes": 219202,
    "path": "model-existing/viewer.json",
-   "sha256": "3832b86649b1a7b2f8d8ef6805c0e620190916b6cd6a97d437b2e7aceac55fdd"
+   "sha256": "f9837b29721ce627b7e694314d0377b99d4e7f8efd61b5484c280dd50a3ffbe5"
   },
   {
    "bytes": 6862,
@@ -614,19 +594,29 @@
    "sha256": "a21830ce4834783e4d558a0d46e9913d513665061373db7f920d42f4ceb4381b"
   },
   {
+   "bytes": 2076,
+   "path": "src/about.js",
+   "sha256": "61bc27cb42a2fded5ca050d8e859b44251851a93adc75a7ccb597cf289f798c0"
+  },
+  {
    "bytes": 2039,
    "path": "src/autoperf.js",
    "sha256": "348f079efd03a77c24df9680d9ec4b87e16b303d4142e4d5f1268a88fb26b8f0"
   },
   {
-   "bytes": 7289,
+   "bytes": 13990,
    "path": "src/bake.js",
-   "sha256": "9c90ba7b6ee412f6a648e945ed11389d33c8ef7cc52fb6f95113568bacd0ad33"
+   "sha256": "7dbee552fb7f31ee30592a3b9ae1411478861b2d7ecfb3ecf6360cd6a5248367"
   },
   {
-   "bytes": 4894,
+   "bytes": 4931,
    "path": "src/batch.js",
-   "sha256": "eba58774995112d455182a477bc12f19b6c30563a7ec123758946221874ff449"
+   "sha256": "ba9f83924a8f5c3a832913212d2663d7aeeabe5a09e8c1fa7398a50783eef200"
+  },
+  {
+   "bytes": 6320,
+   "path": "src/bestview.js",
+   "sha256": "7db410f60ca4e8912a0669f709f15b276404b31ce9e8e337adb72a425fb564f0"
   },
   {
    "bytes": 2964,
@@ -674,9 +664,9 @@
    "sha256": "68b2cf142cc92f94360b722ccedc8eef3484babfa52cc6655e4a253415f13927"
   },
   {
-   "bytes": 17954,
+   "bytes": 18316,
    "path": "src/furniture.js",
-   "sha256": "07585768398960dcd9ec53347a5f8d17832c2d5778e4d30202bc87b7d3822996"
+   "sha256": "a3be3075bb0179d268657540fb6d62331fb8a4b963ac482b554fe3a277db564c"
   },
   {
    "bytes": 7953,
@@ -694,9 +684,14 @@
    "sha256": "b8dc25ca06ed8127b6cd193a533f17ac0958260ec1072bf7ec5e2d4582be4a7e"
   },
   {
-   "bytes": 22808,
+   "bytes": 24561,
    "path": "src/lighting.js",
-   "sha256": "aed08362af37bb052cf5d74bb3eef82f7dee76b3b15a0c3a3c7d2ba28ba4d9ee"
+   "sha256": "1ce5e9b7fa17a5bebb4cf0b03c6e77532ccd9d2e25becfd252cae3714fd84077"
+  },
+  {
+   "bytes": 3707,
+   "path": "src/loadplan.js",
+   "sha256": "cf89efc3a09382ff1a0c554605fde59dee0f23a7df2d4081f7a2facf3895993c"
   },
   {
    "bytes": 1468,
@@ -704,14 +699,14 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 83276,
+   "bytes": 92185,
    "path": "src/main.js",
-   "sha256": "47253d57eb1879ec3a3ea0b0059fa2ca5dfc58ef199d22b210f9dc846c6ce017"
+   "sha256": "0cb6405e44d5a3adf512b92b953789506ec44345ffe6b6aac15c8f78a58dbc05"
   },
   {
-   "bytes": 28289,
+   "bytes": 32069,
    "path": "src/materials.js",
-   "sha256": "56bdaf946531e22b41daed617afdd053f09dfd87fb1a32cf0f98469ab32f358e"
+   "sha256": "786b9fdc716cd1f14ba0aaf19a55747b6ea0ad1cd996799f061c4e1a17e21fac"
   },
   {
    "bytes": 4209,
@@ -729,6 +724,11 @@
    "sha256": "3f3ba86cc83fa01601f7181fe9dd6d2e69eef9043a4fa1503cbc9560327b08e8"
   },
   {
+   "bytes": 1026,
+   "path": "src/modelloader.js",
+   "sha256": "5597458dc19b62dc82b27ac5b9df3295704ce440fd92df1051e155d11976ae05"
+  },
+  {
    "bytes": 16331,
    "path": "src/night.js",
    "sha256": "bb24ab07060155f0ba760462c774d2143294e636c085508f488adae3c4290411"
@@ -739,9 +739,9 @@
    "sha256": "62cb536525b196aa9454bd560cd590de8552c2d64484bff867caa50de62033c2"
   },
   {
-   "bytes": 2746,
+   "bytes": 2799,
    "path": "src/panels.js",
-   "sha256": "2282293e80819690a02abffccd49fcfa9e10fc808c034ce9382047a52e2c1f19"
+   "sha256": "87089cb9049088ecbcf31fd3887a2d26cadadcfcd095e04f95ab2e4a26e9f172"
   },
   {
    "bytes": 3290,
@@ -749,9 +749,9 @@
    "sha256": "9c5b525b9b975deb9de7363c56942e4b87fa6c4ed8d601bfa01cc88b090d6631"
   },
   {
-   "bytes": 7187,
+   "bytes": 7600,
    "path": "src/partmesh.js",
-   "sha256": "36e391bf9bbfea558afed72c717b896ddf03a5483b1309ae0f4ff066b5699694"
+   "sha256": "2e5e7db8b3260501a67adc54e1678e37681230d6b5de2fbfce10c68cffb7b199"
   },
   {
    "bytes": 6088,
@@ -769,19 +769,29 @@
    "sha256": "600904e5530f14da09da49380e21ebd7ef176a88a129f80d81ec7042a1e3102f"
   },
   {
+   "bytes": 1114,
+   "path": "src/roomlight.js",
+   "sha256": "5ebc8770881b4a086c5cbb57039aa5023a117a2daf6458cbfeff77fa4d7c31c2"
+  },
+  {
    "bytes": 24444,
    "path": "src/roomphotos.js",
    "sha256": "4bcb9738bf669a96d810700d89ab61880133d4cde5c9b98e534b70abdfeaa794"
   },
   {
-   "bytes": 45143,
+   "bytes": 45627,
    "path": "src/selftest.js",
-   "sha256": "830422a366d58167f160c74dd66335501a957171dcd54435252c302018f97ac1"
+   "sha256": "06c00c84afd32c40429bc8fc35b9958c6a3903bbf1db4f78f11d55a07441ed27"
   },
   {
    "bytes": 3282,
    "path": "src/sharelink.js",
    "sha256": "67762298fec2c8f8da03bb18db9aee211e76ac64f5d6b588ff0357cded4523a6"
+  },
+  {
+   "bytes": 10590,
+   "path": "src/softmesh.js",
+   "sha256": "579a1ba6336480d91db83d7404b0c0b1985bd5dc185dcdbd40ad39e5581c0825"
   },
   {
    "bytes": 5423,
@@ -814,9 +824,9 @@
    "sha256": "e26b398048dfe6d1261c0b1e7e1cee204cb34689772c787a3a20f8ac63a7447c"
   },
   {
-   "bytes": 3215,
+   "bytes": 4028,
    "path": "src/ui.js",
-   "sha256": "cb7c9c4a569019a785597caeaf2a03ac7cae0403de70ec90490e34a91bb6d598"
+   "sha256": "a0e6d40dc47035ec01cdc144ba803edbd205263eee43526edce20b6fb67f2bb0"
   },
   {
    "bytes": 2552,
@@ -839,9 +849,9 @@
    "sha256": "c63299a33578892296bf6f10fbbbe238dd548c97893587f743866b4312bde22d"
   },
   {
-   "bytes": 31536,
+   "bytes": 32995,
    "path": "style.css",
-   "sha256": "71c7543ebec40c5efc5b4ebcc5f188c950f3c34ad027db466378a4a76ba032d7"
+   "sha256": "1cf85e898ea320f7a0fce437c981b3a048ad6db7ce593cc89daee3ff39f49978"
   }
  ],
  "format": "dsg-deploy-package/1",

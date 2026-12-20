@@ -13,11 +13,91 @@
   <script type="importmap">
   {
     "imports": {
-      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+      "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js",
       "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
     }
   }
   </script>
+  <link rel="preload" as="fetch" href="model/viewer.json" crossorigin>
+  <link rel="preload" as="fetch" href="model/model.glb" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.min.js" crossorigin>
+  <link rel="modulepreload" href="src/main.js">
+  <link rel="modulepreload" href="src/loadplan.js">
+  <link rel="modulepreload" href="src/modelloader.js">
+  <link rel="modulepreload" href="src/walk.js">
+  <link rel="modulepreload" href="src/ui.js">
+  <link rel="modulepreload" href="src/materials.js">
+  <link rel="modulepreload" href="src/lighting.js">
+  <link rel="modulepreload" href="src/furniture.js">
+  <link rel="modulepreload" href="src/design.js">
+  <link rel="modulepreload" href="src/photoview-ui.js">
+  <link rel="modulepreload" href="src/batch.js">
+  <link rel="modulepreload" href="src/sharelink.js">
+  <link rel="modulepreload" href="src/measure.js">
+  <link rel="modulepreload" href="src/floorplan.js">
+  <link rel="modulepreload" href="src/states.js">
+  <link rel="modulepreload" href="src/sunpanel.js">
+  <link rel="modulepreload" href="src/tour.js">
+  <link rel="modulepreload" href="src/layout.js">
+  <link rel="modulepreload" href="src/costs.js">
+  <link rel="modulepreload" href="src/about.js">
+  <link rel="modulepreload" href="src/comments.js">
+  <link rel="modulepreload" href="src/vr.js">
+  <link rel="modulepreload" href="src/environment.js">
+  <link rel="modulepreload" href="src/outbuildings.js">
+  <link rel="modulepreload" href="src/partitions.js">
+  <link rel="modulepreload" href="src/localmodels.js">
+  <link rel="modulepreload" href="src/roomphotos.js">
+  <link rel="modulepreload" href="src/minimap.js">
+  <link rel="modulepreload" href="src/fps.js">
+  <link rel="modulepreload" href="src/leds.js">
+  <link rel="modulepreload" href="src/toolbar.js">
+  <link rel="modulepreload" href="src/panels.js">
+  <link rel="modulepreload" href="src/autoperf.js">
+  <link rel="modulepreload" href="src/bestview.js">
+  <link rel="modulepreload" href="src/night.js">
+  <link rel="modulepreload" href="src/bake.js">
+  <link rel="modulepreload" href="src/roomlight.js">
+  <link rel="modulepreload" href="src/partmesh.js">
+  <link rel="modulepreload" href="src/photoview.js">
+  <link rel="modulepreload" href="src/dollhouse.js">
+  <link rel="modulepreload" href="src/measure-math.js">
+  <link rel="modulepreload" href="src/pdf.js">
+  <link rel="modulepreload" href="src/sunpath.js">
+  <link rel="modulepreload" href="src/tour-math.js">
+  <link rel="modulepreload" href="src/layout-math.js">
+  <link rel="modulepreload" href="src/cost-math.js">
+  <link rel="modulepreload" href="src/comment-math.js">
+  <link rel="modulepreload" href="src/vr-math.js">
+  <link rel="modulepreload" href="src/walkspot.js">
+  <link rel="modulepreload" href="src/softmesh.js">
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/objects/Sky.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/RenderPass.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/GTAOPass.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/OutputPass.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/UnrealBloomPass.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/KTX2Loader.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/meshopt_decoder.module.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/CopyShader.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/ShaderPass.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/MaskPass.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/Pass.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/GTAOShader.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/PoissonDenoiseShader.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/math/SimplexNoise.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/OutputShader.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/shaders/LuminosityHighPassShader.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/WorkerPool.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/ktx-parse.module.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/zstddec.module.js" crossorigin>
+  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/math/ColorSpaces.js" crossorigin>
+  <link rel="preload" as="fetch" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/basis_transcoder.js" crossorigin>
+  <link rel="preload" as="fetch" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/basis_transcoder.wasm" crossorigin>
 </head>
 <body>
   <canvas id="view"></canvas>
@@ -73,6 +153,7 @@
         <button id="design-toggle" title="Design preview: finishes, furniture, quality">Design</button>
         <button id="reset" title="Reset camera">Reset</button>
         <button id="vr-btn" title="View this model in a VR headset (WebXR). Teleport with the trigger, grip changes the lighting preset, thumbstick turns." hidden>Enter VR</button>
+        <button id="about-btn" title="About this model and credits for the models and textures">About</button>
         <button id="fullscreen" title="Fullscreen">⛶</button>
       </div>
     </div>
@@ -115,6 +196,15 @@
     <div id="cost-body"></div>
     <p id="cost-note" class="muted"></p>
     <div class="pvw-actions"><button id="cost-csv" title="Download these figures as a CSV file">Download CSV</button></div>
+  </section>
+  <section id="about-card" class="card" hidden aria-label="About this model and credits">
+    <button id="about-close" class="icon" title="Close" aria-label="Close about">&times;</button>
+    <h3>About this 3D home</h3>
+    <p id="about-status" class="cost-banner"></p>
+    <p>Built from the architectural drawings. Sizes, finishes and furniture are a visual guide, not a specification.</p>
+    <h4>Credits</h4>
+    <div id="about-credits"></div>
+    <p class="muted">All other furniture, kitchens, bathrooms and lamps were made for this project. Viewer: three.js (MIT licence).</p>
   </section>
   <section id="layout-card" class="card" hidden aria-label="Edit furniture layout">
     <button id="lo-close" class="icon" title="Close" aria-label="Close">&times;</button>
@@ -176,7 +266,12 @@
   <div id="private-badge" hidden></div>
   <div id="fov-indicator" hidden></div>
   <div id="stick" hidden><div id="stick-knob"></div></div>
-  <div id="overlay"><div id="overlay-text">Loading model…</div></div>
+  <div id="overlay">
+    <div id="load-mark" aria-hidden="true"><svg viewBox="0 0 64 48" width="96" height="72" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round"><path d="M6 24 32 5l26 19M12 20v23h40V20M27 43V30h10v13M18 27h5v6h-5zM41 27h5v6h-5z"/></svg></div>
+    <div id="overlay-text" role="status">Loading the 3D home…</div>
+    <div id="load-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+  </div>
+  <div id="load-more" aria-hidden="true" hidden><span></span></div>
 
   <script type="module" src="src/main.js"></script>
 </body>

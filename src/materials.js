@@ -331,9 +331,33 @@ function meanLinear(image) {
   return lin;
 }
 
+// KTX2 / Basis textures (ADR 0062): smaller to download and they stay compressed on the graphics card. The decoder loads only when a manifest names such a file.
+let ktx2 = null;
+export function compressedLoader(renderer) {
+  ktx2 ??= import('three/addons/loaders/KTX2Loader.js').then(({ KTX2Loader }) => new KTX2Loader()
+    .setTranscoderPath(import.meta.resolve('three/addons/libs/basis/')).setWorkerLimit(3).detectSupport(renderer));
+  return ktx2;
+}
+
+// One-pixel stand-ins until the real maps are there: a material keeps the same shader from start to finish, so an arriving texture never stops the page
+// to compile a new one (ADR 0062).
+const dot = (r, g, b, color) => { const t = new THREE.DataTexture(new Uint8Array([r, g, b, 255]), 1, 1); if (color) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; };
+const BLANK = { map: dot(255, 255, 255, true), normalMap: dot(128, 128, 255, false), roughnessMap: dot(255, 255, 255, false) };
+/** Put maps on a material; its shader is only rebuilt when a kind of map appears or disappears. */
+function setMaps(m, maps) {
+  let rebuild = false;
+  for (const k of ['map', 'normalMap', 'roughnessMap']) { const next = maps[k] ?? null; if (!!m[k] !== !!next) rebuild = true; m[k] = next; }
+  if (rebuild) m.needsUpdate = true;
+}
+const spare = () => new Promise((r) => { (window.requestIdleCallback ?? setTimeout)(r, window.requestIdleCallback ? { timeout: 250 } : 0); });
+
 export class MaterialSystem {
-  constructor(visual, { mobile = false, base = location.href, smoothPaint = false } = {}) {
+  constructor(visual, { mobile = false, base = location.href, smoothPaint = false, plan = null, renderer = null } = {}) {
     this.base = base;
+    this.plan = plan;                 // staged loading (ADR 0062): photographic maps wait their turn in the load plan
+    this.renderer = renderer;         // compressed textures (KTX2) ask it which formats the graphics card reads
+    this.useOf = new Map();           // role or finish id -> { first: needed by the opening view, levels: Set } (main.js)
+    this.settled = !plan;             // while the house is still loading, patterns are drawn in the browser's spare time; afterwards at once
     this.glow = new Map();            // finish id -> { color, intensity }: lit fittings (look.lamp_glow, ADR 0041)
     this.smoothPaint = smoothPaint;   // look.smooth_paint (ADR 0041): painted walls/ceilings are plain smooth plaster, no photographic grain
     this.visual = visual || { finishes: {}, surfaces: {}, floors: {}, underside: {}, options: [] };
@@ -363,22 +387,25 @@ export class MaterialSystem {
     const key = `${ext.role}|${this.variant()}`;
     if (!this.external.has(key)) {
       const urls = (this.mobile ? ext.maps_mobile : ext.maps) || ext.maps;
-      const one = (k, color) => new Promise((resolve, reject) => {
-        if (!urls[k]) { resolve(null); return; }
-        this.loader.load(new URL(urls[k], this.base).href, (tx) => {
-          tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
-          if (color) tx.colorSpace = THREE.SRGBColorSpace;
-          tx.anisotropy = this.mobile ? 2 : 16;
-          resolve(tx);
-        }, undefined, reject);
-      });
-      const pr = Promise.all([one('color', true), one('normal', false), one('roughness', false)])
+      const one = async (k, color) => {
+        if (!urls[k]) return null;
+        const u = new URL(urls[k], this.base).href;
+        const tx = u.endsWith('.ktx2') ? await (await compressedLoader(this.renderer)).loadAsync(u) : await this.loader.loadAsync(u);
+        tx.wrapS = tx.wrapT = THREE.RepeatWrapping;
+        tx.colorSpace = color ? THREE.SRGBColorSpace : THREE.NoColorSpace;
+        tx.anisotropy = this.mobile ? 2 : 16;
+        return tx;
+      };
+      const load = () => Promise.all([one('color', true), one('normal', false), one('roughness', false)]);
+      const use = () => this.useOf.get(ext.role);
+      const maps = this.plan ? this.plan.add({ name: ext.role, weight: 3, stage: () => (use()?.first ? 0 : 1), levels: () => [...(use()?.levels ?? [])], run: load }) : load();
+      const pr = maps
         .then(([map, normalMap, roughnessMap]) => {
           this.externalLoaded.add(ext.role);
           for (const tx of [map, normalMap, roughnessMap]) {
-            if (tx) this.textureBytes += tx.image.width * tx.image.height * 4;
+            if (tx) this.textureBytes += tx.image.width * tx.image.height * (tx.isCompressedTexture ? 1 : 4);      // compressed: at most one byte a pixel
           }
-          return { map, normalMap, roughnessMap, mean: map ? meanLinear(map.image) : null };
+          return { map, normalMap, roughnessMap, mean: ext.mean ? { r: ext.mean[0], g: ext.mean[1], b: ext.mean[2] } : map && !map.isCompressedTexture ? meanLinear(map.image) : null };
         })
         .catch((err) => {   // missing / broken external maps: the procedural pattern is used instead
           console.warn(`external maps for ${ext.role} unavailable, keeping the procedural pattern`, err);
@@ -397,9 +424,17 @@ export class MaterialSystem {
     return f || this.visual.finishes?.fallback || FALLBACK;
   }
 
-  maps(id, f, fill = null) {
+  /** Is this finish's pattern already drawn at the present quality? */
+  drawn(id, f) { return this.textures.has(`${id}|${this.sizeOf(f)}|`); }
+
+  sizeOf(f) {
     let size = f.quality?.[this.variant()] ?? (this.mobile ? 512 : 1024);
     if (this.mobile && f.family === 'fabric') size = Math.min(size, 256);      // small soft furnishings on a phone: a quarter of the memory (ADR 0057)
+    return size;
+  }
+
+  maps(id, f, fill = null) {
+    const size = this.sizeOf(f);
     const key = `${id}|${size}|${fill ? 'fill' : ''}`;
     if (!this.textures.has(key)) {
       try {
@@ -426,6 +461,7 @@ export class MaterialSystem {
    *  origin: [x, z] tile layout origin (per room); axis: 'x' | 'z', the room's long axis for plank grain.
    *  Each distinct (finish, room layout) is its own instance; textures are shared. */
   material(id, side = THREE.DoubleSide, { offset = false, origin = null, axis = null, bake = null } = {}) {
+    if (bake?.shared) origin = null;                  // it travels with the geometry (bake.js setSharedOrigin), so one material serves every room
     const key = `${id}|${side}|${offset}|${origin ? origin.join(',') : ''}|${axis || ''}|${bake ? bake.room : ''}`;
     if (this.cache.has(key)) return this.cache.get(key);
     const f = this.finish(id);
@@ -469,11 +505,10 @@ export class MaterialSystem {
     const ext = f.external?.available && !(this.smoothPaint && f.family === 'paint') ? f.external : null;
     const grainSwap = (grain) => (axis && grain ? ((grain === 'u') !== (axis === 'x') ? 1 : 0) : 0);
     m.clearcoat !== undefined && (m.clearcoat = this.clearcoat(f));
-    const procedural = () => {
-      const tex = f.pattern && !(this.smoothPaint && f.family === 'paint') ? this.maps(id, f) : null;
-      m.map = tex?.map ?? null;
-      m.normalMap = tex?.normalMap ?? null;
-      m.roughnessMap = null;
+    const patterned = f.pattern && !(this.smoothPaint && f.family === 'paint');
+    const proceduralNow = () => {
+      const tex = patterned ? this.maps(id, f) : null;
+      setMaps(m, { map: tex?.map, normalMap: tex?.normalMap });
       if (tex?.normalMap) m.normalScale = new THREE.Vector2(f.normal, f.normal);
       m.color = new THREE.Color(tex ? 0xffffff : f.color);
       if (m.userData.wm && f.pattern) {
@@ -481,34 +516,42 @@ export class MaterialSystem {
         m.userData.wm.uSwap.value = f.pattern.type === 'planks' ? grainSwap('v') : 0;
       }
       delete m.userData.external;
-      m.needsUpdate = true;
+    };
+    const turn = (m.userData.turn = (m.userData.turn ?? 0) + 1);      // a newer dress() (quality switched, finish redrawn) wins
+    const procedural = () => {
+      if (this.settled || !patterned || this.drawn(id, f)) { proceduralNow(); return Promise.resolve(); }
+      setMaps(m, { map: BLANK.map, normalMap: f.normal ? BLANK.normalMap : null });      // flat colour until the pattern is drawn
+      m.color = new THREE.Color(f.color);
+      const use = () => this.useOf.get(id), run = async () => { await spare(); if (m.userData.turn === turn) proceduralNow(); };
+      const p = this.plan.add({ name: `pattern ${id}`, weight: 1, stage: () => (use()?.first ? 0 : 1), levels: () => [...(use()?.levels ?? [])], run });
+      this.pending.push(p);
+      return p;
     };
     if (!ext) { procedural(); return; }
     if (ext.use === 'fill') {   // photographic fill inside the exact procedural block pattern (herringbone)
-      procedural();
-      this.externalMaps(ext).then((maps) => {
+      const first = procedural();
+      const filled = Promise.all([this.externalMaps(ext), first]).then(async ([maps]) => {
         if (!maps?.map) return;
+        if (!this.settled) await spare();
+        if (m.userData.turn !== turn) return;
         const tex = this.maps(id, f, { image: maps.map.image, size_mm: ext.size_m[0] * 1000 });
         if (!tex) return;
-        m.map = tex.map;
+        setMaps(m, { map: tex.map, normalMap: m.normalMap });
+        m.color = new THREE.Color(0xffffff);
         m.userData.external = ext.role;
-        m.needsUpdate = true;
       });
+      this.pending.push(filled);
       return;
     }
     // photographic maps; show the flat finish colour until they arrive, the procedural pattern if they fail
-    m.map = null;
-    m.normalMap = null;
+    const urls = (this.mobile ? ext.maps_mobile : ext.maps) || ext.maps;
+    setMaps(m, { map: BLANK.map, normalMap: urls.normal ? BLANK.normalMap : null, roughnessMap: urls.roughness ? BLANK.roughnessMap : null });
     m.color = new THREE.Color(f.color);
-    m.needsUpdate = true;
-    const variant = this.variant();
     this.externalMaps(ext).then((maps) => {
-      if (this.variant() !== variant) return;          // quality switched meanwhile: a newer dress() applies
+      if (m.userData.turn !== turn) return;            // quality switched meanwhile: a newer dress() applies
       if (!maps?.map) { procedural(); return; }
-      m.map = maps.map;
-      m.normalMap = maps.normalMap;
+      setMaps(m, maps);
       m.normalScale = new THREE.Vector2(ext.normal ?? 1, ext.normal ?? 1);
-      m.roughnessMap = maps.roughnessMap;
       // recolour: keep the finish's own colour on a neutral photographic map (e.g. one plaster, five renders)
       if (ext.recolour && maps.mean) {
         const want = new THREE.Color(f.color);
@@ -518,7 +561,6 @@ export class MaterialSystem {
       m.userData.wm.uTile.value.set(...ext.size_m);
       m.userData.wm.uSwap.value = grainSwap(ext.grain);
       m.userData.external = ext.role;
-      m.needsUpdate = true;
     });
   }
 

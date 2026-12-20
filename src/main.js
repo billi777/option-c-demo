@@ -2,10 +2,11 @@
 // (viewer.json) written by `dsg build`; pass another one with ?manifest=<url>.
 // Modes: Drone (exterior / property inspection; internal name 'orbit') and Walk (first person).
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { LoadPlan } from './loadplan.js';
+import { modelLoader, setCompression } from './modelloader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { WalkControls } from './walk.js';
-import { renderStatus, showOverlay } from './ui.js';
+import { renderStatus, showOverlay, showProgress, showDetailProgress } from './ui.js';
 import { MaterialSystem } from './materials.js';
 import { setupLighting, tierOf, LEGACY_ID } from './lighting.js';
 import { buildFurniture } from './furniture.js';
@@ -20,6 +21,7 @@ import { setupSunPanel } from './sunpanel.js';
 import { setupTour } from './tour.js';
 import { setupLayout } from './layout.js';
 import { setupCosts } from './costs.js';
+import { setupAbout } from './about.js';
 import { setupComments } from './comments.js';
 import { setupVR } from './vr.js';
 import { buildExterior } from './environment.js';
@@ -33,6 +35,7 @@ import { buildLeds } from './leds.js';
 import { setupToolbar } from './toolbar.js';
 import { setupPanelDismiss } from './panels.js';
 import { AutoPerf } from './autoperf.js';
+import { bestViewSteps, finish, itemRing, FAN } from './bestview.js';
 import { createNightScenery } from './night.js';
 
 const MANIFEST_FORMAT = 'dsg-viewer-manifest/1';
@@ -62,7 +65,8 @@ const easeInOut = (t) => (t < 0.5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2);
 async function loadManifest() {
   const params = new URLSearchParams(location.search);
   const url = new URL(params.get('manifest') || 'model/viewer.json', location.href);
-  const res = await fetch(url, { cache: 'no-store' });
+  // a local server's build may change at any moment; a published package is cached like its other files (and preloaded by index.html)
+  const res = await fetch(url, document.querySelector('meta[name="dsg-public"]') ? {} : { cache: 'no-store' });
   if (!res.ok) throw new Error(`Could not load the model manifest (${res.status}) from ${url}`);
   const m = await res.json();
   if (m.format !== MANIFEST_FORMAT) throw new Error(`Unsupported manifest format: ${m.format}`);
@@ -84,8 +88,19 @@ function elementIndex(manifest) {
   };
 }
 
+// opening stage of loading, as a share of the bar: the page and Three.js are here once this runs, then the manifest, the building, the opening view's textures
+const STEP = { page: 0.15, manifest: 0.2, model: 0.6, built: 0.68 };
+const paint = () => new Promise((r) => { requestAnimationFrame(() => setTimeout(r, 0)); setTimeout(r, 120); });      // let the bar be drawn before a long step (a hidden tab has no frames)
+
+const mark = (name) => performance.mark(`dsg:${name}`);      // start-up timing, read by tools/load_time.mjs
+
 async function main() {
+  mark('script');
+  showProgress(STEP.page);
   const { m, url } = await loadManifest();
+  showProgress(STEP.manifest);
+  setCompression(m.load);
+  mark('manifest');
   renderStatus(m);
   const q = new URLSearchParams(location.search);
   if (q.get('ui') === '0') document.body.classList.add('capture');   // review captures: controls hidden
@@ -107,15 +122,26 @@ async function main() {
   let walkFov = walkFovDefault;
   const camera = new THREE.PerspectiveCamera(camCfg.orbit_fov_deg, 1, 0.05, 1000);
 
-  showOverlay('Loading model… 0 %');
-  const gltf = await new GLTFLoader().loadAsync(new URL(m.model.file, url).href, (e) => {
-    if (e.total) showOverlay(`Loading model… ${Math.round((100 * e.loaded) / e.total)} %`);
+  // ---- staged loading (ADR 0062): the building first, then what the opening view needs, then the floor being looked at, then the rest
+  const wantBake = q.get('bake') === '1' || (defs.bake === true && q.get('bake') !== '0');      // defaults.bake: the property ships its baked light (ADR 0038)
+  const bakeUrl = new URL('bake/index.json', url).href, bakeModule = wantBake ? import('./bake.js') : null;
+  const bakeIndex = wantBake ? bakeModule.then((b) => b.readIndex(bakeUrl)) : null;
+  bakeIndex?.catch(() => {});                                    // handled by loadBake
+  const photosIndex = q.get('pv') === '0' ? null : loadRoomPhotos(m);
+  const plan = new LoadPlan({ slots: 4, onChange: (p) => loadProgress(p) });
+  const gltf = await (await modelLoader(renderer)).loadAsync(new URL(m.model.file, url).href, (e) => {
+    const total = m.load?.bytes?.[m.model.file] ?? e.total;      // a gzipped file arrives unpacked: its real size comes from the package
+    if (total) showProgress(STEP.manifest + (STEP.model - STEP.manifest) * Math.min(1, e.loaded / total));
   });
+  showProgress(STEP.model);
+  mark('model');
+  await paint();
   const root = gltf.scene;
   scene.add(root);
 
   const idOf = elementIndex(m);
   const levelOrder = Object.fromEntries(m.levels.map((l) => [l.id, l.order]));
+  plan.setOrder(levelOrder);
   const meshes = [];
   // ---- visual layer: semantic surface slot (GLB material "dsg:<category>") -> finish -> material.
   // A mesh's finish = its designed finish (per room floor, per exterior zone, per category), unless a live
@@ -124,12 +150,14 @@ async function main() {
   const qualityParam = q.get('quality') ? LEGACY_ID[tierOf(q.get('quality'))] : null;
   const deviceQuality = 'desktop';        // High Quality on every device, phones and tablets included (ADR 0059); the frame-rate safety net can drop to Performance
   const startQuality = qualityParam ?? defs.quality ?? deviceQuality;
-  const mats = new MaterialSystem(m.visual, { mobile: startQuality === 'mobile', base: new URL('.', url).href, smoothPaint: !!defs.look?.smooth_paint });
+  const mats = new MaterialSystem(m.visual, { mobile: startQuality === 'mobile', base: new URL('.', url).href, smoothPaint: !!defs.look?.smooth_paint, plan, renderer });
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0xd04040, transparent: true, opacity: 0.3,
     side: THREE.DoubleSide, depthWrite: false });
   const floorMeshes = [];
   const choices = {};
   const options = m.visual?.options ?? [];
+  // the property's own finish choices count from the start, so no texture is fetched for a finish that is replaced a moment later
+  for (const o of options) if (defs.choices?.[o.id] && o.choices.includes(defs.choices[o.id]) && !o.target?.furniture && !o.target?.quality) choices[o.id] = defs.choices[o.id];
   const chosen = (cat, base) => {
     for (const opt of options) {
       const v = choices[opt.id];
@@ -141,17 +169,24 @@ async function main() {
     }
     return base;
   };
+  let bakeOrigin = () => {};                     // bake.js setSharedOrigin once the baked light is used
+  // the material a surface has now, or would have with this baked light
+  const finishMaterial = (o, baked = o.userData.bake ?? null) => {
+    const d = o.userData.dsg, finish = chosen(o.userData.surface, o.userData.baseFinish);
+    // tiled floors: the engine's per-room joint origin centres the layout in the room (no slivers at walls)
+    const lay = d?.kind === 'floor' ? m.visual?.floor_layout?.[o.userData.room] : null;
+    const origin = lay?.tiles?.[finish]?.origin ?? null;
+    return { finish, origin, material: mats.material(finish, m.visual?.underside?.[o.userData.surface] ? THREE.FrontSide : THREE.DoubleSide,
+      { offset: d?.kind === 'floor', origin, axis: lay?.axis ?? null, bake: baked }) };
+  };
   const applyFinish = (o) => {
     const d = o.userData.dsg;
     const cat = o.userData.surface;
     const under = m.visual?.underside?.[cat];
-    const finish = chosen(cat, o.userData.baseFinish);
+    const { finish, origin, material } = finishMaterial(o);
     o.userData.finish = finish;
-    // tiled floors: the engine's per-room joint origin centres the layout in the room (no slivers at walls)
-    const lay = d?.kind === 'floor' ? m.visual?.floor_layout?.[o.userData.room] : null;
-    const origin = lay?.tiles?.[finish]?.origin ?? null;
-    o.material = mats.material(finish, under ? THREE.FrontSide : THREE.DoubleSide,
-      { offset: d?.kind === 'floor', origin, axis: lay?.axis ?? null, bake: o.userData.bake ?? null });
+    o.material = material;
+    if (o.userData.bake?.shared) bakeOrigin(o.geometry, origin);
     // ceilings read white: the room probe sees mostly the warm floor, so a down-facing ceiling would pick up its colour. A property can
     // damp the probe on ceilings and add a neutral lift (look.ceiling_env / look.ceiling_lift, ADR 0040); absent = unchanged
     const liftCeiling = (cm) => {
@@ -202,15 +237,51 @@ async function main() {
     o.receiveShadow = true;
     meshes.push(o);
   });
+  // which photographic maps the opening view needs, and which floors show the others
+  const openWalk = q.get('mode') === 'walk', openRoom = openWalk ? (m.rooms.find((r) => r.id === q.get('room')) ?? null) : null;
+  const OUTSIDE = new Set(['exterior_wall', 'roof_tile', 'roof_ridge', 'roof_trim', 'window_frame', 'external_door', 'rainwater', 'sill']);
+  const noteUse = () => {
+    mats.useOf.clear();
+    for (const o of meshes) for (const [fid, cat] of [[o.userData.finish, o.userData.surface], [o.userData.back?.userData.finish, o.userData.back?.userData.surface]]) {
+      for (const key of [fid, m.visual?.finishes?.[fid]?.external?.role]) {
+        if (!key) continue;
+        if (!mats.useOf.has(key)) mats.useOf.set(key, { first: false, levels: new Set() });
+        const u = mats.useOf.get(key), lv = o.userData.dsg?.level;
+        if (openRoom ? lv === openRoom.level : OUTSIDE.has(cat)) u.first = true;
+        if (lv) u.levels.add(lv);
+      }
+    }
+    for (const x of m.visual?.site?.surfaces ?? []) { const role = m.visual?.finishes?.[x.finish]?.external?.role; if (role) mats.useOf.set(role, { first: true, levels: new Set() }); }
+  };
+  noteUse();
+  plan.setFocus(openRoom?.level ?? null);
+  showProgress(STEP.built);
+  let opened = false, nowOpen = null;
+  const openedOnce = new Promise((r) => { nowOpen = r; });
+  const loading = { done: false, plan, get progress() { return plan.progress; } };
+  const loadProgress = (p) => {
+    if (opened) { if (!loading.done) showDetailProgress(p.progress); } else {
+      const first = p.left(0);
+      loadProgress.most = Math.max(loadProgress.most ?? 1, first);
+      showProgress(STEP.built + (1 - STEP.built) * (1 - first / loadProgress.most));
+    }
+  };
+  loadProgress.most = Math.max(1, plan.left(0));
+  plan.start();
   let light = null;                              // set below; finishes can be refreshed before the lighting exists
-  const refreshFinishes = () => { meshes.forEach((o) => { if (!o.userData.dsg?.ghost) applyFinish(o); }); light?.invalidate(); };
+  const refreshFinishes = () => { meshes.forEach((o) => { if (!o.userData.dsg?.ghost) applyFinish(o); }); noteUse(); light?.invalidate(); };
 
-  // ---- baked lighting experiment (ADR 0013): opt-in ?bake=1; falls back to realtime only if anything is missing
+  // ---- baked lighting (ADR 0013, 0038, 0062): rooms arrive floor by floor; a room without its baked light is lit in real time
   let bake = null;
-  if (q.get('bake') === '1' || (defs.bake === true && q.get('bake') !== '0')) {   // defaults.bake: the property ships its baked light (ADR 0038)
-    const { loadBake } = await import('./bake.js');
-    bake = await loadBake(new URL('bake/index.json', url).href);
-    bake.apply(meshes, applyFinish);
+  if (wantBake) {
+    const { loadBake, setSharedOrigin } = await bakeModule;
+    bakeOrigin = setSharedOrigin;
+    bake = await loadBake(bakeUrl, { plan, renderer, index: bakeIndex, small: Math.min(screen.width, screen.height) < 600,
+      onArrive: async () => {
+        await openedOnce;                                        // first the opening view, then the rooms' light
+        await light.prepare(bake.samples(meshes, (o, b) => finishMaterial(o, b).material));                 // their shaders, in the background
+        bake.apply(meshes, applyFinish); light.invalidate(); light.requestRender(400);
+      } });
   }
 
   // Ground plane (visual aid at the datum; the real external ground level is not modelled).
@@ -276,7 +347,7 @@ async function main() {
     badge.hidden = false;
     badge.textContent = 'PRIVATE PREVIEW — licensed models, local only, not for publication';
   }
-  const furn = await buildFurniture(furnSpec, mats, { local: localModels, mobile: startQuality === 'mobile', base: new URL('.', url).href, preload: furnitureMode });
+  const furn = await buildFurniture(furnSpec, mats, { local: localModels, mobile: startQuality === 'mobile', base: new URL('.', url).href, preload: furnitureMode, plan });
   scene.add(furn.root);
   await furn.setMode(furnitureMode);
   choices.furniture = furnitureMode;
@@ -583,6 +654,7 @@ async function main() {
   };
   const setCut = (value, { dollhouse: doll = false } = {}) => {
     cut = value;
+    plan.setFocus(m.levels.find((l) => l.order === value)?.id ?? null);      // still loading: this floor's light, textures and furniture come next
     levelButtons.forEach(([b, v]) => b.classList.toggle('active', v === value));
     dollView = doll && value !== null && mode === 'orbit';
     applyVisibility();
@@ -719,62 +791,81 @@ async function main() {
     const yaw = r.spawn_dir ? yawOf(r.spawn_dir) : Math.atan2(-(centre.x - p.x), -(centre.z - p.z));
     return { p, yaw };
   };
-  // Tour stops (ADR 0059): same standing point as the room, but turned to the best view: the direction with the longest clear sight
-  // (averaged over a 60 degree fan so a single doorway cannot win), leaning toward the room's own centre. Never faces a wall.
-  const TOUR_SOLIDS = new Set(['wall', 'glazing', 'roof', 'gable', 'dormer_cheek', 'dormer_roof', 'void_lining']);      // what a sight line can end on (loft rooms end on the roof)
+  // Tour stops (ADR 0059, 0060): the best standing point and direction in the room. The plan search (bestview.js) stands back and looks across the
+  // room towards its windows and furniture; each candidate is then checked against the model (floor, headroom, roof slopes, partitions, open doors).
+  // A stop never faces a wall: straight ahead it always sees at least as far as the engine's own spawn direction did.
+  const TOUR_SOLIDS = new Set(['wall', 'glazing', 'roof', 'gable', 'dormer_cheek', 'dormer_roof', 'void_lining', 'door_leaf', 'stair']);      // what a sight line can end on (loft rooms end on the roof)
   const tourPoses = new Map();
   const wallRay = new THREE.Raycaster();
   wallRay.layers.enableAll();
-  const tourPose = (r) => {
-    if (tourPoses.has(r.id)) return tourPoses.get(r.id);
-    const base = roomPose(r);
-    const floor = meshes.find((o) => o.userData.dsg?.id === `${r.id}.floor`);
-    const reach = new THREE.Box3(new THREE.Vector3(base.p.x - 9, base.p.y - 0.2, base.p.z - 9), new THREE.Vector3(base.p.x + 9, base.p.y + 3, base.p.z + 9));
-    const solids = meshes.filter((o) => TOUR_SOLIDS.has(o.userData.dsg?.kind) && reach.intersectsBox(new THREE.Box3().setFromObject(o)));
+  const tourPose = (r) => tourPoses.get(r.id) ?? finish(tourPoseSteps(r));
+  // The search in small steps. Between steps (``yield``) everything it borrowed is back as it was, so frames may be drawn in between.
+  function* tourPoseSteps(r) {
+    const borrow = (fn) => { const feet = walk.feet.clone(); try { return fn(); } finally { walk.feet.copy(feet); } };
+    const base = borrow(() => roomPose(r));
     let out = { p: base.p, yaw: base.yaw };
-    if (floor && solids.length) {
-      const cen = new THREE.Box3().setFromObject(floor).getCenter(new THREE.Vector3());
-      const dir = new THREE.Vector3(), eye = new THREE.Vector3();
-      const mats2 = [...new Set(solids.flatMap((o) => (Array.isArray(o.material) ? o.material : [o.material])))];
-      const sides = mats2.map((x) => x.side);
-      mats2.forEach((x) => { x.side = THREE.DoubleSide; });          // sight lines meet roofs and walls from the inside too (restored below, nothing renders in between)
-      const clear = (a) => {
-        let sum = 0;
-        for (const off of [-0.52, -0.26, 0, 0.26, 0.52]) {
-          dir.set(-Math.sin(a + off), 0, -Math.cos(a + off));
-          wallRay.set(eye, dir); wallRay.far = 6;
-          sum += Math.min(wallRay.intersectObjects(solids, false)[0]?.distance ?? 6, 5);
-        }
-        return sum / 5;
-      };
-      // the best direction from a standing point: longest clear sight, leaning toward the room's centre
-      const aimFrom = (p) => {
-        eye.set(p.x, p.y + camCfg.eye_height_m, p.z);
-        const dx = cen.x - p.x, dz = cen.z - p.z, away = Math.hypot(dx, dz);
-        let best = { score: -Infinity, yaw: 0, clear: 0 };
-        for (let k = 0; k < 24; k++) {
-          const a = (2 * Math.PI * k) / 24, c = clear(a);
-          const score = c + 1.8 * (away > 0.6 ? Math.cos(a - Math.atan2(-dx, -dz)) : 0);
-          if (score > best.score + 1e-9) best = { score, yaw: a, clear: c };
-        }
-        return best;
-      };
-      const here = aimFrom(base.p);
-      out = { p: base.p, yaw: here.yaw };
-      if (here.clear < 2.6 && Math.hypot(cen.x - base.p.x, cen.z - base.p.z) > 0.7) {       // a cramped corner: try the room's own centre (nearest clear spot on its floor)
-        const mid = clearSpot(new THREE.Vector3(cen.x, base.p.y, cen.z)).clone();
-        const there = aimFrom(mid);
-        if (there.clear >= here.clear + 0.7) out = { p: mid, yaw: there.yaw };
+    const polys = m.minimap?.levels?.[r.level]?.rooms.find((x) => x.id === r.id)?.polys;
+    if (polys?.length) {
+      const things = (furnSpec?.items ?? []).filter((i) => i.room === r.id && furnSpec.assets?.[i.asset]?.dims && furnSpec.assets[i.asset].mount !== 'ceiling')
+        .filter((i) => i.position[1] - base.p.y < 0.6).map((i) => { const a = furnSpec.assets[i.asset]; return { ring: itemRing(i, a.dims), height: i.position[1] - base.p.y + a.dims[2] / 1000 }; });
+      const floorY = base.p.y, glass = new THREE.Box3(), windows = [], near = new THREE.Box3();
+      for (const p of polys.flat()) near.expandByPoint(new THREE.Vector3(p[0], floorY + 1, p[1]));
+      near.expandByVector(new THREE.Vector3(0.6, 1.4, 0.6));
+      for (const o of meshes) {
+        if (o.userData.dsg?.kind !== 'glazing' || !glass.setFromObject(o).intersectsBox(near)) continue;
+        const c = glass.getCenter(new THREE.Vector3()); windows.push([c.x, c.z]);
       }
-      mats2.forEach((x, i) => { x.side = sides[i]; });
+      const solids = [...meshes.filter((o) => TOUR_SOLIDS.has(o.userData.dsg?.kind) && !o.userData.leafHidden && !(o.userData.dsg.kind === 'glazing') && glass.setFromObject(o).intersectsBox(near)),
+        ...(parts?.items ?? []).filter((i) => parts.isOn(i.pa.id)).flatMap((i) => i.group.children.filter((c) => !c.userData.dsg.kind.includes('glazing')))];
+      const reach = near.clone().expandByVector(new THREE.Vector3(5, 0, 5));      // through a doorway the view ends on the next room's wall
+      const solidsAhead = meshes.filter((o) => TOUR_SOLIDS.has(o.userData.dsg?.kind) && !['stair', 'door_leaf'].includes(o.userData.dsg.kind) && glass.setFromObject(o).intersectsBox(reach));      // a window pane close in front is no view either
+      const mats2 = [...new Set([...solids, ...solidsAhead].flatMap((o) => (Array.isArray(o.material) ? o.material : [o.material])))];
+      const sides = mats2.map((x) => x.side);
+      const inside = (fn) => borrow(() => { mats2.forEach((x) => { x.side = THREE.DoubleSide; }); try { return fn(); } finally { mats2.forEach((x, i) => { x.side = sides[i]; }); } });      // sight lines meet roofs and walls from the inside too
+      const eye = new THREE.Vector3(), dir = new THREE.Vector3(), at = new THREE.Vector3();
+      const sight = (x, z, a, list = solids) => {
+        eye.set(x, floorY + camCfg.eye_height_m, z); dir.set(-Math.sin(a), 0, -Math.cos(a));
+        wallRay.set(eye, dir); wallRay.far = 6;
+        return wallRay.intersectObjects(list, false)[0]?.distance ?? 6;
+      };
+      const ahead = (x, z, yaw) => [-0.52, -0.26, 0, 0.26, 0.52].reduce((sum, o) => sum + Math.min(5, sight(x, z, yaw + o, solidsAhead)), 0) / 5;      // the 60 degrees straight ahead
+      yield;
+      const least = inside(() => Math.max(1.55, ahead(base.p.x, base.p.z, base.yaw), ahead(r.spawn[0], r.spawn[2], base.yaw)));
+      let best = null;
+      const judge = (v) => {
+        at.set(v.x, floorY, v.z);
+        walk.feet.copy(at);
+        if (groundKindAt(at) !== 'slab' || walk.headBlocked()) return;
+        let sum = 0, close = 0;
+        for (let k = 0; k < 9; k++) { const d = sight(v.x, v.z, v.yaw - FAN + (2 * FAN * k) / 8); sum += d / 9; if (d < 1.1) close++; }
+        const short = Math.max(0, least - ahead(v.x, v.z, v.yaw));
+        // what the plan does not show: roof slopes, partitions and open doors take sight away; an open doorway adds a little
+        const score = v.score + (sum < v.clear ? sum - v.clear : 0.4 * Math.min(2, sum - v.clear)) - 3 * (close / 9) - 5 * short;
+        if (!best || score > best.score + 1e-9) best = { score, short, p: at.clone(), yaw: v.yaw };
+      };
+      for (const v of yield* bestViewSteps(polys, { things, windows, eye: camCfg.eye_height_m, count: 24 })) {
+        if (best && v.score + 0.8 < best.score) break;               // sorted: nothing below can still win
+        yield;
+        inside(() => judge(v));
+      }
+      if (!best || best.short > 0.02) {                               // a tiny or awkward room (WC, landing): simply the longest view ahead from a few standing points
+        const cen = near.getCenter(new THREE.Vector3()), mid = borrow(() => clearSpot(new THREE.Vector3(cen.x, floorY, cen.z)).clone());
+        for (const p of [base.p, mid, ...(best ? [best.p] : [])]) for (let k = 0; k < 32; k++) {
+          if (k % 4 === 0) yield;
+          const yaw = (2 * Math.PI * k) / 32, short = Math.max(0, least - inside(() => ahead(p.x, p.z, yaw)));
+          if (!best || short < best.short - 0.02) best = { score: 0, short, p: p.clone(), yaw };
+        }
+      }
+      if (best) out = { p: best.p, yaw: best.yaw };
     }
     tourPoses.set(r.id, out);
     return out;
-  };
+  }
   const goToRoom = (id) => {
     const r = spawnRooms.find((x) => x.id === id);
     if (!r) return;
     const { p, yaw } = roomPose(r);
+    plan.setFocus(r.level);
     walk.setPose(p, yaw);
   };
   // Walk start: outside, in front of the entrance, facing it (from the manifest); else the largest
@@ -982,7 +1073,15 @@ async function main() {
   window.addEventListener('resize', resize);
   resize();
   setMode('orbit');
+  mark('built');
+  // the opening view's own textures (never a long wait for them), and its shaders, compiled while the bar still moves instead of freezing the first frame
+  leds?.update(camera.position);
+  await Promise.all([Promise.race([plan.whenDone(0), new Promise((r) => setTimeout(r, 2500))]), Promise.race([light.prepare(), new Promise((r) => setTimeout(r, 6000))])]);
+  light.render(true); light.render(false);       // one frame of each kind under the loading screen: what is shown next is already there
+  opened = true; nowOpen();
+  mark('open');
   showOverlay(null);
+  showDetailProgress(plan.progress);
   // render batching: element meshes stay for collision/picking/finishes, merged copies are drawn
   const batchSources = [];
   for (const o of meshes) { batchSources.push(o); if (o.userData.back) batchSources.push(o.userData.back); }
@@ -995,10 +1094,23 @@ async function main() {
   refreshSources();
   batcher.update();
   const readyMs = Math.round(performance.now());   // navigation start -> first interactive frame
-  await mats.ready();
-  const startTextureBytes = mats.textureBytes;
-  renderer.render(scene, camera);                  // default whole-house view: the draw-call budget reference
-  const startDrawCalls = renderer.info.render.calls;
+  // everything has arrived: the numbers the budgets are measured on, and one fresh look at the finished house
+  let startTextureBytes = 0, startDrawCalls = 0;
+  const finishLoading = async () => {
+    let left;
+    do { left = plan.seq; await plan.whenDone(); await bake?.ready; await mats.ready(); } while (plan.seq !== left);
+    batcher.update();
+    startTextureBytes = mats.textureBytes;
+    mats.settled = true;
+    loading.done = true;
+    showDetailProgress(null);
+    light.invalidate(); light.requestRender(600);
+  };
+  const startCalls = () => {                       // default whole-house view: the draw-call budget reference
+    if (!startDrawCalls) { renderer.render(scene, camera); startDrawCalls = renderer.info.render.calls; light.requestRender(); }
+    return startDrawCalls;
+  };
+  finishLoading();
 
   // ---- saved presentation cameras (design data): ?camera=<id> holds that exact view for review / comparison.
   // Any Drone / Walk input releases it; free exploration is never replaced.
@@ -1024,7 +1136,7 @@ async function main() {
   ['mode-orbit', 'mode-walk', 'reset'].forEach((id) => $(id).addEventListener('click', release));
 
   // ---- room photos (saved Cycles photographs): only when the local server offers them; ?pv=0 switches off
-  const pvData = q.get('pv') === '0' ? null : await loadRoomPhotos(m);
+  const pvData = await photosIndex;
   const pv = pvData ? setupRoomPhotos({
     THREE, camera, orbit, walk, canvas, getMode: () => mode, setMode, setCut,
     manifest: m, setWalkFov, walkFovRange: [camCfg.walk_fov_min_deg, camCfg.walk_fov_max_deg], walkFovDefault,
@@ -1217,7 +1329,7 @@ async function main() {
     walkFovDefault, getWalkFov: () => walkFov, setWalkFov, getMode: () => mode, getCut: () => cut,
     getFly: () => fly, isDollhouse: () => dollhouse, orbit, camCfg, canvas, reset: () => $('reset').onclick(),
     mats, floorMeshes, renderer, scene, setChoice, getExterior: () => exterior, localModels, getChoices: () => ({ ...choices }), furn, light,
-    measure, floorPlanPdf, readyMs, startTextureBytes, startDrawCalls, batcher, applyCamera, getHeld: () => held, resetDesign, defaults: defs, getLightingScene: () => leds?.sceneName ?? null, bake, roomPhotos: pv, photoView,
+    measure, floorPlanPdf, readyMs, loading, get startTextureBytes() { return startTextureBytes; }, get startDrawCalls() { return startCalls(); }, batcher, applyCamera, getHeld: () => held, resetDesign, defaults: defs, getLightingScene: () => leds?.sceneName ?? null, bake, roomPhotos: pv, photoView,
     minimap, fps, mapState, leds, outbuildings: obs, partitions: parts, setInternalDoorsHidden, getInternalDoorsHidden: () => leavesHidden, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
   };
 
@@ -1320,6 +1432,7 @@ async function main() {
     if (t.exterior) return mats.surfaceFinish('exterior_wall');
     return t.surface ? mats.surfaceFinish(t.surface) : null;
   };
+  setupAbout({ manifest: m, preliminary: (m.label ?? 'PRELIMINARY') === 'PRELIMINARY' });      // what this is, and credits (ADR 0061)
   setupCosts({
     manifest: m, meshes, options, getChoices: () => ({ ...choices }), defaultFinish: costDefault,
     finishLabel: (id) => m.visual?.finishes?.[id]?.label ?? id,
@@ -1334,7 +1447,24 @@ async function main() {
     topY: () => { tourTopBox.makeEmpty(); meshes.forEach((o) => tourTopBox.expandByObject(o)); return tourTopBox.max.y; },
     setMode, getMode: () => mode, setCut, goToRoom, goToStart, light,
   });
-  if (tour) window.__dsgViewer.tour = tour;
+  if (tour) {
+    window.__dsgViewer.tour = tour;
+    // find the stops in the browser's spare time, in steps of a few milliseconds, so pressing Tour starts at once and nothing stutters
+    const todo = [...spawnRooms], idle = window.requestIdleCallback ?? ((fn) => setTimeout(() => fn({ timeRemaining: () => 6 }), 60));
+    let steps = null, drawn = renders, quiet = performance.now();
+    const warm = (deadline) => {
+      const t0 = performance.now();
+      if (renders !== drawn) { drawn = renders; quiet = t0; }      // the picture is moving: wait until it has been still for a moment
+      if (t0 - quiet < 700) { setTimeout(() => idle(warm), 250); return; }
+      while (mode === 'orbit' && !fly && !document.hidden && (steps || todo.length) && deadline.timeRemaining() > 3 && performance.now() - t0 < 6) {
+        steps ??= tourPoses.has(todo[0].id) ? [][Symbol.iterator]() : tourPoseSteps(todo[0]);
+        if (steps.next().done) { steps = null; todo.shift(); }
+      }
+      if (steps || todo.length) idle(warm);
+      else window.__dsgViewer.tourWarm = true;
+    };
+    setTimeout(() => idle(warm), 3000);
+  }
   const toolbarCtl = setupToolbar({ isAuto: () => mode === 'walk' || !!tour?.active, isTour: () => !!tour?.active, onChange: syncHud });      // collapse tab + fade in Walk / on the tour (ADR 0058)
   window.__dsgViewer.toolbar = toolbarCtl;
   if (layoutCtl) window.__dsgViewer.layout = layoutCtl;
@@ -1360,6 +1490,8 @@ async function main() {
     window.__dsgViewer.newWork = nw;
   });
   if (q.get('selftest') === '1') {
+    while (!loading.done) await new Promise((r) => setTimeout(r, 50));
+    startCalls();
     const { runSelfTest } = await import('./selftest.js');
     await runSelfTest({ viewer: window.__dsgViewer, manifest: m, walk, meshes, camera,
       walkFov: walkFovDefault, eyeHeight: camCfg.eye_height_m });

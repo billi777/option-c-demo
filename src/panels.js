@@ -21,6 +21,7 @@ export function setupPanelDismiss(deps = {}) {
     ['design', () => { $('design').hidden = true; }],
     ['lt-card', () => $('lt-close')?.click()],
     ['cost-card', () => $('cost-close')?.click()],
+    ['about-card', () => $('about-close')?.click()],
     ['comment-card', () => $('cm-close')?.click()],
     ['sun-card', () => $('sun-close')?.click()],
     ['pvw-card', () => $('pvw-close')?.click()],

@@ -60,3 +60,23 @@ export function showOverlay(text, isError = false) {
   o.classList.toggle('error', isError);
   $('overlay-text').textContent = text || '';
 }
+
+/** The loading screen's bar (0..1, never backwards). Before the page's script runs the bar creeps forward by itself (style.css). */
+let shown = 0;
+export function showProgress(share) {
+  shown = Math.max(shown, Math.min(1, share));
+  const bar = $('load-bar'), pct = Math.round(shown * 100);
+  if (!bar) return;
+  bar.classList.add('live');
+  bar.setAttribute('aria-valuenow', String(pct));
+  bar.firstElementChild.style.width = `${pct}%`;
+  $('overlay-text').textContent = `Loading the 3D home… ${pct} %`;
+}
+
+/** The thin line at the top while the rest of the detail arrives (null: all here). */
+export function showDetailProgress(share) {
+  const el = $('load-more');
+  if (!el) return;
+  el.hidden = share === null;
+  if (share !== null) el.firstElementChild.style.width = `${Math.round(share * 100)}%`;
+}

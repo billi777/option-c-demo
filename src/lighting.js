@@ -13,6 +13,7 @@ import * as THREE from 'three';
 import { Sky } from 'three/addons/objects/Sky.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { nightSkyTexture, NIGHT_HORIZON } from './night.js';
+import { meanLuminance, roomLightLimit } from './roomlight.js';
 
 export const TIER_OF = { mobile: 'performance', performance: 'performance', desktop: 'high', high: 'high' };
 export const LEGACY_ID = { performance: 'mobile', high: 'desktop' };
@@ -151,7 +152,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   };
 
   // ---- room probe (high tier): interior environment light captured from where the camera is
-  const probe = { rt: null, cam: null, env: null, at: null, dirty: true, since: 0, inside: false, captures: 0, lastMs: 0, job: null };
+  const probe = { rt: null, cam: null, env: null, at: null, dirty: true, since: 0, inside: false, captures: 0, lastMs: 0, job: null, lum: 0 };
   // One capture is 2 bounces x (6 cube faces + 1 prefilter) = 14 steps. All at once on entering (there is no probe yet);
   // afterwards one step per frame, so walking never stalls. The scene keeps the previous probe until the new one is whole.
   function* captureSteps(pos) {
@@ -184,6 +185,15 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     const e2 = pmrem.fromCubemap(probe.rt.texture);
     renderer.setRenderTarget(null);
     e1.dispose();
+    // how bright the room itself is: a small room full of strong lights must not be lit by its own glare until it is white
+    const N = probe.rt.width, bufs = Array.from({ length: 6 }, () => new Uint16Array(N * N * 4));
+    if (probe.sync) bufs.forEach((b, i) => renderer.readRenderTargetPixels(probe.rt, 0, 0, N, N, b, i));
+    else {
+      let left = 6;                                  // read back without stalling the frame
+      bufs.forEach((b, i) => renderer.readRenderTargetPixelsAsync(probe.rt, 0, 0, N, N, b, i).then(() => { left--; }, () => { left--; }));
+      for (let k = 0; left > 0 && k < 240; k++) yield;
+    }
+    probe.lum = meanLuminance(bufs);
     probe.env?.dispose();
     probe.env = e2;
     probe.at = at;
@@ -194,11 +204,12 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   const applyProbe = () => {
     if (!probe.inside || night) return;
     scene.environment = probe.env.texture;
-    scene.environmentIntensity = TUNE.probe ?? LOOK.probe ?? 1.5;
+    const want = TUNE.probe ?? LOOK.probe ?? 1.5;
+    scene.environmentIntensity = want * roomLightLimit(probe.lum, want, SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight)), TUNE.roommax);
     hemi.intensity = (LOOK.hemi_inside ?? 0) * dl();   // the probe already carries the sky and the room's own colour; a property look may add a warm fill
     redraw();
   };
-  const captureNow = (pos) => { probe.job = null; for (const _ of captureSteps(pos)); };
+  const captureNow = (pos) => { probe.job = null; probe.sync = true; for (const _ of captureSteps(pos)); probe.sync = false; };
   const stepProbe = () => { if (probe.job?.next().done) probe.job = null; };
   // ---- Night preset (ADR 0043): night sky, one dim cool moon, a soft cool fill outdoors and a warm one indoors
   let night = false, nightInside = false, skyNight = null;
@@ -386,6 +397,18 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       const size = renderer.getSize(new THREE.Vector2());
       if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(size.x, size.y); }
       redraw(3);
+    },
+    /** Compile the shaders of everything in the scene (or of some new materials) in the background, for both ways a frame is drawn: through the composer at rest and
+     *  straight to the canvas while moving. Resolves when the graphics driver has finished, so the next frame does not freeze the page (ADR 0062). */
+    async prepare(what = null) {
+      const before = renderer.getRenderTarget();
+      for (const target of tier === 'high' && composer ? [composer.renderTarget1, null] : [null]) {
+        renderer.setRenderTarget(target);
+        renderer.compile(what ?? scene, camera, what ? scene : null);
+      }
+      renderer.setRenderTarget(before);
+      if (!renderer.extensions.has('KHR_parallel_shader_compile')) return;
+      while (renderer.info.programs.some((p) => !p.isReady())) await new Promise((r) => setTimeout(r, 15));
     },
     render(moving = false) {
       const ao = !!aoPass && (TUNE.ao ?? LOOK.ao ?? 0.9) > 0 && (!moving || !!AO_WHILE_MOVING);

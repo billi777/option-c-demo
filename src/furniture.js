@@ -13,7 +13,7 @@
 // item may list explicit levels (item.levels) when it spans floors. Each mode group holds one sub-group per level
 // set, so a floor cut (setLevels) and a furniture mode combine: neither can reveal what the other hides.
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { modelLoader } from './modelloader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { partsGeometry } from './partmesh.js';
 
@@ -44,7 +44,7 @@ function placeExternal(scene, it, mats, url) {
   return obj;
 }
 
-export async function buildFurniture(spec, mats, { mobile = false, base = location.href, preload = null, local = null } = {}) {
+export async function buildFurniture(spec, mats, { mobile = false, base = location.href, preload = null, local = null, plan = null } = {}) {
   const root = new THREE.Group();
   root.name = 'furniture';
   const groups = Object.fromEntries(GROUPS.map((g) => [g, new THREE.Group()]));
@@ -75,8 +75,15 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
   const localState = { placed: new Map(), failed: new Set(), loaded: new Set() };
   const missingAssets = new Set();
   const external = { placed: 0, failed: new Set(), roles: new Set(), pending: 0 };
-  const loader = new GLTFLoader();
   const scenes = new Map();       // url -> Promise<scene | null>
+  // the loader (with the mesh / texture decoders a compressed package needs) is made once; with a load plan each file waits for its turn (ADR 0062)
+  const getScene = (url, levels = []) => {
+    if (!scenes.has(url)) {
+      const run = async () => (await modelLoader(mats.renderer)).loadAsync(new URL(url, base).href);
+      scenes.set(url, (plan ? plan.add({ name: url, weight: 3, levels: () => levels, run }) : run()).then((g) => g.scene, () => null));
+    }
+    return scenes.get(url);
+  };
   const loaded = new Set();       // groups whose external models have been requested
   const byKey = new Map();
   const placed = new Set();       // items drawn by their external model (the manifest is never mutated)
@@ -126,7 +133,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
         const geoms = [], members = [];
         for (const mb of e.members) {
           if (suppressed.has(mb.it.id) || placed.has(mb.it)) continue;
-          const g = partsGeometry(mb.parts).applyMatrix4(pose(mb.it));
+          const g = partsGeometry(mb.parts, mobile ? 0 : 1).applyMatrix4(pose(mb.it));
           g.computeBoundingBox();
           geoms.push(g);
           members.push({ asset: mb.asset, id: mb.it.id, box: g.boundingBox.clone() });
@@ -146,7 +153,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       }
       const live = e.items.filter((it) => !placed.has(it) && !suppressed.has(it.id));
       if (!live.length) continue;
-      const geom = partsGeometry(e.parts);
+      const geom = partsGeometry(e.parts, mobile ? 0 : 1);
       const mesh = new THREE.InstancedMesh(geom, mats.material(e.finish, THREE.FrontSide), live.length);
       live.forEach((it, i) => mesh.setMatrixAt(i, pose(it)));
       mesh.castShadow = !['glass_clear', 'glass_internal'].includes(e.finish);
@@ -168,27 +175,27 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     todo.forEach((g) => loaded.add(g));
     const ext = items.filter((it) => it.external && !excluded.has(it.id) && todo.includes(groupOf(it)));
     external.pending += ext.length;
-    for (const it of ext) {
-      const url = urlOf(it);
-      if (!scenes.has(url)) scenes.set(url, loader.loadAsync(new URL(url, base).href).then((g) => g.scene, () => null));
-    }
-    let changed = false;
-    for (const it of ext) {
-      const url = urlOf(it);
-      const scene = await scenes.get(url);
-      external.pending--;
-      if (scene) {
-        const obj = placeExternal(scene, it, mats, url);
-        obj.visible = !suppressed.has(it.id);
-        placedObj.set(it, obj);
-        levelGroup(groupOf(it), it).add(obj);
-        placed.add(it);
-        external.placed++;
-        external.roles.add(it.external.role);
-        changed = true;
-      } else external.failed.add(it.external.role);   // keeps its procedural fallback
-    }
-    if (changed) build();
+    const byUrl = new Map();
+    for (const it of ext) byUrl.set(urlOf(it), [...(byUrl.get(urlOf(it)) ?? []), it]);
+    await Promise.all([...byUrl].map(async ([first, its]) => {
+      const levels = [...new Set(its.flatMap(levelsOf))];
+      let url = first, scene = await getScene(url, levels), changed = false;
+      while (urlOf(its[0]) !== url) { url = urlOf(its[0]); scene = await getScene(url, levels); }      // the quality tier changed while it was loading
+      for (const it of its) {
+        external.pending--;
+        if (scene) {
+          const obj = placeExternal(scene, it, mats, url);
+          obj.visible = !suppressed.has(it.id);
+          placedObj.set(it, obj);
+          levelGroup(groupOf(it), it).add(obj);
+          placed.add(it);
+          external.placed++;
+          external.roles.add(it.external.role);
+          changed = true;
+        } else external.failed.add(it.external.role);   // keeps its procedural fallback
+      }
+      if (changed) build();
+    }));
   };
 
   const localUrl = (li) => (mobile ? li.url_performance : li.url_high) || li.url_high || li.url_performance;
@@ -221,8 +228,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       addProcedural(it);
       if (it.external) {
         const url = urlOf(it);
-        if (!scenes.has(url)) scenes.set(url, loader.loadAsync(new URL(url, base).href).then((g) => g.scene, () => null));
-        const sc = await scenes.get(url);
+        const sc = await getScene(url);
         if (sc) { const obj = placeExternal(sc, it, mats, url); placedObj.set(it, obj); levelGroup(groupOf(it), it).add(obj); placed.add(it); }
       }
     }
@@ -232,15 +238,14 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     for (const li of localItems.filter((x) => wanted.includes(x.group) && !localState.loaded.has(x.id))) {
       localState.loaded.add(li.id);
       const url = localUrl(li);
-      if (!scenes.has(url)) scenes.set(url, loader.loadAsync(new URL(url, base).href).then((g) => g.scene, () => null));
-      const sc = await scenes.get(url);
+      const sc = await getScene(url);
       if (sc) placeLocal(li, sc, url); else await restoreReplaced(li);
     }
   };
 
   build();
-  await loadExternal(MODE_GROUPS[preload] ?? []);
-  await loadLocal(MODE_GROUPS[preload] ?? []);
+  const firstLoad = loadExternal(MODE_GROUPS[preload] ?? []).then(() => loadLocal(MODE_GROUPS[preload] ?? []));
+  if (!plan) await firstLoad;               // with a load plan the simple shapes stand in until each model arrives
   /** Quality tier (ADR 0017): swap every drawn external model to the other tier's file (optimised <-> detailed).
    *  A model that cannot be loaded keeps the one already shown; positions, visibility and levels are untouched. */
   const setMobile = async (next) => {
@@ -252,8 +257,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       const objs = localState.placed.get(li.id);
       const url = localUrl(li);
       if (!objs || objs[0].userData.url === url) continue;
-      if (!scenes.has(url)) scenes.set(url, loader.loadAsync(new URL(url, base).href).then((g) => g.scene, () => null));
-      const sc = await scenes.get(url);
+      const sc = await getScene(url);
       if (!sc) continue;
       const vis = objs.map((o) => o.visible);
       objs.forEach((o) => o.parent?.remove(o));
@@ -262,8 +266,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     }
     for (const it of [...placed]) {
       const url = urlOf(it);
-      if (!scenes.has(url)) scenes.set(url, loader.loadAsync(new URL(url, base).href).then((g) => g.scene, () => null));
-      const scene = await scenes.get(url);
+      const scene = await getScene(url, levelsOf(it));
       external.pending--;
       const old = placedObj.get(it);
       if (!scene || !old) { if (!scene) external.failed.add(it.external.role); continue; }

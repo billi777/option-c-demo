@@ -552,7 +552,10 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
         const want = vis.floor_layout?.[o.userData.room]?.tiles?.[fid]?.origin;
         if (fin.pattern?.type === 'tiles' && want) {
           tileChecked++;
-          const got = o.material.userData.wm?.uOrigin.value;
+          const base = o.material.userData.wm?.uOrigin.value, lm = o.material.userData.bake?.shared || o.userData.bake?.shared ? o.geometry.attributes.aLm : null;
+          // what the shader subtracts: the material's origin plus, on floors that share one light map, the origin stored with every corner (bake.js)
+          let got = base ? { x: base.x + (lm?.getZ(0) ?? 0), y: base.y + (lm?.getW(0) ?? 0) } : null;
+          for (let i = 1; lm && got && i < lm.count; i++) if (lm.getZ(i) !== lm.getZ(0) || lm.getW(i) !== lm.getW(0)) got = null;
           if (!got || Math.abs(got.x - want[0]) > 1e-6 || Math.abs(got.y - want[1]) > 1e-6) tileWrong++;
         }
         if (fin.family === 'resin') {

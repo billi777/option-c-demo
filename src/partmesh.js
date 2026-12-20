@@ -2,8 +2,11 @@
 // view and the offline render scene draw identical furniture. Asset frame in millimetres: x across, y depth
 // (front = -y), z up; `at` is the part's base centre. Output: glTF metres (x, z, -y), as a BufferGeometry.
 import * as THREE from 'three';
+import { SOFT } from './softmesh.js';
 
-const SEG_CYL = 24, SEG_ROUND = 4, SEG_QUARTER = 16, SEG_FOLD = 8, CLOTH = 6.0;
+// High draws SEG_CYL = 24, SEG_ROUND = 4, SEG_QUARTER = 16, SEG_FOLD = 8 (the offline renders' values); the Performance tier about half of it (ADR 0061)
+const HIGH = [24, 4, 16, 8], PERFORMANCE = [14, 2, 10, 5], CLOTH = 6.0;
+let [SEG_CYL, SEG_ROUND, SEG_QUARTER, SEG_FOLD] = HIGH;
 
 function norm(v) {
   const L = Math.hypot(v[0], v[1], v[2]);
@@ -121,7 +124,8 @@ function pleated(c, w, depth, h, folds, m) {
   }
 }
 
-export function partMesh(part, m = new Mesh()) {
+export function partMesh(part, m = new Mesh(), lod = 1) {
+  [SEG_CYL, SEG_ROUND, SEG_QUARTER, SEG_FOLD] = lod ? HIGH : PERFORMANCE;
   const [w, d, h] = part.size, [x, y, z] = part.at;
   const sh = part.shape;
   if (sh === 'box' || sh === 'rounded_box') roundedBox([x, y, z + h / 2], [w / 2, d / 2, h / 2], sh === 'rounded_box' ? part.radius : 0, m);
@@ -139,14 +143,15 @@ export function partMesh(part, m = new Mesh()) {
     }
   } else if (sh === 'quarter_cylinder') quarterCylinder([x, y, z], w, d, h, part.quadrant || [1, -1], m);
   else if (sh === 'pleated') pleated([x, y, z], w, d, h, part.folds, m);
+  else if (SOFT[sh]) SOFT[sh](part, m, lod);
   else throw new Error(`unknown part shape ${sh}`);
   return m;
 }
 
-/** Three.js geometry (glTF metres, Y up) for a list of parts. */
-export function partsGeometry(parts) {
+/** Three.js geometry (glTF metres, Y up) for a list of parts; lod 1 = High, 0 = Performance. */
+export function partsGeometry(parts, lod = 1) {
   const m = new Mesh();
-  for (const p of parts) partMesh(p, m);
+  for (const p of parts) partMesh(p, m, lod);
   const pos = new Float32Array(m.verts.length * 3), nrm = new Float32Array(m.verts.length * 3);
   m.verts.forEach(([x, y, z], i) => { pos.set([x / 1000, z / 1000, -y / 1000], i * 3); });
   m.normals.forEach(([x, y, z], i) => { nrm.set([x, z, -y], i * 3); });
