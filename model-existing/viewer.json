@@ -1229,6 +1229,18 @@
    "LF-R01-SLAT-2",
    "LF-R01-SLAT-3",
    "LF-R01-SLAT-4",
+   "LF-R01-DL-01",
+   "LF-R01-DL-02",
+   "LF-R01-DL-03",
+   "LF-R01-DL-04",
+   "LF-R01-DL-05",
+   "LF-R01-DL-06",
+   "LF-R01-DL-07",
+   "LF-R01-DL-08",
+   "FF-R01-DL-01",
+   "FF-R01-DL-02",
+   "FF-R01-DL-03",
+   "FF-R01-DL-04",
    "EXT-GABLE-F-L",
    "EXT-GABLE-F-R",
    "EXT-CANOPY",
@@ -1248,37 +1260,7 @@
   "warnings": [
    {
     "code": "empty_group",
-    "id": "@group:perimeter",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:hall",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:entrance",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:accent",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:stair",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:facade",
+    "id": "@group:tv_wall",
     "message": "group has no LEDs",
     "severity": "warning"
    },
@@ -1290,7 +1272,37 @@
    },
    {
     "code": "empty_group",
-    "id": "@group:tv_wall",
+    "id": "@group:facade",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:perimeter",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:entrance",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:stair",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:accent",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:hall",
     "message": "group has no LEDs",
     "severity": "warning"
    }
@@ -3418,8 +3430,9 @@
   "up_axis": "Y"
  },
  "north": {
-  "deg": 0,
-  "known": false
+  "deg": 297,
+  "known": true,
+  "source": "on_site_compass"
  },
  "openings": [
   {
@@ -4394,21 +4407,31 @@
    "edges": [
     {
      "index": 0,
-     "length_m": 24.2,
-     "open": false
+     "length_m": 12.2,
+     "open": true
     },
     {
      "index": 1,
-     "length_m": 9.2,
+     "length_m": 12,
      "open": false
     },
     {
      "index": 2,
-     "length_m": 25.55,
+     "length_m": 9.2,
      "open": false
     },
     {
      "index": 3,
+     "length_m": 24,
+     "open": false
+    },
+    {
+     "index": 4,
+     "length_m": 1.55,
+     "open": true
+    },
+    {
+     "index": 5,
      "length_m": 9.08,
      "open": true
     }
@@ -4416,12 +4439,17 @@
    "evidence": "A provisional site outline. Traced in plan coordinates at about 0.031 m per pixel (calibrated on the 10.9 m house depth), rotated 8.3 degrees to the house axes; the house orientation (which side is plan x = 0) and the front-left corner are ASSUMED. Rounded to 50 mm. NOT a legal boundary or a survey.",
    "house_inside": true,
    "legal": "NOT a legal boundary or survey",
-   "note": "Edge 3 (street frontage, y about 0 to -1550) is open: no fence. Boundary distances of the garden room are provisional until a survey is supplied.",
+   "note": "Edge 5 (street frontage, y about 0 to -1550) is open: no fence. Edge 0 is the house's own left-hand wall, so the fence starts behind the house. Edge 4 (the last 1550 mm on the right, in front of the house) is open too: no fence there (OD28). Boundary distances of the garden room are provisional until a survey is supplied.",
    "polygon": [
     [
      0,
      0,
      0
+    ],
+    [
+     -0.05,
+     0,
+     -12.2
     ],
     [
      -0.1,
@@ -4434,6 +4462,11 @@
      -24
     ],
     [
+     8.959,
+     0,
+     0
+    ],
+    [
      8.95,
      0,
      1.55
@@ -4442,6 +4475,456 @@
    "status": "assumed"
   },
   "format": "dsg-site/1",
+  "front_garden": {
+   "evidence": "Estimated by eye on 20 December 2026, about 1 m either way. Not a survey.",
+   "front": {
+    "face_m": 0,
+    "normal": [
+     0,
+     0,
+     1
+    ]
+   },
+   "label": "Front garden: approximate",
+   "label_at": [
+    3,
+    0,
+    5.2
+   ],
+   "note": "Plot about 7.5 m wide at the pavement and about 8 m deep to the bay. The garage was estimated at 10 m, but the model puts it 8.5 m from the pavement; the drawn house is kept. The gravel is about 3 m wide instead of 3.5 m, so it stays clear of the new front door. The width of the road is assumed.",
+   "parts": [
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      3.89
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      8.22,
+      0.9,
+      0.215
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      7.835
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      5.8625
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      3.89
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      1.9175
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      -0.055
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      5.15,
+      0.52,
+      0.695
+     ],
+     "material": "black",
+     "of": "FG-BIN-1",
+     "size": [
+      0.54,
+      0.88,
+      0.67
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.15,
+      1.01,
+      0.69
+     ],
+     "material": "black",
+     "of": "FG-BIN-1",
+     "size": [
+      0.59,
+      0.1,
+      0.74
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      4.925,
+      0.1,
+      0.365
+     ],
+     "material": "black",
+     "of": "FG-BIN-1",
+     "size": [
+      0.05,
+      0.2,
+      0.15
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.375,
+      0.1,
+      0.365
+     ],
+     "material": "black",
+     "of": "FG-BIN-1",
+     "size": [
+      0.05,
+      0.2,
+      0.15
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.85,
+      0.52,
+      0.695
+     ],
+     "material": "red",
+     "of": "FG-BIN-2",
+     "size": [
+      0.54,
+      0.88,
+      0.67
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.85,
+      1.01,
+      0.69
+     ],
+     "material": "red",
+     "of": "FG-BIN-2",
+     "size": [
+      0.59,
+      0.1,
+      0.74
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.625,
+      0.1,
+      0.365
+     ],
+     "material": "black",
+     "of": "FG-BIN-2",
+     "size": [
+      0.05,
+      0.2,
+      0.15
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      6.075,
+      0.1,
+      0.365
+     ],
+     "material": "black",
+     "of": "FG-BIN-2",
+     "size": [
+      0.05,
+      0.2,
+      0.15
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      7.8777,
+      0.8,
+      0.0855
+     ],
+     "material": "white",
+     "of": "FG-EV",
+     "size": [
+      0.2,
+      0.3,
+      0.1
+     ],
+     "yaw_deg": 37.9
+    },
+    {
+     "centre": [
+      7.9176,
+      0.775,
+      0.1367
+     ],
+     "material": "black",
+     "of": "FG-EV",
+     "size": [
+      0.07,
+      0.07,
+      0.03
+     ],
+     "yaw_deg": 37.9
+    }
+   ],
+   "status": "assumed",
+   "surfaces": [
+    {
+     "id": "FG-DRIVE",
+     "kind": "concrete",
+     "polygon": [
+      [
+       -0.065,
+       0,
+       8
+      ],
+      [
+       7.15,
+       0,
+       8
+      ],
+      [
+       7.368,
+       0,
+       4.12
+      ],
+      [
+       4.56,
+       0,
+       4.12
+      ],
+      [
+       4.56,
+       0,
+       -1.045
+      ],
+      [
+       3,
+       0,
+       -1.045
+      ],
+      [
+       3,
+       0,
+       -0.5
+      ],
+      [
+       -0.065,
+       0,
+       -0.5
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-GRAVEL",
+     "kind": "gravel",
+     "polygon": [
+      [
+       4.66,
+       0,
+       4
+      ],
+      [
+       7.375,
+       0,
+       4
+      ],
+      [
+       7.6,
+       0,
+       0
+      ],
+      [
+       7.6,
+       0,
+       -0.4
+      ],
+      [
+       4.66,
+       0,
+       -0.4
+      ]
+     ],
+     "top_m": 0.04
+    },
+    {
+     "id": "FG-NEXT-DRIVE",
+     "kind": "grey",
+     "polygon": [
+      [
+       7.45,
+       0,
+       8
+      ],
+      [
+       10.95,
+       0,
+       8
+      ],
+      [
+       11.4,
+       0,
+       0
+      ],
+      [
+       7.9,
+       0,
+       0
+      ]
+     ],
+     "top_m": 0.045
+    },
+    {
+     "id": "FG-PAVEMENT",
+     "kind": "pavement",
+     "polygon": [
+      [
+       -9,
+       0,
+       9.8
+      ],
+      [
+       18,
+       0,
+       9.8
+      ],
+      [
+       18,
+       0,
+       8
+      ],
+      [
+       -9,
+       0,
+       8
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-KERB",
+     "kind": "kerb",
+     "polygon": [
+      [
+       -9,
+       0,
+       9.925
+      ],
+      [
+       18,
+       0,
+       9.925
+      ],
+      [
+       18,
+       0,
+       9.8
+      ],
+      [
+       -9,
+       0,
+       9.8
+      ]
+     ],
+     "top_m": 0.055
+    },
+    {
+     "id": "FG-ROAD",
+     "kind": "road",
+     "polygon": [
+      [
+       -9,
+       0,
+       14.925
+      ],
+      [
+       18,
+       0,
+       14.925
+      ],
+      [
+       18,
+       0,
+       9.925
+      ],
+      [
+       -9,
+       0,
+       9.925
+      ]
+     ],
+     "top_m": 0.03
+    }
+   ]
+  },
   "garden": {
    "fence_height_mm": 1800,
    "lawn": true,
@@ -4498,70 +4981,160 @@
          "at": [
           0,
           0,
-          360
+          362
          ],
          "material": "timber_oak_furniture",
-         "shape": "box",
+         "sections": [
+          [
+           0,
+           1080,
+           580,
+           0,
+           0,
+           30
+          ],
+          [
+           8,
+           1100,
+           600,
+           0,
+           0,
+           30
+          ],
+          [
+           34,
+           1100,
+           600,
+           0,
+           0,
+           30
+          ],
+          [
+           38,
+           1092,
+           592,
+           0,
+           0,
+           30
+          ]
+         ],
+         "shape": "loft",
          "size": [
           1100,
           600,
-          40
+          38
          ]
         },
         {
          "at": [
-          -500,
-          -250,
+          -505,
+          -255,
           0
          ],
          "material": "metal_black",
          "shape": "box",
          "size": [
-          50,
-          50,
-          360
+          32,
+          32,
+          362
          ]
         },
         {
          "at": [
-          500,
-          -250,
+          -505,
+          255,
           0
          ],
          "material": "metal_black",
          "shape": "box",
          "size": [
-          50,
-          50,
-          360
+          32,
+          32,
+          362
          ]
         },
         {
          "at": [
-          -500,
-          250,
+          505,
+          -255,
           0
          ],
          "material": "metal_black",
          "shape": "box",
          "size": [
-          50,
-          50,
-          360
+          32,
+          32,
+          362
          ]
         },
         {
          "at": [
-          500,
-          250,
+          505,
+          255,
           0
          ],
          "material": "metal_black",
          "shape": "box",
          "size": [
-          50,
-          50,
-          360
+          32,
+          32,
+          362
+         ]
+        },
+        {
+         "at": [
+          0,
+          -255,
+          334
+         ],
+         "material": "metal_black",
+         "shape": "box",
+         "size": [
+          980,
+          20,
+          28
+         ]
+        },
+        {
+         "at": [
+          0,
+          255,
+          334
+         ],
+         "material": "metal_black",
+         "shape": "box",
+         "size": [
+          980,
+          20,
+          28
+         ]
+        },
+        {
+         "at": [
+          -505,
+          0,
+          334
+         ],
+         "material": "metal_black",
+         "shape": "box",
+         "size": [
+          20,
+          480,
+          28
+         ]
+        },
+        {
+         "at": [
+          505,
+          0,
+          334
+         ],
+         "material": "metal_black",
+         "shape": "box",
+         "size": [
+          20,
+          480,
+          28
          ]
         }
        ],
@@ -5010,212 +5583,334 @@
        "parts": [
         {
          "at": [
-          -1010,
-          -400,
+          -995,
+          -395,
           0
          ],
          "material": "metal_black",
          "shape": "cylinder",
          "size": [
-          36,
-          36,
-          90
+          34,
+          34,
+          92
          ],
-         "taper": 0.8
+         "taper": 0.7
         },
         {
          "at": [
-          -1010,
-          400,
+          -995,
+          395,
           0
          ],
          "material": "metal_black",
          "shape": "cylinder",
          "size": [
-          36,
-          36,
-          90
+          34,
+          34,
+          92
          ],
-         "taper": 0.8
+         "taper": 0.7
         },
         {
          "at": [
-          1010,
-          -400,
+          995,
+          -395,
           0
          ],
          "material": "metal_black",
          "shape": "cylinder",
          "size": [
-          36,
-          36,
-          90
+          34,
+          34,
+          92
          ],
-         "taper": 0.8
+         "taper": 0.7
         },
         {
          "at": [
-          1010,
-          400,
+          995,
+          395,
           0
          ],
          "material": "metal_black",
          "shape": "cylinder",
          "size": [
-          36,
-          36,
-          90
+          34,
+          34,
+          92
          ],
-         "taper": 0.8
+         "taper": 0.7
         },
         {
          "at": [
           0,
-          0,
+          5,
           90
          ],
          "material": "fabric_sofa_stone",
-         "radius": 40,
+         "radius": 22,
          "shape": "rounded_box",
          "size": [
-          2140,
-          920,
-          300
+          1824,
+          880,
+          190
          ]
         },
         {
          "at": [
           -985,
           0,
-          90
+          88
          ],
          "material": "fabric_sofa_stone",
-         "radius": 60,
-         "shape": "rounded_box",
+         "sections": [
+          [
+           0,
+           162,
+           912,
+           0,
+           0,
+           9
+          ],
+          [
+           14,
+           170,
+           920,
+           0,
+           0,
+           9
+          ],
+          [
+           472,
+           170,
+           920,
+           0,
+           0,
+           9
+          ],
+          [
+           504,
+           160,
+           910,
+           0,
+           0,
+           8
+          ],
+          [
+           522,
+           130,
+           880,
+           0,
+           0,
+           7
+          ],
+          [
+           530,
+           86,
+           836,
+           0,
+           0,
+           6
+          ]
+         ],
+         "shape": "loft",
          "size": [
           170,
           920,
-          540
+          530
          ]
         },
         {
          "at": [
           985,
           0,
-          90
+          88
          ],
          "material": "fabric_sofa_stone",
-         "radius": 60,
-         "shape": "rounded_box",
+         "sections": [
+          [
+           0,
+           162,
+           912,
+           0,
+           0,
+           9
+          ],
+          [
+           14,
+           170,
+           920,
+           0,
+           0,
+           9
+          ],
+          [
+           472,
+           170,
+           920,
+           0,
+           0,
+           9
+          ],
+          [
+           504,
+           160,
+           910,
+           0,
+           0,
+           8
+          ],
+          [
+           522,
+           130,
+           880,
+           0,
+           0,
+           7
+          ],
+          [
+           530,
+           86,
+           836,
+           0,
+           0,
+           6
+          ]
+         ],
+         "shape": "loft",
          "size": [
           170,
           920,
-          540
+          530
          ]
         },
         {
          "at": [
           0,
-          350,
+          375,
           90
          ],
          "material": "fabric_sofa_stone",
          "radius": 60,
          "shape": "rounded_box",
          "size": [
-          1820,
-          220,
-          650
+          1824,
+          170,
+          705
          ]
         },
         {
          "at": [
           -600,
-          -70,
-          385
+          -90,
+          272
          ],
+         "ear": -0.05,
+         "edge": 0.6,
          "material": "fabric_sofa_stone",
-         "radius": 55,
-         "shape": "rounded_box",
+         "shape": "cushion",
          "size": [
-          592,
-          650,
-          165
+          596,
+          715,
+          195
          ]
         },
         {
          "at": [
           -600,
-          130,
-          540
+          175,
+          445
          ],
+         "axis": "y",
+         "ear": -0.07,
+         "edge": 0.3,
          "material": "fabric_sofa_stone",
-         "radius": 85,
-         "shape": "rounded_box",
+         "rot": [
+          -10,
+          0,
+          0
+         ],
+         "shape": "cushion",
          "size": [
-          586,
-          210,
-          400
+          592,
+          235,
+          485
          ]
         },
         {
          "at": [
           0,
-          -70,
-          385
+          -90,
+          272
          ],
+         "ear": -0.05,
+         "edge": 0.6,
          "material": "fabric_sofa_stone",
-         "radius": 55,
-         "shape": "rounded_box",
+         "shape": "cushion",
          "size": [
-          592,
-          650,
-          165
+          596,
+          715,
+          195
          ]
         },
         {
          "at": [
           0,
-          130,
-          540
+          175,
+          445
          ],
+         "axis": "y",
+         "ear": -0.07,
+         "edge": 0.3,
          "material": "fabric_sofa_stone",
-         "radius": 85,
-         "shape": "rounded_box",
-         "size": [
-          586,
-          210,
-          400
-         ]
-        },
-        {
-         "at": [
-          600,
-          -70,
-          385
+         "rot": [
+          -10,
+          0,
+          0
          ],
-         "material": "fabric_sofa_stone",
-         "radius": 55,
-         "shape": "rounded_box",
+         "shape": "cushion",
          "size": [
           592,
-          650,
-          165
+          235,
+          485
          ]
         },
         {
          "at": [
           600,
-          130,
-          540
+          -90,
+          272
          ],
+         "ear": -0.05,
+         "edge": 0.6,
          "material": "fabric_sofa_stone",
-         "radius": 85,
-         "shape": "rounded_box",
+         "shape": "cushion",
          "size": [
-          586,
-          210,
-          400
+          596,
+          715,
+          195
+         ]
+        },
+        {
+         "at": [
+          600,
+          175,
+          445
+         ],
+         "axis": "y",
+         "ear": -0.07,
+         "edge": 0.3,
+         "material": "fabric_sofa_stone",
+         "rot": [
+          -10,
+          0,
+          0
+         ],
+         "shape": "cushion",
+         "size": [
+          592,
+          235,
+          485
          ]
         }
        ],
@@ -6651,9 +7346,51 @@
    "original_house": "brick_original_red"
   },
   "external": {
+   "credits": [
+    {
+     "creator": "ambientCG (Lennart Demes)",
+     "licence": "CC0-1.0",
+     "line": "Bricks 085 by ambientCG (Lennart Demes) (CC0 1.0)",
+     "source_url": "https://ambientcg.com/view?id=Bricks085",
+     "title": "Bricks 085"
+    },
+    {
+     "creator": "ambientCG (Lennart Demes)",
+     "licence": "CC0-1.0",
+     "line": "Bricks 094 by ambientCG (Lennart Demes) (CC0 1.0)",
+     "source_url": "https://ambientcg.com/view?id=Bricks094",
+     "title": "Bricks 094"
+    },
+    {
+     "creator": "ambientCG (Lennart Demes)",
+     "licence": "CC0-1.0",
+     "line": "Carpet 016 by ambientCG (Lennart Demes) (CC0 1.0)",
+     "source_url": "https://ambientcg.com/view?id=Carpet016",
+     "title": "Carpet 016"
+    },
+    {
+     "creator": "ambientCG (Lennart Demes)",
+     "licence": "CC0-1.0",
+     "line": "Plaster 001 by ambientCG (Lennart Demes) (CC0 1.0)",
+     "source_url": "https://ambientcg.com/view?id=Plaster001",
+     "title": "Plaster 001"
+    },
+    {
+     "creator": "ambientCG (Lennart Demes)",
+     "licence": "CC0-1.0",
+     "line": "Tiles 131 by ambientCG (Lennart Demes) (CC0 1.0)",
+     "source_url": "https://ambientcg.com/view?id=Tiles131",
+     "title": "Tiles 131"
+    },
+    {
+     "creator": "ambientCG (Lennart Demes)",
+     "licence": "CC0-1.0",
+     "line": "Wood Floor 051 by ambientCG (Lennart Demes) (CC0 1.0)",
+     "source_url": "https://ambientcg.com/view?id=WoodFloor051",
+     "title": "Wood Floor 051"
+    }
+   ],
    "files": [
-    "assets/furniture/q_toilet/desktop.glb",
-    "assets/furniture/q_toilet/mobile.glb",
     "assets/materials/acg_bricks085/color.ktx2",
     "assets/materials/acg_bricks085/color_512.ktx2",
     "assets/materials/acg_bricks085/normal.ktx2",
@@ -6693,10 +7430,6 @@
    ],
    "missing": {},
    "used": {
-    "bathroom.toilet.01": {
-     "asset": "q_toilet",
-     "kind": "model"
-    },
     "brick.uk_red.01": {
      "asset": "acg_bricks085",
      "kind": "material"
@@ -8210,6 +8943,26 @@
     },
     "roughness": 0.5
    },
+   "wool_throw_clay": {
+    "color": "#d9b9a6",
+    "family": "fabric",
+    "label": "Clay wool throw",
+    "mapping": "world_box",
+    "normal": 0.6,
+    "pattern": {
+     "scale_m": [
+      0.1,
+      0.1
+     ],
+     "type": "carpet"
+    },
+    "quality": {
+     "desktop": 512,
+     "mobile": 512
+    },
+    "roughness": 0.95,
+    "sheen": 0.5
+   },
    "wool_throw_oat": {
     "color": "#c9bba3",
     "family": "fabric",
@@ -8719,60 +9472,386 @@
       {
        "at": [
         0,
-        0,
+        8,
         250
        ],
        "material": "timber_oak_furniture",
-       "radius": 8,
-       "shape": "rounded_box",
+       "shape": "box",
        "size": [
-        480,
-        360,
-        470
+        494,
+        364,
+        380
        ]
       },
       {
        "at": [
         0,
-        -10,
-        720
+        -173,
+        256
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        486,
+        6,
+        458
+       ]
+      },
+      {
+       "at": [
+        -238,
+        8,
+        630
+       ],
+       "material": "timber_oak_furniture",
+       "shape": "box",
+       "size": [
+        18,
+        364,
+        90
+       ]
+      },
+      {
+       "at": [
+        238,
+        8,
+        630
+       ],
+       "material": "timber_oak_furniture",
+       "shape": "box",
+       "size": [
+        18,
+        364,
+        90
+       ]
+      },
+      {
+       "at": [
+        0,
+        -184,
+        253
+       ],
+       "material": "timber_oak_furniture",
+       "radius": 3,
+       "shape": "rounded_box",
+       "size": [
+        492,
+        20,
+        460
+       ]
+      },
+      {
+       "at": [
+        0,
+        -207,
+        668
+       ],
+       "axis": "x",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        210,
+        10,
+        10
+       ]
+      },
+      {
+       "at": [
+        -84,
+        -199,
+        670
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        18,
+        8
+       ]
+      },
+      {
+       "at": [
+        84,
+        -199,
+        670
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        18,
+        8
+       ]
+      },
+      {
+       "at": [
+        0,
+        0,
+        718
        ],
        "material": "ceramic_white",
-       "radius": 25,
-       "shape": "rounded_box",
+       "sections": [
+        [
+         0,
+         170.5,
+         121.7,
+         0,
+         -35,
+         3
+        ],
+        [
+         1.2,
+         291.4,
+         215.3,
+         0,
+         -35,
+         4
+        ],
+        [
+         1,
+         310,
+         234,
+         0,
+         -35,
+         4.2
+        ],
+        [
+         2,
+         492,
+         382,
+         0,
+         0,
+         22
+        ],
+        [
+         67,
+         499,
+         389,
+         0,
+         0,
+         18
+        ],
+        [
+         127,
+         500,
+         390,
+         0,
+         0,
+         18
+        ],
+        [
+         132,
+         491,
+         381,
+         0,
+         0,
+         18
+        ],
+        [
+         131,
+         324,
+         248,
+         0,
+         -35,
+         4.5
+        ],
+        [
+         120,
+         310,
+         234,
+         0,
+         -35,
+         4.2
+        ],
+        [
+         48,
+         254.2,
+         182.5,
+         0,
+         -35,
+         3.4
+        ],
+        [
+         12,
+         139.5,
+         98.3,
+         0,
+         -35,
+         2.6
+        ]
+       ],
+       "shape": "loft",
        "size": [
         500,
         390,
-        130
+        132
        ]
       },
       {
        "at": [
         0,
-        130,
-        850
+        -35,
+        730
        ],
        "material": "metal_chrome",
-       "shape": "cylinder",
+       "sections": [
+        [
+         0,
+         46,
+         46
+        ],
+        [
+         3,
+         44,
+         44
+        ]
+       ],
+       "shape": "loft",
        "size": [
-        28,
-        28,
-        150
+        46,
+        46,
+        3
        ]
       },
       {
        "at": [
         0,
-        75,
-        975
+        148,
+        848
        ],
-       "axis": "y",
        "material": "metal_chrome",
-       "shape": "cylinder",
+       "sections": [
+        [
+         0,
+         50,
+         50
+        ],
+        [
+         4,
+         50,
+         50
+        ],
+        [
+         10,
+         34,
+         34
+        ],
+        [
+         130,
+         32,
+         32
+        ],
+        [
+         135,
+         24,
+         24
+        ]
+       ],
+       "shape": "loft",
        "size": [
-        24,
-        110,
-        24
+        50,
+        50,
+        135
+       ]
+      },
+      {
+       "at": [
+        0,
+        101,
+        928.6
+       ],
+       "material": "metal_chrome",
+       "rot": [
+        5,
+        0,
+        0
+       ],
+       "sections": [
+        [
+         0,
+         24,
+         110,
+         0,
+         0,
+         5
+        ],
+        [
+         4,
+         26,
+         114,
+         0,
+         0,
+         5
+        ],
+        [
+         13,
+         26,
+         114,
+         0,
+         0,
+         5
+        ],
+        [
+         17,
+         22,
+         110,
+         0,
+         0,
+         5
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        26,
+        114,
+        17
+       ]
+      },
+      {
+       "at": [
+        0,
+        128,
+        983
+       ],
+       "material": "metal_chrome",
+       "rot": [
+        -8,
+        0,
+        0
+       ],
+       "sections": [
+        [
+         0,
+         16,
+         62,
+         0,
+         0,
+         4
+        ],
+        [
+         7,
+         18,
+         66,
+         0,
+         0,
+         4
+        ],
+        [
+         10,
+         12,
+         58,
+         0,
+         0,
+         4
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        18,
+        66,
+        10
        ]
       }
      ],
@@ -8807,39 +9886,163 @@
        "size": [
         1200,
         1200,
-        545
+        92
        ]
       },
       {
        "at": [
-        -560,
-        560,
-        0
+        -600,
+        600,
+        90
        ],
-       "material": "bath_enamel_inner",
+       "material": "ceramic_white",
+       "outline": "quarter",
        "quadrant": [
         1,
         -1
        ],
-       "shape": "quarter_cylinder",
+       "sections": [
+        [
+         0,
+         0
+        ],
+        [
+         410,
+         0
+        ],
+        [
+         458,
+         0
+        ],
+        [
+         470,
+         7
+        ],
+        [
+         468,
+         92
+        ],
+        [
+         448,
+         108
+        ],
+        [
+         260,
+         150
+        ],
+        [
+         120,
+         196
+        ],
+        [
+         82,
+         250
+        ]
+       ],
+       "shape": "loft",
        "size": [
-        1060,
-        1060,
-        548
+        1200,
+        1200,
+        470
        ]
       },
       {
        "at": [
-        -470,
-        470,
-        548
+        -170,
+        170,
+        172
+       ],
+       "material": "metal_chrome",
+       "sections": [
+        [
+         0,
+         60,
+         60
+        ],
+        [
+         4,
+         56,
+         56
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        60,
+        60,
+        4
+       ]
+      },
+      {
+       "at": [
+        -538,
+        538,
+        558
        ],
        "material": "metal_chrome",
        "shape": "cylinder",
        "size": [
-        40,
-        40,
-        120
+        38,
+        38,
+        105
+       ]
+      },
+      {
+       "at": [
+        -538,
+        538,
+        645
+       ],
+       "material": "metal_chrome",
+       "shape": "cylinder",
+       "size": [
+        38,
+        38,
+        22
+       ]
+      },
+      {
+       "at": [
+        -488,
+        488,
+        634
+       ],
+       "material": "metal_chrome",
+       "rot": [
+        0,
+        0,
+        45
+       ],
+       "sections": [
+        [
+         0,
+         22,
+         150,
+         0,
+         0,
+         5
+        ],
+        [
+         14,
+         24,
+         154,
+         0,
+         0,
+         5
+        ],
+        [
+         18,
+         18,
+         148,
+         0,
+         0,
+         5
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        24,
+        154,
+        18
        ]
       }
      ],
@@ -8861,86 +10064,198 @@
      "parts": [
       {
        "at": [
-        0,
-        0,
+        -660,
+        -905,
         0
        ],
-       "material": "fabric_oatmeal",
-       "shape": "box",
+       "material": "metal_black",
+       "shape": "cylinder",
        "size": [
-        1500,
-        2050,
-        300
-       ]
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
+      },
+      {
+       "at": [
+        660,
+        -905,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
       },
       {
        "at": [
         0,
-        0,
-        300
+        -25,
+        70
        ],
-       "material": "linen_white",
-       "shape": "box",
+       "material": "fabric_oatmeal",
+       "radius": 34,
+       "shape": "rounded_box",
        "size": [
-        1450,
-        1950,
+        1480,
+        1980,
         230
        ]
       },
       {
        "at": [
         0,
-        990,
-        0
-       ],
-       "material": "fabric_oatmeal",
-       "shape": "box",
-       "size": [
-        1500,
-        70,
-        1000
-       ]
-      },
-      {
-       "at": [
-        -350,
-        800,
-        530
+        -30,
+        296
        ],
        "material": "linen_white",
-       "shape": "box",
+       "radius": 60,
+       "shape": "rounded_box",
        "size": [
-        600,
-        350,
-        120
-       ]
-      },
-      {
-       "at": [
-        350,
-        800,
-        530
-       ],
-       "material": "linen_white",
-       "shape": "box",
-       "size": [
-        600,
-        350,
-        120
+        1410,
+        1920,
+        204
        ]
       },
       {
        "at": [
         0,
-        -300,
-        530
+        977,
+        0
+       ],
+       "material": "fabric_oatmeal",
+       "sections": [
+        [
+         0,
+         1494,
+         88,
+         0,
+         0,
+         9
+        ],
+        [
+         955,
+         1500,
+         92,
+         0,
+         0,
+         9
+        ],
+        [
+         988,
+         1484,
+         78,
+         0,
+         0,
+         8
+        ],
+        [
+         1000,
+         1454,
+         48,
+         0,
+         0,
+         7
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        1500,
+        92,
+        1000
+       ]
+      },
+      {
+       "at": [
+        0,
+        -330,
+        235
+       ],
+       "hang": [
+        262,
+        250,
+        0
        ],
        "material": "fabric_light_grey",
-       "shape": "box",
+       "seed": 1,
+       "shape": "drape",
        "size": [
-        1480,
-        1300,
-        30
+        1546,
+        1420,
+        318
+       ],
+       "wave": 18,
+       "wrinkle": 13
+      },
+      {
+       "at": [
+        0,
+        250,
+        262
+       ],
+       "hang": [
+        236,
+        0,
+        0
+       ],
+       "material": "linen_white",
+       "seed": 5,
+       "shape": "drape",
+       "size": [
+        1556,
+        300,
+        303
+       ],
+       "wave": 14,
+       "wrinkle": 9
+      },
+      {
+       "at": [
+        -355,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        640,
+        190,
+        440
+       ]
+      },
+      {
+       "at": [
+        355,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        640,
+        190,
+        440
        ]
       }
      ],
@@ -8962,63 +10277,33 @@
      "parts": [
       {
        "at": [
-        0,
-        990,
+        -690,
+        -905,
         0
        ],
-       "material": "fabric_oatmeal",
-       "radius": 45,
-       "shape": "rounded_box",
+       "material": "metal_black",
+       "shape": "cylinder",
        "size": [
-        1620,
-        120,
-        1050
-       ]
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
       },
       {
        "at": [
-        -480,
-        925,
-        330
+        690,
+        -905,
+        0
        ],
-       "material": "fabric_light_grey",
-       "radius": 18,
-       "shape": "rounded_box",
+       "material": "metal_black",
+       "shape": "cylinder",
        "size": [
-        300,
-        40,
-        640
-       ]
-      },
-      {
-       "at": [
-        0,
-        925,
-        330
+        46,
+        46,
+        72
        ],
-       "material": "fabric_light_grey",
-       "radius": 18,
-       "shape": "rounded_box",
-       "size": [
-        300,
-        40,
-        640
-       ]
-      },
-      {
-       "at": [
-        480,
-        925,
-        330
-       ],
-       "material": "fabric_light_grey",
-       "radius": 18,
-       "shape": "rounded_box",
-       "size": [
-        300,
-        40,
-        640
-       ]
+       "taper": 0.75
       },
       {
        "at": [
@@ -9027,7 +10312,7 @@
         70
        ],
        "material": "fabric_oatmeal",
-       "radius": 40,
+       "radius": 34,
        "shape": "rounded_box",
        "size": [
         1540,
@@ -9037,180 +10322,566 @@
       },
       {
        "at": [
-        -700,
-        -905,
-        0
+        0,
+        -30,
+        296
        ],
-       "material": "metal_black",
-       "shape": "box",
+       "material": "linen_white",
+       "radius": 60,
+       "shape": "rounded_box",
        "size": [
-        60,
-        60,
-        70
+        1470,
+        1920,
+        204
        ]
       },
       {
        "at": [
-        700,
+        0,
+        977,
+        0
+       ],
+       "material": "fabric_oatmeal",
+       "sections": [
+        [
+         0,
+         1614,
+         88,
+         0,
+         0,
+         9
+        ],
+        [
+         1005,
+         1620,
+         92,
+         0,
+         0,
+         9
+        ],
+        [
+         1038,
+         1604,
+         78,
+         0,
+         0,
+         8
+        ],
+        [
+         1050,
+         1574,
+         48,
+         0,
+         0,
+         7
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        1620,
+        92,
+        1050
+       ]
+      },
+      {
+       "at": [
+        -526.7,
+        925,
+        330
+       ],
+       "axis": "y",
+       "ear": -0.03,
+       "edge": 0.35,
+       "material": "fabric_light_grey",
+       "rot": [
+        0,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        524.7,
+        74,
+        688
+       ]
+      },
+      {
+       "at": [
+        0,
+        925,
+        330
+       ],
+       "axis": "y",
+       "ear": -0.03,
+       "edge": 0.35,
+       "material": "fabric_light_grey",
+       "rot": [
+        0,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        524.7,
+        74,
+        688
+       ]
+      },
+      {
+       "at": [
+        526.7,
+        925,
+        330
+       ],
+       "axis": "y",
+       "ear": -0.03,
+       "edge": 0.35,
+       "material": "fabric_light_grey",
+       "rot": [
+        0,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        524.7,
+        74,
+        688
+       ]
+      },
+      {
+       "at": [
+        0,
+        -330,
+        235
+       ],
+       "hang": [
+        262,
+        250,
+        0
+       ],
+       "material": "linen_white",
+       "seed": 1,
+       "shape": "drape",
+       "size": [
+        1606,
+        1420,
+        318
+       ],
+       "wave": 18,
+       "wrinkle": 13
+      },
+      {
+       "at": [
+        0,
+        250,
+        262
+       ],
+       "hang": [
+        236,
+        0,
+        0
+       ],
+       "material": "linen_white",
+       "seed": 5,
+       "shape": "drape",
+       "size": [
+        1616,
+        300,
+        303
+       ],
+       "wave": 14,
+       "wrinkle": 9
+      },
+      {
+       "at": [
+        0,
+        -650,
+        285
+       ],
+       "hang": [
+        215,
+        0,
+        0
+       ],
+       "material": "wool_throw_oat",
+       "seed": 3,
+       "shape": "drape",
+       "size": [
+        1628,
+        470,
+        285
+       ],
+       "wave": 14,
+       "wrinkle": 8
+      },
+      {
+       "at": [
+        -380,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        690,
+        190,
+        440
+       ]
+      },
+      {
+       "at": [
+        380,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        690,
+        190,
+        440
+       ]
+      },
+      {
+       "at": [
+        -370,
+        610,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_natural",
+       "rot": [
+        -24,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        600,
+        165,
+        390
+       ]
+      },
+      {
+       "at": [
+        370,
+        610,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_natural",
+       "rot": [
+        -24,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        600,
+        165,
+        390
+       ]
+      },
+      {
+       "at": [
+        -205,
+        470,
+        520
+       ],
+       "axis": "y",
+       "chop": 0.07,
+       "ear": 0.05,
+       "edge": 0,
+       "material": "fabric_cushion_sage",
+       "rot": [
+        -26,
+        0,
+        5
+       ],
+       "shape": "cushion",
+       "size": [
+        400,
+        130,
+        400
+       ]
+      },
+      {
+       "at": [
+        200,
+        470,
+        520
+       ],
+       "axis": "y",
+       "chop": 0.07,
+       "ear": 0.05,
+       "edge": 0,
+       "material": "fabric_oatmeal",
+       "rot": [
+        -26,
+        0,
+        -6
+       ],
+       "shape": "cushion",
+       "size": [
+        400,
+        130,
+        400
+       ]
+      }
+     ],
+     "under_stair": null
+    },
+    "bed_double_warm": {
+     "category": "bedroom",
+     "dims": [
+      1500,
+      2050,
+      1000
+     ],
+     "fitted": null,
+     "fixed": false,
+     "id": "bed_double_warm",
+     "label": "Double bed, natural linen bedding, clay throw",
+     "license": "original - authored for this project (procedural parameters / primitive geometry); no third-party asset",
+     "mount": null,
+     "parts": [
+      {
+       "at": [
+        -660,
         -905,
         0
        ],
        "material": "metal_black",
-       "shape": "box",
+       "shape": "cylinder",
        "size": [
-        60,
-        60,
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
+      },
+      {
+       "at": [
+        660,
+        -905,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
+      },
+      {
+       "at": [
+        0,
+        -25,
         70
+       ],
+       "material": "fabric_oatmeal",
+       "radius": 34,
+       "shape": "rounded_box",
+       "size": [
+        1480,
+        1980,
+        230
        ]
       },
       {
        "at": [
         0,
         -30,
-        300
+        296
        ],
        "material": "linen_white",
-       "radius": 55,
+       "radius": 60,
        "shape": "rounded_box",
        "size": [
-        1480,
+        1410,
         1920,
-        200
+        204
        ]
       },
       {
        "at": [
         0,
-        -260,
-        480
-       ],
-       "material": "linen_white",
-       "radius": 34,
-       "shape": "rounded_box",
-       "size": [
-        1520,
-        1500,
-        70
-       ]
-      },
-      {
-       "at": [
-        0,
-        -790,
-        420
-       ],
-       "material": "linen_white",
-       "radius": 50,
-       "shape": "rounded_box",
-       "size": [
-        1560,
-        260,
-        120
-       ]
-      },
-      {
-       "at": [
-        0,
-        -560,
-        545
-       ],
-       "material": "wool_throw_oat",
-       "radius": 14,
-       "shape": "rounded_box",
-       "size": [
-        1500,
-        420,
-        36
-       ]
-      },
-      {
-       "at": [
-        -380,
-        760,
-        500
-       ],
-       "material": "linen_white",
-       "radius": 70,
-       "shape": "rounded_box",
-       "size": [
-        640,
-        170,
-        400
-       ]
-      },
-      {
-       "at": [
-        380,
-        760,
-        500
-       ],
-       "material": "linen_white",
-       "radius": 70,
-       "shape": "rounded_box",
-       "size": [
-        640,
-        170,
-        400
-       ]
-      },
-      {
-       "at": [
-        -380,
-        640,
-        590
-       ],
-       "material": "linen_natural",
-       "radius": 65,
-       "shape": "rounded_box",
-       "size": [
-        560,
-        150,
-        360
-       ]
-      },
-      {
-       "at": [
-        380,
-        640,
-        590
-       ],
-       "material": "linen_natural",
-       "radius": 65,
-       "shape": "rounded_box",
-       "size": [
-        560,
-        150,
-        360
-       ]
-      },
-      {
-       "at": [
-        -170,
-        560,
-        640
-       ],
-       "material": "fabric_cushion_sage",
-       "radius": 50,
-       "shape": "rounded_box",
-       "size": [
-        400,
-        110,
-        300
-       ]
-      },
-      {
-       "at": [
-        170,
-        560,
-        640
+        977,
+        0
        ],
        "material": "fabric_oatmeal",
-       "radius": 50,
-       "shape": "rounded_box",
+       "sections": [
+        [
+         0,
+         1494,
+         88,
+         0,
+         0,
+         9
+        ],
+        [
+         955,
+         1500,
+         92,
+         0,
+         0,
+         9
+        ],
+        [
+         988,
+         1484,
+         78,
+         0,
+         0,
+         8
+        ],
+        [
+         1000,
+         1454,
+         48,
+         0,
+         0,
+         7
+        ]
+       ],
+       "shape": "loft",
        "size": [
-        400,
-        110,
-        300
+        1500,
+        92,
+        1000
+       ]
+      },
+      {
+       "at": [
+        0,
+        -330,
+        235
+       ],
+       "hang": [
+        262,
+        250,
+        0
+       ],
+       "material": "linen_natural",
+       "seed": 1,
+       "shape": "drape",
+       "size": [
+        1546,
+        1420,
+        318
+       ],
+       "wave": 18,
+       "wrinkle": 13
+      },
+      {
+       "at": [
+        0,
+        250,
+        262
+       ],
+       "hang": [
+        236,
+        0,
+        0
+       ],
+       "material": "linen_white",
+       "seed": 5,
+       "shape": "drape",
+       "size": [
+        1556,
+        300,
+        303
+       ],
+       "wave": 14,
+       "wrinkle": 9
+      },
+      {
+       "at": [
+        0,
+        -650,
+        285
+       ],
+       "hang": [
+        215,
+        0,
+        0
+       ],
+       "material": "wool_throw_clay",
+       "seed": 3,
+       "shape": "drape",
+       "size": [
+        1568,
+        470,
+        285
+       ],
+       "wave": 14,
+       "wrinkle": 8
+      },
+      {
+       "at": [
+        -355,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        640,
+        190,
+        440
+       ]
+      },
+      {
+       "at": [
+        355,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        640,
+        190,
+        440
        ]
       }
      ],
@@ -9232,58 +10903,176 @@
      "parts": [
       {
        "at": [
-        0,
-        0,
+        -385,
+        -905,
         0
        ],
-       "material": "fabric_oatmeal",
-       "shape": "box",
+       "material": "metal_black",
+       "shape": "cylinder",
        "size": [
-        950,
-        2050,
-        300
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
+      },
+      {
+       "at": [
+        385,
+        -905,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        46,
+        46,
+        72
+       ],
+       "taper": 0.75
+      },
+      {
+       "at": [
+        0,
+        -25,
+        70
+       ],
+       "material": "fabric_oatmeal",
+       "radius": 34,
+       "shape": "rounded_box",
+       "size": [
+        930,
+        1980,
+        230
        ]
       },
       {
        "at": [
         0,
-        0,
-        300
+        -30,
+        296
        ],
        "material": "linen_white",
-       "shape": "box",
+       "radius": 60,
+       "shape": "rounded_box",
        "size": [
-        900,
-        1950,
-        220
+        860,
+        1920,
+        204
        ]
       },
       {
        "at": [
         0,
-        990,
+        977,
         0
        ],
        "material": "fabric_oatmeal",
-       "shape": "box",
+       "sections": [
+        [
+         0,
+         944,
+         88,
+         0,
+         0,
+         9
+        ],
+        [
+         855,
+         950,
+         92,
+         0,
+         0,
+         9
+        ],
+        [
+         888,
+         934,
+         78,
+         0,
+         0,
+         8
+        ],
+        [
+         900,
+         904,
+         48,
+         0,
+         0,
+         7
+        ]
+       ],
+       "shape": "loft",
        "size": [
         950,
-        70,
+        92,
         900
        ]
       },
       {
        "at": [
         0,
-        800,
-        520
+        -330,
+        235
+       ],
+       "hang": [
+        262,
+        250,
+        0
        ],
        "material": "linen_white",
-       "shape": "box",
+       "seed": 1,
+       "shape": "drape",
        "size": [
-        600,
-        330,
-        110
+        996,
+        1420,
+        318
+       ],
+       "wave": 18,
+       "wrinkle": 13
+      },
+      {
+       "at": [
+        0,
+        250,
+        262
+       ],
+       "hang": [
+        236,
+        0,
+        0
+       ],
+       "material": "linen_white",
+       "seed": 5,
+       "shape": "drape",
+       "size": [
+        1006,
+        300,
+        303
+       ],
+       "wave": 14,
+       "wrinkle": 9
+      },
+      {
+       "at": [
+        0,
+        775,
+        492
+       ],
+       "axis": "y",
+       "ear": 0.03,
+       "edge": 0,
+       "material": "linen_white",
+       "rot": [
+        -19,
+        0,
+        0
+       ],
+       "shape": "cushion",
+       "size": [
+        680,
+        190,
+        440
        ]
       }
      ],
@@ -9305,16 +11094,147 @@
      "parts": [
       {
        "at": [
-        0,
-        0,
+        -197,
+        -172,
         0
        ],
-       "material": "timber_oak_furniture",
+       "material": "metal_black",
        "shape": "box",
        "size": [
+        26,
+        26,
+        120
+       ]
+      },
+      {
+       "at": [
+        -197,
+        172,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        26,
+        26,
+        120
+       ]
+      },
+      {
+       "at": [
+        197,
+        -172,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        26,
+        26,
+        120
+       ]
+      },
+      {
+       "at": [
+        197,
+        172,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        26,
+        26,
+        120
+       ]
+      },
+      {
+       "at": [
+        0,
+        6,
+        118
+       ],
+       "material": "timber_oak_furniture",
+       "radius": 5,
+       "shape": "rounded_box",
+       "size": [
         450,
-        400,
-        550
+        388,
+        432
+       ]
+      },
+      {
+       "at": [
+        0,
+        -190,
+        134
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        420,
+        6,
+        394
+       ]
+      },
+      {
+       "at": [
+        0,
+        -191,
+        136
+       ],
+       "material": "timber_oak_furniture",
+       "radius": 3,
+       "shape": "rounded_box",
+       "size": [
+        416,
+        18,
+        192
+       ]
+      },
+      {
+       "at": [
+        0,
+        -208,
+        289
+       ],
+       "axis": "x",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        130,
+        9,
+        9
+       ]
+      },
+      {
+       "at": [
+        0,
+        -191,
+        334
+       ],
+       "material": "timber_oak_furniture",
+       "radius": 3,
+       "shape": "rounded_box",
+       "size": [
+        416,
+        18,
+        192
+       ]
+      },
+      {
+       "at": [
+        0,
+        -208,
+        487
+       ],
+       "axis": "x",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        130,
+        9,
+        9
        ]
       }
      ],
@@ -9341,11 +11261,101 @@
         2270
        ],
        "material": "lamp_shade_warm",
-       "shape": "cylinder",
+       "sections": [
+        [
+         0,
+         330,
+         330
+        ],
+        [
+         2,
+         340,
+         340
+        ],
+        [
+         58,
+         340,
+         340
+        ],
+        [
+         60,
+         334,
+         334
+        ]
+       ],
+       "shape": "loft",
        "size": [
         340,
         340,
         60
+       ]
+      },
+      {
+       "at": [
+        0,
+        0,
+        2266
+       ],
+       "material": "lamp_shade_warm",
+       "sections": [
+        [
+         0,
+         296,
+         296
+        ],
+        [
+         4,
+         316,
+         316
+        ],
+        [
+         6,
+         318,
+         318
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        318,
+        318,
+        6
+       ]
+      },
+      {
+       "at": [
+        0,
+        0,
+        2268
+       ],
+       "material": "metal_brushed",
+       "open": true,
+       "sections": [
+        [
+         0,
+         342,
+         342
+        ],
+        [
+         0,
+         348,
+         348
+        ],
+        [
+         7,
+         348,
+         348
+        ],
+        [
+         7,
+         341,
+         341
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        348,
+        348,
+        7
        ]
       }
      ],
@@ -9367,16 +11377,459 @@
      "parts": [
       {
        "at": [
-        0,
-        0,
+        -405,
+        -180,
         0
        ],
-       "material": "timber_oak_furniture",
+       "material": "metal_black",
        "shape": "box",
        "size": [
+        34,
+        34,
+        70
+       ]
+      },
+      {
+       "at": [
+        -405,
+        180,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        34,
+        34,
+        70
+       ]
+      },
+      {
+       "at": [
+        405,
+        -180,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        34,
+        34,
+        70
+       ]
+      },
+      {
+       "at": [
+        405,
+        180,
+        0
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        34,
+        34,
+        70
+       ]
+      },
+      {
+       "at": [
+        0,
+        9,
+        70
+       ],
+       "material": "timber_oak_furniture",
+       "radius": 4,
+       "shape": "rounded_box",
+       "size": [
         900,
-        450,
-        850
+        432,
+        780
+       ]
+      },
+      {
+       "at": [
+        0,
+        -207.5,
+        84
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        870,
+        1.6,
+        752
+       ]
+      },
+      {
+       "at": [
+        0,
+        -215.5,
+        86
+       ],
+       "material": "timber_oak_furniture",
+       "sections": [
+        [
+         0,
+         859,
+         12,
+         0,
+         0,
+         8
+        ],
+        [
+         1.5,
+         862,
+         15,
+         0,
+         0,
+         8
+        ],
+        [
+         181.5,
+         862,
+         15,
+         0,
+         0,
+         8
+        ],
+        [
+         183,
+         859,
+         12,
+         0,
+         0,
+         8
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        862,
+        15,
+        183
+       ]
+      },
+      {
+       "at": [
+        0,
+        -253,
+        227
+       ],
+       "axis": "x",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        220,
+        9,
+        9
+       ]
+      },
+      {
+       "at": [
+        -83.6,
+        -238,
+        228.5
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        30,
+        8
+       ]
+      },
+      {
+       "at": [
+        83.6,
+        -238,
+        228.5
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        30,
+        8
+       ]
+      },
+      {
+       "at": [
+        0,
+        -215.5,
+        273
+       ],
+       "material": "timber_oak_furniture",
+       "sections": [
+        [
+         0,
+         859,
+         12,
+         0,
+         0,
+         8
+        ],
+        [
+         1.5,
+         862,
+         15,
+         0,
+         0,
+         8
+        ],
+        [
+         181.5,
+         862,
+         15,
+         0,
+         0,
+         8
+        ],
+        [
+         183,
+         859,
+         12,
+         0,
+         0,
+         8
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        862,
+        15,
+        183
+       ]
+      },
+      {
+       "at": [
+        0,
+        -253,
+        414
+       ],
+       "axis": "x",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        220,
+        9,
+        9
+       ]
+      },
+      {
+       "at": [
+        -83.6,
+        -238,
+        415.5
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        30,
+        8
+       ]
+      },
+      {
+       "at": [
+        83.6,
+        -238,
+        415.5
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        30,
+        8
+       ]
+      },
+      {
+       "at": [
+        0,
+        -215.5,
+        460
+       ],
+       "material": "timber_oak_furniture",
+       "sections": [
+        [
+         0,
+         859,
+         12,
+         0,
+         0,
+         8
+        ],
+        [
+         1.5,
+         862,
+         15,
+         0,
+         0,
+         8
+        ],
+        [
+         181.5,
+         862,
+         15,
+         0,
+         0,
+         8
+        ],
+        [
+         183,
+         859,
+         12,
+         0,
+         0,
+         8
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        862,
+        15,
+        183
+       ]
+      },
+      {
+       "at": [
+        0,
+        -253,
+        601
+       ],
+       "axis": "x",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        220,
+        9,
+        9
+       ]
+      },
+      {
+       "at": [
+        -83.6,
+        -238,
+        602.5
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        30,
+        8
+       ]
+      },
+      {
+       "at": [
+        83.6,
+        -238,
+        602.5
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        30,
+        8
+       ]
+      },
+      {
+       "at": [
+        0,
+        -215.5,
+        647
+       ],
+       "material": "timber_oak_furniture",
+       "sections": [
+        [
+         0,
+         859,
+         12,
+         0,
+         0,
+         8
+        ],
+        [
+         1.5,
+         862,
+         15,
+         0,
+         0,
+         8
+        ],
+        [
+         181.5,
+         862,
+         15,
+         0,
+         0,
+         8
+        ],
+        [
+         183,
+         859,
+         12,
+         0,
+         0,
+         8
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        862,
+        15,
+        183
+       ]
+      },
+      {
+       "at": [
+        0,
+        -253,
+        788
+       ],
+       "axis": "x",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        220,
+        9,
+        9
+       ]
+      },
+      {
+       "at": [
+        -83.6,
+        -238,
+        789.5
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        30,
+        8
+       ]
+      },
+      {
+       "at": [
+        83.6,
+        -238,
+        789.5
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        30,
+        8
        ]
       }
      ],
@@ -9406,39 +11859,133 @@
        "material": "metal_black",
        "shape": "cylinder",
        "size": [
-        2500,
-        26,
-        26
+        2460,
+        24,
+        24
        ]
+      },
+      {
+       "at": [
+        -1230,
+        0,
+        2255
+       ],
+       "material": "metal_black",
+       "sections": [
+        [
+         0,
+         8,
+         8
+        ],
+        [
+         4,
+         24,
+         24
+        ],
+        [
+         14,
+         36,
+         36
+        ],
+        [
+         24,
+         36,
+         36
+        ],
+        [
+         34,
+         22,
+         22
+        ],
+        [
+         38,
+         8,
+         8
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        36,
+        36,
+        38
+       ],
+       "smooth": 2
+      },
+      {
+       "at": [
+        1230,
+        0,
+        2255
+       ],
+       "material": "metal_black",
+       "sections": [
+        [
+         0,
+         8,
+         8
+        ],
+        [
+         4,
+         24,
+         24
+        ],
+        [
+         14,
+         36,
+         36
+        ],
+        [
+         24,
+         36,
+         36
+        ],
+        [
+         34,
+         22,
+         22
+        ],
+        [
+         38,
+         8,
+         8
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        36,
+        36,
+        38
+       ],
+       "smooth": 2
       },
       {
        "at": [
         -975,
         0,
-        15
+        12
        ],
-       "folds": 7,
+       "folds": 6,
        "material": "linen_curtain",
-       "shape": "pleated",
+       "shape": "curtain",
        "size": [
         450,
-        120,
-        2240
+        128,
+        2246
        ]
       },
       {
        "at": [
         975,
         0,
-        15
+        12
        ],
-       "folds": 7,
+       "folds": 6,
        "material": "linen_curtain",
-       "shape": "pleated",
+       "shape": "curtain",
        "size": [
         450,
-        120,
-        2240
+        128,
+        2246
        ]
       }
      ],
@@ -10277,14 +12824,45 @@
        "at": [
         0,
         0,
-        320
+        318
        ],
        "material": "metal_black",
        "shape": "cylinder",
        "size": [
-        10,
-        10,
-        680
+        6,
+        6,
+        682
+       ]
+      },
+      {
+       "at": [
+        0,
+        0,
+        292
+       ],
+       "material": "metal_black",
+       "sections": [
+        [
+         0,
+         44,
+         44
+        ],
+        [
+         26,
+         40,
+         40
+        ],
+        [
+         40,
+         12,
+         12
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        44,
+        44,
+        40
        ]
       },
       {
@@ -10294,27 +12872,97 @@
         120
        ],
        "material": "lamp_shade_warm",
-       "shape": "cylinder",
+       "open": true,
+       "sections": [
+        [
+         0,
+         214,
+         214
+        ],
+        [
+         0,
+         220,
+         220
+        ],
+        [
+         5,
+         220,
+         220
+        ],
+        [
+         178,
+         104,
+         104
+        ],
+        [
+         182,
+         102,
+         102
+        ],
+        [
+         182,
+         98,
+         98
+        ],
+        [
+         178,
+         92,
+         92
+        ],
+        [
+         3,
+         208,
+         208
+        ],
+        [
+         0,
+         214,
+         214
+        ]
+       ],
+       "shape": "loft",
        "size": [
         220,
         220,
-        200
-       ],
-       "taper": 0.45
+        182
+       ]
       },
       {
        "at": [
         0,
         0,
-        100
+        150
        ],
        "material": "led_strip_warm",
-       "shape": "cylinder",
+       "sections": [
+        [
+         0,
+         40,
+         40
+        ],
+        [
+         30,
+         66,
+         66
+        ],
+        [
+         64,
+         56,
+         56
+        ],
+        [
+         90,
+         26,
+         26
+        ]
+       ],
+       "shape": "loft",
        "size": [
-        190,
-        190,
-        30
-       ]
+        66,
+        66,
+        90
+       ],
+       "smooth": 2
       }
      ],
      "under_stair": null
@@ -10456,26 +13104,194 @@
         0,
         0
        ],
-       "material": "ceramic_white",
-       "shape": "cylinder",
+       "material": "metal_black",
+       "sections": [
+        [
+         0,
+         106,
+         106
+        ],
+        [
+         7,
+         112,
+         112
+        ],
+        [
+         12,
+         104,
+         104
+        ]
+       ],
+       "shape": "loft",
        "size": [
-        140,
-        140,
-        280
+        112,
+        112,
+        12
        ]
       },
       {
        "at": [
         0,
         0,
-        280
+        10
        ],
-       "material": "lamp_shade_warm",
+       "material": "ceramic_white",
+       "sections": [
+        [
+         0,
+         84,
+         84
+        ],
+        [
+         30,
+         132,
+         132
+        ],
+        [
+         85,
+         158,
+         158
+        ],
+        [
+         140,
+         124,
+         124
+        ],
+        [
+         178,
+         58,
+         58
+        ],
+        [
+         196,
+         40,
+         40
+        ],
+        [
+         204,
+         44,
+         44
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        158,
+        158,
+        204
+       ],
+       "smooth": 3
+      },
+      {
+       "at": [
+        0,
+        0,
+        210
+       ],
+       "material": "metal_black",
        "shape": "cylinder",
        "size": [
-        240,
-        240,
-        170
+        14,
+        14,
+        60
+       ]
+      },
+      {
+       "at": [
+        0,
+        0,
+        262
+       ],
+       "material": "led_strip_warm",
+       "sections": [
+        [
+         0,
+         46,
+         46
+        ],
+        [
+         26,
+         62,
+         62
+        ],
+        [
+         52,
+         54,
+         54
+        ],
+        [
+         66,
+         28,
+         28
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        62,
+        62,
+        66
+       ],
+       "smooth": 2
+      },
+      {
+       "at": [
+        0,
+        0,
+        252
+       ],
+       "material": "lamp_shade_warm",
+       "open": true,
+       "sections": [
+        [
+         0,
+         244,
+         244
+        ],
+        [
+         0,
+         250,
+         250
+        ],
+        [
+         5,
+         250,
+         250
+        ],
+        [
+         192,
+         176,
+         176
+        ],
+        [
+         196,
+         174,
+         174
+        ],
+        [
+         196,
+         170,
+         170
+        ],
+        [
+         192,
+         164,
+         164
+        ],
+        [
+         3,
+         238,
+         238
+        ],
+        [
+         0,
+         244,
+         244
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        250,
+        250,
+        196
        ]
       }
      ],
@@ -10498,29 +13314,356 @@
       {
        "at": [
         0,
-        60,
+        0,
         0
        ],
        "material": "ceramic_white",
-       "shape": "box",
+       "sections": [
+        [
+         0,
+         236,
+         500,
+         0,
+         70,
+         4.5
+        ],
+        [
+         20,
+         240,
+         506,
+         0,
+         70,
+         4.5
+        ],
+        [
+         170,
+         262,
+         530,
+         0,
+         55,
+         4
+        ],
+        [
+         300,
+         330,
+         590,
+         0,
+         22,
+         3.2,
+         0.1
+        ],
+        [
+         372,
+         360,
+         620,
+         0,
+         5,
+         2.9,
+         0.14
+        ],
+        [
+         396,
+         356,
+         612,
+         0,
+         5,
+         2.9,
+         0.14
+        ],
+        [
+         402,
+         330,
+         586,
+         0,
+         5,
+         2.9,
+         0.14
+        ]
+       ],
+       "shape": "loft",
        "size": [
         360,
-        420,
-        400
+        646,
+        402
+       ],
+       "smooth": 2
+      },
+      {
+       "at": [
+        0,
+        -82,
+        403
+       ],
+       "material": "bath_enamel_inner",
+       "sections": [
+        [
+         0,
+         346,
+         440,
+         0,
+         0,
+         2.7,
+         0.14
+        ],
+        [
+         3,
+         356,
+         452,
+         0,
+         0,
+         2.7,
+         0.14
+        ],
+        [
+         14,
+         356,
+         452,
+         0,
+         0,
+         2.7,
+         0.14
+        ],
+        [
+         17,
+         344,
+         440,
+         0,
+         0,
+         2.7,
+         0.14
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        356,
+        452,
+        17
        ]
       },
       {
        "at": [
         0,
-        270,
-        400
+        -82,
+        423
        ],
        "material": "ceramic_white",
-       "shape": "box",
+       "sections": [
+        [
+         0,
+         346,
+         440,
+         0,
+         0,
+         2.7,
+         0.14
+        ],
+        [
+         3,
+         358,
+         454,
+         0,
+         0,
+         2.7,
+         0.14
+        ],
+        [
+         12,
+         358,
+         454,
+         0,
+         0,
+         2.7,
+         0.14
+        ],
+        [
+         20,
+         330,
+         424,
+         0,
+         0,
+         2.6,
+         0.14
+        ],
+        [
+         24,
+         250,
+         340,
+         0,
+         0,
+         2.5,
+         0.12
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        358,
+        454,
+        24
+       ]
+      },
+      {
+       "at": [
+        -70,
+        138,
+        420
+       ],
+       "axis": "x",
+       "material": "metal_chrome",
+       "shape": "cylinder",
+       "size": [
+        60,
+        22,
+        16
+       ]
+      },
+      {
+       "at": [
+        70,
+        138,
+        420
+       ],
+       "axis": "x",
+       "material": "metal_chrome",
+       "shape": "cylinder",
+       "size": [
+        60,
+        22,
+        16
+       ]
+      },
+      {
+       "at": [
+        0,
+        238,
+        396
+       ],
+       "material": "ceramic_white",
+       "sections": [
+        [
+         0,
+         344,
+         150,
+         0,
+         0,
+         7
+        ],
+        [
+         16,
+         356,
+         160,
+         0,
+         0,
+         7
+        ],
+        [
+         330,
+         372,
+         172,
+         0,
+         0,
+         7
+        ],
+        [
+         338,
+         372,
+         172,
+         0,
+         0,
+         7
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        372,
+        172,
+        338
+       ]
+      },
+      {
+       "at": [
+        0,
+        238,
+        736
+       ],
+       "material": "ceramic_white",
+       "sections": [
+        [
+         0,
+         372,
+         172,
+         0,
+         0,
+         7
+        ],
+        [
+         4,
+         380,
+         174,
+         0,
+         0,
+         7
+        ],
+        [
+         26,
+         380,
+         174,
+         0,
+         0,
+         7
+        ],
+        [
+         36,
+         360,
+         156,
+         0,
+         0,
+         6
+        ],
+        [
+         39,
+         300,
+         110,
+         0,
+         0,
+         5
+        ]
+       ],
+       "shape": "loft",
        "size": [
         380,
-        180,
-        380
+        174,
+        39
+       ]
+      },
+      {
+       "at": [
+        0,
+        238,
+        774
+       ],
+       "material": "metal_chrome",
+       "sections": [
+        [
+         0,
+         64,
+         64
+        ],
+        [
+         4,
+         64,
+         64
+        ],
+        [
+         6,
+         56,
+         56
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        64,
+        64,
+        6
        ]
       }
      ],
@@ -10543,29 +13686,446 @@
       {
        "at": [
         0,
-        0,
-        0
+        8,
+        250
        ],
        "material": "timber_oak_furniture",
        "shape": "box",
        "size": [
-        800,
-        460,
-        820
+        794,
+        434,
+        460
        ]
       },
       {
        "at": [
         0,
-        -20,
-        820
+        -208,
+        256
        ],
-       "material": "ceramic_white",
+       "material": "metal_black",
        "shape": "box",
        "size": [
-        600,
-        380,
-        40
+        786,
+        6,
+        538
+       ]
+      },
+      {
+       "at": [
+        -388,
+        8,
+        710
+       ],
+       "material": "timber_oak_furniture",
+       "shape": "box",
+       "size": [
+        18,
+        434,
+        90
+       ]
+      },
+      {
+       "at": [
+        388,
+        8,
+        710
+       ],
+       "material": "timber_oak_furniture",
+       "shape": "box",
+       "size": [
+        18,
+        434,
+        90
+       ]
+      },
+      {
+       "at": [
+        0,
+        -219,
+        253
+       ],
+       "material": "timber_oak_furniture",
+       "radius": 3,
+       "shape": "rounded_box",
+       "size": [
+        792,
+        20,
+        268
+       ]
+      },
+      {
+       "at": [
+        0,
+        -242,
+        476
+       ],
+       "axis": "x",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        320,
+        10,
+        10
+       ]
+      },
+      {
+       "at": [
+        -128,
+        -234,
+        478
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        18,
+        8
+       ]
+      },
+      {
+       "at": [
+        128,
+        -234,
+        478
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        18,
+        8
+       ]
+      },
+      {
+       "at": [
+        0,
+        -219,
+        525
+       ],
+       "material": "timber_oak_furniture",
+       "radius": 3,
+       "shape": "rounded_box",
+       "size": [
+        792,
+        20,
+        268
+       ]
+      },
+      {
+       "at": [
+        0,
+        -242,
+        748
+       ],
+       "axis": "x",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        320,
+        10,
+        10
+       ]
+      },
+      {
+       "at": [
+        -128,
+        -234,
+        750
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        18,
+        8
+       ]
+      },
+      {
+       "at": [
+        128,
+        -234,
+        750
+       ],
+       "axis": "y",
+       "material": "metal_black",
+       "shape": "cylinder",
+       "size": [
+        8,
+        18,
+        8
+       ]
+      },
+      {
+       "at": [
+        0,
+        0,
+        728
+       ],
+       "material": "ceramic_white",
+       "sections": [
+        [
+         0,
+         272.8,
+         143.5,
+         0,
+         -35,
+         3
+        ],
+        [
+         43.2,
+         466.2,
+         253.9,
+         0,
+         -35,
+         4
+        ],
+        [
+         71,
+         496,
+         276,
+         0,
+         -35,
+         4.2
+        ],
+        [
+         72,
+         792,
+         452,
+         0,
+         0,
+         22
+        ],
+        [
+         102,
+         799,
+         459,
+         0,
+         0,
+         18
+        ],
+        [
+         127,
+         800,
+         460,
+         0,
+         0,
+         18
+        ],
+        [
+         132,
+         791,
+         451,
+         0,
+         0,
+         18
+        ],
+        [
+         131,
+         510,
+         290,
+         0,
+         -35,
+         4.5
+        ],
+        [
+         120,
+         496,
+         276,
+         0,
+         -35,
+         4.2
+        ],
+        [
+         48,
+         406.7,
+         215.3,
+         0,
+         -35,
+         3.4
+        ],
+        [
+         12,
+         223.2,
+         115.9,
+         0,
+         -35,
+         2.6
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        800,
+        460,
+        132
+       ]
+      },
+      {
+       "at": [
+        0,
+        -35,
+        740
+       ],
+       "material": "metal_chrome",
+       "sections": [
+        [
+         0,
+         46,
+         46
+        ],
+        [
+         3,
+         44,
+         44
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        46,
+        46,
+        3
+       ]
+      },
+      {
+       "at": [
+        0,
+        178,
+        858
+       ],
+       "material": "metal_chrome",
+       "sections": [
+        [
+         0,
+         50,
+         50
+        ],
+        [
+         4,
+         50,
+         50
+        ],
+        [
+         10,
+         34,
+         34
+        ],
+        [
+         140,
+         32,
+         32
+        ],
+        [
+         145,
+         24,
+         24
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        50,
+        50,
+        145
+       ]
+      },
+      {
+       "at": [
+        0,
+        121,
+        944.8
+       ],
+       "material": "metal_chrome",
+       "rot": [
+        5,
+        0,
+        0
+       ],
+       "sections": [
+        [
+         0,
+         24,
+         130,
+         0,
+         0,
+         5
+        ],
+        [
+         4,
+         26,
+         134,
+         0,
+         0,
+         5
+        ],
+        [
+         13,
+         26,
+         134,
+         0,
+         0,
+         5
+        ],
+        [
+         17,
+         22,
+         130,
+         0,
+         0,
+         5
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        26,
+        134,
+        17
+       ]
+      },
+      {
+       "at": [
+        0,
+        158,
+        1003
+       ],
+       "material": "metal_chrome",
+       "rot": [
+        -8,
+        0,
+        0
+       ],
+       "sections": [
+        [
+         0,
+         16,
+         62,
+         0,
+         0,
+         4
+        ],
+        [
+         7,
+         18,
+         66,
+         0,
+         0,
+         4
+        ],
+        [
+         10,
+         12,
+         58,
+         0,
+         0,
+         4
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        18,
+        66,
+        10
        ]
       }
      ],
@@ -10588,29 +14148,271 @@
       {
        "at": [
         0,
-        0,
+        20,
         0
        ],
-       "material": "cabinet_white_matt",
+       "material": "metal_black",
        "shape": "box",
        "size": [
-        1000,
-        600,
-        2000
+        980,
+        540,
+        60
        ]
       },
       {
        "at": [
         0,
-        -305,
-        950
+        10,
+        60
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        1000,
+        580,
+        1940
+       ]
+      },
+      {
+       "at": [
+        0,
+        -286,
+        70
+       ],
+       "material": "metal_black",
+       "shape": "box",
+       "size": [
+        990,
+        8,
+        1916
+       ]
+      },
+      {
+       "at": [
+        -249,
+        -292,
+        68
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        492,
+        16,
+        1920
+       ]
+      },
+      {
+       "at": [
+        -465,
+        -302,
+        68
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        60,
+        6,
+        1920
+       ]
+      },
+      {
+       "at": [
+        -33,
+        -302,
+        68
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        60,
+        6,
+        1920
+       ]
+      },
+      {
+       "at": [
+        -249,
+        -302,
+        68
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        372,
+        6,
+        60
+       ]
+      },
+      {
+       "at": [
+        -249,
+        -302,
+        1928
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        372,
+        6,
+        60
+       ]
+      },
+      {
+       "at": [
+        -34,
+        -322,
+        900
        ],
        "material": "metal_brushed",
-       "shape": "box",
+       "shape": "cylinder",
        "size": [
         10,
         10,
-        300
+        320
+       ]
+      },
+      {
+       "at": [
+        -34,
+        -314,
+        930
+       ],
+       "axis": "y",
+       "material": "metal_brushed",
+       "shape": "cylinder",
+       "size": [
+        8,
+        20,
+        8
+       ]
+      },
+      {
+       "at": [
+        -34,
+        -314,
+        1180
+       ],
+       "axis": "y",
+       "material": "metal_brushed",
+       "shape": "cylinder",
+       "size": [
+        8,
+        20,
+        8
+       ]
+      },
+      {
+       "at": [
+        249,
+        -292,
+        68
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        492,
+        16,
+        1920
+       ]
+      },
+      {
+       "at": [
+        33,
+        -302,
+        68
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        60,
+        6,
+        1920
+       ]
+      },
+      {
+       "at": [
+        465,
+        -302,
+        68
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        60,
+        6,
+        1920
+       ]
+      },
+      {
+       "at": [
+        249,
+        -302,
+        68
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        372,
+        6,
+        60
+       ]
+      },
+      {
+       "at": [
+        249,
+        -302,
+        1928
+       ],
+       "material": "cabinet_white_matt",
+       "shape": "box",
+       "size": [
+        372,
+        6,
+        60
+       ]
+      },
+      {
+       "at": [
+        34,
+        -322,
+        900
+       ],
+       "material": "metal_brushed",
+       "shape": "cylinder",
+       "size": [
+        10,
+        10,
+        320
+       ]
+      },
+      {
+       "at": [
+        34,
+        -314,
+        930
+       ],
+       "axis": "y",
+       "material": "metal_brushed",
+       "shape": "cylinder",
+       "size": [
+        8,
+        20,
+        8
+       ]
+      },
+      {
+       "at": [
+        34,
+        -314,
+        1180
+       ],
+       "axis": "y",
+       "material": "metal_brushed",
+       "shape": "cylinder",
+       "size": [
+        8,
+        20,
+        8
        ]
       }
      ],
@@ -10633,16 +14435,196 @@
       {
        "at": [
         0,
-        10,
+        8,
         0
        ],
        "material": "ceramic_white",
-       "radius": 10,
-       "shape": "rounded_box",
+       "sections": [
+        [
+         0,
+         586,
+         586,
+         0,
+         0,
+         30
+        ],
+        [
+         5,
+         596,
+         598,
+         0,
+         0,
+         30
+        ],
+        [
+         845,
+         596,
+         598,
+         0,
+         0,
+         30
+        ],
+        [
+         850,
+         586,
+         586,
+         0,
+         0,
+         30
+        ]
+       ],
+       "shape": "loft",
        "size": [
         596,
-        600,
+        598,
         850
+       ]
+      },
+      {
+       "at": [
+        0,
+        -300,
+        215
+       ],
+       "axis": "y",
+       "material": "metal_chrome",
+       "shape": "cylinder",
+       "size": [
+        392,
+        18,
+        392
+       ],
+       "taper": 0.94
+      },
+      {
+       "at": [
+        0,
+        -313,
+        241
+       ],
+       "axis": "y",
+       "material": "appliance_dark",
+       "shape": "cylinder",
+       "size": [
+        340,
+        10,
+        340
+       ],
+       "taper": 0.9
+      },
+      {
+       "at": [
+        0,
+        -317,
+        411
+       ],
+       "material": "glass_oven_black",
+       "rot": [
+        90,
+        0,
+        0
+       ],
+       "sections": [
+        [
+         0,
+         290,
+         290
+        ],
+        [
+         10,
+         262,
+         262
+        ],
+        [
+         20,
+         200,
+         200
+        ],
+        [
+         26,
+         90,
+         90
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        290,
+        290,
+        26
+       ],
+       "smooth": 2
+      },
+      {
+       "at": [
+        168,
+        -317,
+        380
+       ],
+       "material": "metal_chrome",
+       "radius": 8,
+       "shape": "rounded_box",
+       "size": [
+        34,
+        20,
+        62
+       ]
+      },
+      {
+       "at": [
+        0,
+        -292,
+        722
+       ],
+       "material": "appliance_dark",
+       "shape": "box",
+       "size": [
+        572,
+        2.4,
+        1.6
+       ]
+      },
+      {
+       "at": [
+        60,
+        -292.2,
+        748
+       ],
+       "material": "screen_black",
+       "shape": "box",
+       "size": [
+        190,
+        2.4,
+        52
+       ]
+      },
+      {
+       "at": [
+        -95,
+        -302,
+        742
+       ],
+       "axis": "y",
+       "material": "metal_brushed",
+       "shape": "cylinder",
+       "size": [
+        64,
+        22,
+        64
+       ],
+       "taper": 0.9
+      },
+      {
+       "at": [
+        -212,
+        -292,
+        742
+       ],
+       "material": "metal_brushed",
+       "shape": "box",
+       "size": [
+        120,
+        2,
+        58
        ]
       },
       {
@@ -10651,10 +14633,10 @@
         10,
         850
        ],
-       "material": "metal_brushed",
+       "material": "appliance_dark",
        "shape": "box",
        "size": [
-        596,
+        590,
         560,
         30
        ]
@@ -10662,104 +14644,196 @@
       {
        "at": [
         0,
-        10,
+        8,
         880
        ],
        "material": "ceramic_white",
-       "radius": 10,
-       "shape": "rounded_box",
+       "sections": [
+        [
+         0,
+         586,
+         586,
+         0,
+         0,
+         30
+        ],
+        [
+         5,
+         596,
+         598,
+         0,
+         0,
+         30
+        ],
+        [
+         845,
+         596,
+         598,
+         0,
+         0,
+         30
+        ],
+        [
+         850,
+         586,
+         586,
+         0,
+         0,
+         30
+        ]
+       ],
+       "shape": "loft",
        "size": [
         596,
-        600,
+        598,
         850
        ]
       },
       {
        "at": [
         0,
-        -305,
-        260
+        -300,
+        1095
        ],
        "axis": "y",
        "material": "metal_chrome",
        "shape": "cylinder",
        "size": [
-        330,
+        392,
         18,
-        330
-       ]
+        392
+       ],
+       "taper": 0.94
       },
       {
        "at": [
         0,
-        -312,
-        290
+        -313,
+        1121
        ],
        "axis": "y",
-       "material": "glass_oven_black",
+       "material": "appliance_dark",
        "shape": "cylinder",
        "size": [
-        270,
-        8,
-        270
+        340,
+        10,
+        340
+       ],
+       "taper": 0.9
+      },
+      {
+       "at": [
+        0,
+        -317,
+        1291
+       ],
+       "material": "glass_oven_black",
+       "rot": [
+        90,
+        0,
+        0
+       ],
+       "sections": [
+        [
+         0,
+         290,
+         290
+        ],
+        [
+         10,
+         262,
+         262
+        ],
+        [
+         20,
+         200,
+         200
+        ],
+        [
+         26,
+         90,
+         90
+        ]
+       ],
+       "shape": "loft",
+       "size": [
+        290,
+        290,
+        26
+       ],
+       "smooth": 2
+      },
+      {
+       "at": [
+        168,
+        -317,
+        1260
+       ],
+       "material": "metal_chrome",
+       "radius": 8,
+       "shape": "rounded_box",
+       "size": [
+        34,
+        20,
+        62
        ]
       },
       {
        "at": [
         0,
         -292,
-        735
+        1602
        ],
        "material": "appliance_dark",
        "shape": "box",
        "size": [
-        560,
-        4,
-        95
+        572,
+        2.4,
+        1.6
        ]
       },
       {
        "at": [
-        0,
-        -305,
-        1140
+        60,
+        -292.2,
+        1628
+       ],
+       "material": "screen_black",
+       "shape": "box",
+       "size": [
+        190,
+        2.4,
+        52
+       ]
+      },
+      {
+       "at": [
+        -95,
+        -302,
+        1622
        ],
        "axis": "y",
-       "material": "metal_chrome",
+       "material": "metal_brushed",
        "shape": "cylinder",
        "size": [
-        330,
-        18,
-        330
-       ]
-      },
-      {
-       "at": [
-        0,
-        -312,
-        1170
+        64,
+        22,
+        64
        ],
-       "axis": "y",
-       "material": "glass_oven_black",
-       "shape": "cylinder",
-       "size": [
-        270,
-        8,
-        270
-       ]
+       "taper": 0.9
       },
       {
        "at": [
-        0,
+        -212,
         -292,
-        1615
+        1622
        ],
-       "material": "appliance_dark",
+       "material": "metal_brushed",
        "shape": "box",
        "size": [
-        560,
-        4,
-        95
+        120,
+        2,
+        58
        ]
       }
      ],
@@ -11093,7 +15167,7 @@
      "item": 39
     },
     {
-     "asset": "bed_double_upholstered",
+     "asset": "bed_double_upholstered_clay",
      "issue": "room LF-R01 is not in this state",
      "item": 63
     },
@@ -11414,20 +15488,6 @@
     {
      "asset": "toilet",
      "authority": "owner_confirmed",
-     "external": {
-      "asset": "q_toilet",
-      "dims_m": [
-       0.418,
-       0.664,
-       0.5909
-      ],
-      "material_map": {
-       "White": "ceramic_white"
-      },
-      "role": "bathroom.toilet.01",
-      "url": "assets/furniture/q_toilet/desktop.glb",
-      "url_mobile": "assets/furniture/q_toilet/mobile.glb"
-     },
      "group": "essential",
      "id": "SR-WC",
      "level": "GF",
@@ -11561,7 +15621,7 @@
      "scale_x": 1
     },
     {
-     "asset": "bed_double",
+     "asset": "bed_double_warm",
      "authority": "owner_preferred",
      "group": "essential",
      "id": "FF-R01-1",
@@ -11773,20 +15833,6 @@
     {
      "asset": "toilet",
      "authority": "owner_confirmed",
-     "external": {
-      "asset": "q_toilet",
-      "dims_m": [
-       0.418,
-       0.664,
-       0.5909
-      ],
-      "material_map": {
-       "White": "ceramic_white"
-      },
-      "role": "bathroom.toilet.01",
-      "url": "assets/furniture/q_toilet/desktop.glb",
-      "url_mobile": "assets/furniture/q_toilet/mobile.glb"
-     },
      "group": "essential",
      "id": "BR-WC",
      "level": "FF",
@@ -12098,7 +16144,6 @@
   "source": "derived"
  },
  "load": {
-  "meshopt": true,
   "ktx2": true,
   "bytes": {
    "model.glb": 418892

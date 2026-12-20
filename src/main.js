@@ -25,6 +25,7 @@ import { setupAbout } from './about.js';
 import { setupComments } from './comments.js';
 import { setupVR } from './vr.js';
 import { buildExterior } from './environment.js';
+import { setupFrontGardenLabel } from './frontgarden.js';
 import { buildOutbuildings } from './outbuildings.js';
 import { buildPartitions } from './partitions.js';
 import { loadLocalModels } from './localmodels.js';
@@ -338,6 +339,7 @@ async function main() {
   scaleSel.onchange = () => setScale(scaleSel.value);
   // provisional exterior (lawn, fence, planting, patio): quality-dependent, rebuilt when the tier changes
   let exterior = buildExterior({ scene, ground, box, manifest: m, tier: light.tier });
+  const frontLabel = setupFrontGardenLabel({ fg: m.site?.front_garden, camera, canvas: renderer.domElement, THREE, groundY: ground.position.y, isShown: () => exterior.root.visible });
   const rebuildExterior = () => {
     if (exterior.tier === light.tier) return;
     exterior.dispose();
@@ -1334,6 +1336,7 @@ async function main() {
     stateTick?.();
     layoutCtl?.update();
     commentsCtl?.update();
+    frontLabel?.update();
   });
   window.__dsgViewer = {
     getRenders: () => renders, autoPerf, switchQuality, tourPose, perfTick,

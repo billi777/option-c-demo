@@ -299,6 +299,8 @@ body.capture #cost-card, body.capture #cost-btn { display: none !important; }
 #about-card a { color: #a9d0ff; }
 @media (max-width: 640px) { #about-card { left: 6px; right: 6px; width: auto; } }
 body.capture #about-card { display: none !important; }
+.site-label { position: fixed; left: 0; top: 0; z-index: 2; padding: 3px 9px; border-radius: 10px; background: rgba(24, 30, 34, 0.82); color: #f3c173; font-size: 12px; font-weight: 600; white-space: nowrap; pointer-events: none; }
+.site-label[hidden], body.capture .site-label { display: none; }
 #comment-layer { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
 .cm-pin { position: absolute; left: 0; top: 0; width: 24px; height: 24px; min-height: 0; min-width: 0; padding: 0; border-radius: 12px 12px 12px 2px; background: #f0a63a; color: #1b1b1b; font-weight: 700; font-size: 12px; pointer-events: auto; will-change: transform; box-shadow: 0 1px 4px rgba(0,0,0,.6); }
 .cm-pin.done { background: #7d8791; opacity: .8; }

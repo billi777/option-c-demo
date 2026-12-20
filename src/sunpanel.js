@@ -1,6 +1,6 @@
 // Sun panel (ADR 0050): a time-of-day slider, a date picker and quick dates drive the scene's sun through the lighting module's setSun().
 // Approximate by design: an approximate UK latitude and the house's orientation (manifest.north); no address, postcode or coordinates.
-import { UK_LAT_DEG, sunPosition, sunDirection, sunStrength, sunWarmth, ambientBySun, compass, fmtHour, parseDate, QUICK } from './sunpath.js';
+import { UK_LAT_DEG, sunPosition, sunDirection, sunStrength, sunWarmth, ambientBySun, northLabel, compass, fmtHour, parseDate, QUICK } from './sunpath.js';
 
 const $ = (id) => document.getElementById(id);
 const pad = (n) => String(n).padStart(2, '0');
@@ -28,7 +28,7 @@ export function setupSunPanel({ light, manifest, closeOthers = () => {} }) {
     else if (light.night) info.textContent = 'The Night preset has its own moonlight: pick a day preset to see the sun.';
     else info.textContent = p.elDeg > 0 ? `Sun ${Math.round(p.elDeg)}\u00b0 high, from the ${compass(p.azDeg)} (${Math.round(p.azDeg)}\u00b0 true bearing).`
       : `The sun is below the horizon (${Math.round(p.elDeg)}\u00b0): only skylight.`;
-    $('sun-note').textContent = `Approximate: UK latitude and the house's orientation only. ${north.known ? 'North is from the drawings.' : 'North is not confirmed: plan up is assumed to be north.'}`;
+    $('sun-note').textContent = `Approximate: UK latitude and the house's orientation only. ${northLabel(north) ?? 'North is not confirmed: plan up is assumed to be north'}.`;
   };
   const apply = () => {
     const p = compute();

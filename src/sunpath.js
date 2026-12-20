@@ -40,6 +40,10 @@ export const sunWarmth = (elDeg) => Math.max(0, Math.min(1, 1 - elDeg / 30));
 /** Ambient light by the sun's height: a little by night, full from about 20 degrees up. */
 export const ambientBySun = (elDeg) => (elDeg >= 20 ? 1 : elDeg <= -6 ? 0.3 : 0.3 + 0.7 * ((elDeg + 6) / 26));
 
+/** The one wording for where north comes from (ADR 0068): sun panel and floor plans. null = not confirmed. */
+const NORTH_FROM = { drawings: 'North from the drawings', on_site_compass: 'North from on-site compass' };
+export const northLabel = (north) => (north?.known ? NORTH_FROM[north.source] ?? NORTH_FROM.drawings : null);
+
 const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];
 export const compass = (deg) => POINTS[Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
 export const fmtHour = (h) => { const t = Math.round(h * 4) / 4, hh = Math.floor(t) % 24, mm = Math.round((t - Math.floor(t)) * 60); return `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`; };

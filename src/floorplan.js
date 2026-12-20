@@ -3,6 +3,7 @@
 // no server, no dependency. Pure data in -> bytes out (runs in Node). Every figure is approximate, from the preliminary model.
 import { Pdf, textWidth, wrapText } from './pdf.js';
 import { roomDims, fmtArea, fmtDims, APPROX_NOTE } from './measure-math.js';
+import { northLabel } from './sunpath.js';
 
 const PT_PER_MM = 72 / 25.4;
 const RATIOS = [20, 25, 50, 75, 100, 125, 150, 200, 250, 300, 400, 500];
@@ -102,7 +103,7 @@ export function buildFloorPlanPdf({ manifest, windows = [], date }) {
     pg.path([[nxc + dir[0] * 22, nyc + dir[1] * 22], [nxc - dir[0] * 8 + side[0] * 9, nyc - dir[1] * 8 + side[1] * 9], [nxc - dir[0] * 3, nyc - dir[1] * 3]], { fill: INK });
     pg.path([[nxc + dir[0] * 22, nyc + dir[1] * 22], [nxc - dir[0] * 8 - side[0] * 9, nyc - dir[1] * 8 - side[1] * 9], [nxc - dir[0] * 3, nyc - dir[1] * 3]], { stroke: INK, width: 0.6 });
     pg.text('N', nxc + dir[0] * 31, nyc + dir[1] * 31 - 3.5, { size: 10, bold: true, align: 'c', color: INK });
-    pg.text(north.known ? 'North from the drawings' : 'North not confirmed (assumed)', nxc, nyc - 36, { size: 6, align: 'c', color: north.known ? INK : ACCENT });
+    pg.text(northLabel(north) ?? 'North not confirmed (assumed)', nxc, nyc - 36, { size: 6, align: 'c', color: north.known ? INK : ACCENT });
     // ---- scale bar
     const bar = scaleBarMetres(gx1 - gx0), bx = area.x, by = M + titleH + 8;
     for (let i = 0; i < 4; i++) pg.rect(bx + (bar * S / 4) * i, by, bar * S / 4, 4, { fill: i % 2 ? [1, 1, 1] : INK, stroke: INK, width: 0.4 });

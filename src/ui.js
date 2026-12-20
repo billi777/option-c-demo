@@ -38,6 +38,7 @@ export function renderStatus(m) {
   const section = (title, items, fmt) => items?.length
     ? `<h3>${esc(title)} (${items.length})</h3><ul>${items.map((x) => `<li>${fmt(x)}</li>`).join('')}</ul>` : '';
   $('register-list').innerHTML =
+    section('Outside', m.site?.front_garden ? [m.site.front_garden] : [], (x) => `<b>${esc(x.label)}</b><div class="muted">${esc([x.evidence, x.note].filter(Boolean).join(' '))}</div>`) +
     section('Assumed', reg.assumed, (x) => `<b>${esc(x.path)}</b>${x.needs ? ` — needs ${esc(x.needs)}` : ''}` +
       (x.note ? `<div class="muted">${esc(x.note)}</div>` : '')) +
     section('Placeholders (build-time only)', reg.placeholders, (x) => `<b>${esc(x.path)}</b> = ${esc(x.value)} <span class="muted">(${esc(x.key)})</span>`) +

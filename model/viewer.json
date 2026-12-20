@@ -7547,8 +7547,9 @@
   "up_axis": "Y"
  },
  "north": {
-  "deg": 0,
-  "known": false
+  "deg": 297,
+  "known": true,
+  "source": "on_site_compass"
  },
  "openings": [
   {
@@ -9239,21 +9240,31 @@
    "edges": [
     {
      "index": 0,
-     "length_m": 24.2,
-     "open": false
+     "length_m": 12.2,
+     "open": true
     },
     {
      "index": 1,
-     "length_m": 9.2,
+     "length_m": 12,
      "open": false
     },
     {
      "index": 2,
-     "length_m": 25.55,
+     "length_m": 9.2,
      "open": false
     },
     {
      "index": 3,
+     "length_m": 24,
+     "open": false
+    },
+    {
+     "index": 4,
+     "length_m": 1.55,
+     "open": true
+    },
+    {
+     "index": 5,
      "length_m": 9.08,
      "open": true
     }
@@ -9261,12 +9272,17 @@
    "evidence": "A provisional site outline. Traced in plan coordinates at about 0.031 m per pixel (calibrated on the 10.9 m house depth), rotated 8.3 degrees to the house axes; the house orientation (which side is plan x = 0) and the front-left corner are ASSUMED. Rounded to 50 mm. NOT a legal boundary or a survey.",
    "house_inside": true,
    "legal": "NOT a legal boundary or survey",
-   "note": "Edge 3 (street frontage, y about 0 to -1550) is open: no fence. Boundary distances of the garden room are provisional until a survey is supplied.",
+   "note": "Edge 5 (street frontage, y about 0 to -1550) is open: no fence. Edge 0 is the house's own left-hand wall, so the fence starts behind the house. Edge 4 (the last 1550 mm on the right, in front of the house) is open too: no fence there (OD28). Boundary distances of the garden room are provisional until a survey is supplied.",
    "polygon": [
     [
      0,
      0,
      0
+    ],
+    [
+     -0.05,
+     0,
+     -12.2
     ],
     [
      -0.1,
@@ -9279,6 +9295,11 @@
      -24
     ],
     [
+     8.959,
+     0,
+     0
+    ],
+    [
      8.95,
      0,
      1.55
@@ -9287,6 +9308,456 @@
    "status": "assumed"
   },
   "format": "dsg-site/1",
+  "front_garden": {
+   "evidence": "Estimated by eye on 20 December 2026, about 1 m either way. Not a survey.",
+   "front": {
+    "face_m": 0,
+    "normal": [
+     0,
+     0,
+     1
+    ]
+   },
+   "label": "Front garden: approximate",
+   "label_at": [
+    3,
+    0,
+    5.2
+   ],
+   "note": "Plot about 7.5 m wide at the pavement and about 8 m deep to the bay. The garage was estimated at 10 m, but the model puts it 8.5 m from the pavement; the drawn house is kept. The gravel is about 3 m wide instead of 3.5 m, so it stays clear of the new front door. The width of the road is assumed.",
+   "parts": [
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      3.89
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      8.22,
+      0.9,
+      0.215
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      7.835
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      5.8625
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      3.89
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      1.9175
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      -0.172,
+      0.45,
+      -0.055
+     ],
+     "material": "brick",
+     "of": "FG-WALL",
+     "size": [
+      0.33,
+      0.9,
+      0.33
+     ],
+     "yaw_deg": 90
+    },
+    {
+     "centre": [
+      5.15,
+      0.52,
+      0.695
+     ],
+     "material": "black",
+     "of": "FG-BIN-1",
+     "size": [
+      0.54,
+      0.88,
+      0.67
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.15,
+      1.01,
+      0.69
+     ],
+     "material": "black",
+     "of": "FG-BIN-1",
+     "size": [
+      0.59,
+      0.1,
+      0.74
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      4.925,
+      0.1,
+      0.365
+     ],
+     "material": "black",
+     "of": "FG-BIN-1",
+     "size": [
+      0.05,
+      0.2,
+      0.15
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.375,
+      0.1,
+      0.365
+     ],
+     "material": "black",
+     "of": "FG-BIN-1",
+     "size": [
+      0.05,
+      0.2,
+      0.15
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.85,
+      0.52,
+      0.695
+     ],
+     "material": "red",
+     "of": "FG-BIN-2",
+     "size": [
+      0.54,
+      0.88,
+      0.67
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.85,
+      1.01,
+      0.69
+     ],
+     "material": "red",
+     "of": "FG-BIN-2",
+     "size": [
+      0.59,
+      0.1,
+      0.74
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      5.625,
+      0.1,
+      0.365
+     ],
+     "material": "black",
+     "of": "FG-BIN-2",
+     "size": [
+      0.05,
+      0.2,
+      0.15
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      6.075,
+      0.1,
+      0.365
+     ],
+     "material": "black",
+     "of": "FG-BIN-2",
+     "size": [
+      0.05,
+      0.2,
+      0.15
+     ],
+     "yaw_deg": 0
+    },
+    {
+     "centre": [
+      7.8777,
+      0.8,
+      0.0855
+     ],
+     "material": "white",
+     "of": "FG-EV",
+     "size": [
+      0.2,
+      0.3,
+      0.1
+     ],
+     "yaw_deg": 37.9
+    },
+    {
+     "centre": [
+      7.9176,
+      0.775,
+      0.1367
+     ],
+     "material": "black",
+     "of": "FG-EV",
+     "size": [
+      0.07,
+      0.07,
+      0.03
+     ],
+     "yaw_deg": 37.9
+    }
+   ],
+   "status": "assumed",
+   "surfaces": [
+    {
+     "id": "FG-DRIVE",
+     "kind": "concrete",
+     "polygon": [
+      [
+       -0.065,
+       0,
+       8
+      ],
+      [
+       7.15,
+       0,
+       8
+      ],
+      [
+       7.368,
+       0,
+       4.12
+      ],
+      [
+       4.56,
+       0,
+       4.12
+      ],
+      [
+       4.56,
+       0,
+       -1.045
+      ],
+      [
+       3,
+       0,
+       -1.045
+      ],
+      [
+       3,
+       0,
+       -0.5
+      ],
+      [
+       -0.065,
+       0,
+       -0.5
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-GRAVEL",
+     "kind": "gravel",
+     "polygon": [
+      [
+       4.66,
+       0,
+       4
+      ],
+      [
+       7.375,
+       0,
+       4
+      ],
+      [
+       7.6,
+       0,
+       0
+      ],
+      [
+       7.6,
+       0,
+       -0.4
+      ],
+      [
+       4.66,
+       0,
+       -0.4
+      ]
+     ],
+     "top_m": 0.04
+    },
+    {
+     "id": "FG-NEXT-DRIVE",
+     "kind": "grey",
+     "polygon": [
+      [
+       7.45,
+       0,
+       8
+      ],
+      [
+       10.95,
+       0,
+       8
+      ],
+      [
+       11.4,
+       0,
+       0
+      ],
+      [
+       7.9,
+       0,
+       0
+      ]
+     ],
+     "top_m": 0.045
+    },
+    {
+     "id": "FG-PAVEMENT",
+     "kind": "pavement",
+     "polygon": [
+      [
+       -9,
+       0,
+       9.8
+      ],
+      [
+       18,
+       0,
+       9.8
+      ],
+      [
+       18,
+       0,
+       8
+      ],
+      [
+       -9,
+       0,
+       8
+      ]
+     ],
+     "top_m": 0.05
+    },
+    {
+     "id": "FG-KERB",
+     "kind": "kerb",
+     "polygon": [
+      [
+       -9,
+       0,
+       9.925
+      ],
+      [
+       18,
+       0,
+       9.925
+      ],
+      [
+       18,
+       0,
+       9.8
+      ],
+      [
+       -9,
+       0,
+       9.8
+      ]
+     ],
+     "top_m": 0.055
+    },
+    {
+     "id": "FG-ROAD",
+     "kind": "road",
+     "polygon": [
+      [
+       -9,
+       0,
+       14.925
+      ],
+      [
+       18,
+       0,
+       14.925
+      ],
+      [
+       18,
+       0,
+       9.925
+      ],
+      [
+       -9,
+       0,
+       9.925
+      ]
+     ],
+     "top_m": 0.03
+    }
+   ]
+  },
   "garden": {
    "fence_height_mm": 1800,
    "lawn": true,
