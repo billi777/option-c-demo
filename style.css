@@ -491,3 +491,6 @@ body.capture #nb-credit:not([hidden]) { display: block; }
 body.rec-portrait #view { width: calc(100vh * 9 / 16); height: 100vh; left: 50%; right: auto; transform: translateX(-50%); }
 body.rec-portrait { background: #0d1013; }
 @media (max-width: 480px) { #tour-ctl { gap: 4px; flex-wrap: wrap; } #tour-ctl button { min-width: 36px; } }
+/* bottom-left cards never cover the information panel: they end 10 px below it and scroll inside (ui.js sets --panel-bottom) */
+:is(#sun-card, #lt-card, #measure-card, #layout-card, #cost-card, #pvw-card) {
+  max-height: max(200px, calc(100dvh - var(--hud-gap, 70px) - 6px - var(--panel-bottom, 0px) - 10px)); overflow-y: auto; }

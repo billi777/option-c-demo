@@ -83,7 +83,9 @@ export function setupSunGarden(deps) {
   const say = (month, hours) => {
     const s = summary(grid, hours), part = (id, name) => (s[id] ? `${name}: about ${s[id].avg} h of sun on average, ${s[id].sixPct}% of it gets 6 h or more` : null);
     info.textContent = `${MONTHS[month - 1]} (15th). ` + [part('back', 'Back garden'), part('front', 'Front garden')].filter(Boolean).join('. ') + '.';
+    if (reveal) { reveal = false; row.scrollIntoView({ block: 'end', behavior: 'instant' }); }   // the key, summary and note in view when the card has to scroll
   };
+  let reveal = false;
   const compute = async (month) => {
     const mine = ++job;
     if (cache.has(month)) { draw(cache.get(month)); say(month, cache.get(month)); deps.requestRender(); return cache.get(month); }
@@ -114,7 +116,10 @@ export function setupSunGarden(deps) {
   };
   // the time slider above moves the real shadows on the same day: the Sun path follows the chosen month
   const follow = () => deps.setSunDay?.(`${new Date().getFullYear()}-${String(sel.value).padStart(2, '0')}-15`);
-  btn.onclick = () => { if (!on) follow(); set(!on); };
+  btn.onclick = () => {
+    if (!on) follow();
+    reveal = !on; set(!on);
+  };
   sel.onchange = () => { if (on) { follow(); compute(Number(sel.value)); } };
   sel.disabled = true;
   const update = () => { if (sheet) { const v = on && deps.isExteriorShown(); if (sheet.visible !== v) { sheet.visible = v; deps.requestRender(); } } };

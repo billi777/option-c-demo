@@ -41,7 +41,7 @@ export const sunWarmth = (elDeg) => Math.max(0, Math.min(1, 1 - elDeg / 30));
 export const ambientBySun = (elDeg) => (elDeg >= 20 ? 1 : elDeg <= -6 ? 0.3 : 0.3 + 0.7 * ((elDeg + 6) / 26));
 
 /** The one wording for where north comes from (ADR 0068): sun panel and floor plans. null = not confirmed. */
-const NORTH_FROM = { drawings: 'North from the drawings', on_site_compass: 'North from on-site compass' };
+const NORTH_FROM = { drawings: 'North from the drawings', on_site_compass: 'North from on-site compass', map_outline: 'North from the map outline (OpenStreetMap)' };
 export const northLabel = (north) => (north?.known ? NORTH_FROM[north.source] ?? NORTH_FROM.drawings : null);
 
 const POINTS = ['N', 'NNE', 'NE', 'ENE', 'E', 'ESE', 'SE', 'SSE', 'S', 'SSW', 'SW', 'WSW', 'W', 'WNW', 'NW', 'NNW'];

@@ -107,13 +107,18 @@ export function setupTour(deps) {
     const mr = new MediaRecorder(stream, { mimeType: mime, videoBitsPerSecond: 12_000_000 });
     const chunks = [];
     mr.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
-    rec = { mr, ctx, off, chunks, mime, save: true, W, H, shape };
+    rec = { mr, ctx, off, chunks, mime, save: true, W, H, shape, started: false, stopAt: 0 };
+    // the encoder can take a second or more to start (a tall 1080 x 1920 MP4 especially): a stop pressed before it has recorded anything is
+    // held until it has recorded half a second, so a quick Stop still saves a (short) video
+    const r0 = rec;
+    mr.onstart = () => { r0.started = performance.now(); if (r0.stopAt) setTimeout(() => { if (mr.state !== 'inactive') mr.stop(); }, 500); };
     mr.onstop = () => {
       const r = rec; rec = null;
       if (r.shape === 'portrait') setRecordSize(null);
       if (fmtSel) fmtSel.disabled = false;
       recBtn.textContent = 'Record'; recBtn.classList.remove('active');
-      if (!r.save || !r.chunks.length) { recNote.textContent = ''; return; }
+      if (!r.save) { recNote.textContent = ''; return; }
+      if (!r.chunks.length) { recNote.textContent = 'Nothing was recorded (the recording was stopped before it began), so no video was saved.'; return; }
       const blob = new Blob(r.chunks, { type: r.mime.split(';')[0] });
       const a = document.createElement('a');
       a.href = URL.createObjectURL(blob); a.download = `${(manifest.title || 'house').replace(/[^\w]+/g, '-').toLowerCase()}-tour${r.shape === 'portrait' ? '-vertical' : ''}.${extOf(r.mime)}`;
@@ -127,7 +132,17 @@ export function setupTour(deps) {
     if (fmtSel) fmtSel.disabled = true;
     t = 0; lastCut = undefined; lastStop = -1; playing = true; apply(0); syncPlay();
   };
-  const stopRecording = (discard = false) => { if (rec) { rec.save = !discard; if (rec.mr.state !== 'inactive') rec.mr.stop(); } };
+  const stopRecording = (discard = false) => {
+    if (!rec) return;
+    rec.save = !discard;
+    if (rec.mr.state === 'inactive') return;
+    if (!discard && !rec.started) {                  // see onstart; an encoder that never starts is stopped after 5 s all the same
+      const r = rec; r.stopAt = performance.now(); recNote.textContent = 'Finishing the recording\u2026';
+      setTimeout(() => { if (rec === r && r.mr.state !== 'inactive') r.mr.stop(); }, 5000);
+      return;
+    }
+    rec.mr.stop();
+  };
   let lastSaved = null;
   const drawRec = () => {
     if (!rec) return;

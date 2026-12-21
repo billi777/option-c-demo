@@ -53,6 +53,11 @@ export function renderStatus(m) {
     const collapsed = panel.classList.toggle('collapsed');
     toggle.setAttribute('aria-expanded', String(!collapsed));
   };
+  // the cards at the bottom left stop below this panel (style.css --panel-bottom): they scroll inside rather than cover it
+  const clear = () => document.documentElement.style.setProperty('--panel-bottom', `${Math.max(0, Math.round(panel.getBoundingClientRect().bottom))}px`);
+  if (typeof ResizeObserver !== 'undefined') new ResizeObserver(clear).observe(panel);
+  window.addEventListener('resize', clear);
+  clear();
 }
 
 export function showOverlay(text, isError = false) {
