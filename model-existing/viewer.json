@@ -1260,18 +1260,6 @@
   "warnings": [
    {
     "code": "empty_group",
-    "id": "@group:accent",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:perimeter",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
     "id": "@group:downlights",
     "message": "group has no LEDs",
     "severity": "warning"
@@ -1284,6 +1272,24 @@
    },
    {
     "code": "empty_group",
+    "id": "@group:perimeter",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:entrance",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:accent",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
     "id": "@group:hall",
     "message": "group has no LEDs",
     "severity": "warning"
@@ -1291,12 +1297,6 @@
    {
     "code": "empty_group",
     "id": "@group:tv_wall",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:entrance",
     "message": "group has no LEDs",
     "severity": "warning"
    },
@@ -3428,6 +3428,24 @@
   "sha256": "231d95b87e9d565cbe3781ee7ae9a2ef1c91552eb2605af3aafd2a224c667afb",
   "units": "m",
   "up_axis": "Y"
+ },
+ "narration": {
+  "captions": {
+   "FF-EX-BED5": "Bedroom 5, about 3 square metres.",
+   "FF-EX-LANDING": "Landing, about 4 square metres.",
+   "FF-R01": "Bedroom 2, about 13 square metres.",
+   "FF-R02": "Bedroom 3, about 11 square metres.",
+   "FF-R03": "Passage to Bedroom 2, about 2 square metres.",
+   "FF-R04": "Bathroom, about 4 square metres.",
+   "FF-R05": "Bedroom 4, about 9 square metres.",
+   "FF-R08": "Bedroom 1, about 11 square metres.",
+   "GF-EX-GARAGE": "Garage, about 14 square metres.",
+   "GF-EX-LOUNGE": "Lounge, about 13 square metres.",
+   "GF-EX-OPEN": "Kitchen and diner, lobby, hall and snug, about 48 square metres.",
+   "GF-R02": "Shower room, about 3 square metres.",
+   "GF-R03": "Utility, about 2 square metres."
+  },
+  "own": []
  },
  "north": {
   "deg": 297,
@@ -16557,6 +16575,18 @@
     "label": "Driveway",
     "target": {
      "site": "driveway"
+    }
+   },
+   {
+    "choices": [
+     "none",
+     "8",
+     "12"
+    ],
+    "id": "solar",
+    "label": "Solar panels",
+    "target": {
+     "solar": "panels"
     }
    },
    {

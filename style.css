@@ -251,6 +251,7 @@ body.capture #toast, body.capture #share-btn { display: none !important; }
 #rs-note { padding: 3px 10px; border-radius: 6px; background: rgba(20, 24, 28, 0.7); width: auto !important; max-width: 92vw; position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(var(--hud-gap, 70px) + 52px); z-index: 4; text-shadow: 0 1px 2px #000; pointer-events: none; text-align: center; width: 92vw; }
 body.capture #measure-layer, body.capture #measure-card, body.capture #rs-note, body.capture #measure-btn, body.capture #roomsize-btn, body.capture #plans-btn, body.capture #state-toggle { display: none !important; }
 #sun-card { left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 6px); width: min(340px, calc(100vw - 20px)); z-index: 9; font-size: 13px; }
+#sun-card { max-height: calc(100dvh - var(--hud-gap, 70px) - 20px); overflow-y: auto; }
 #sun-card h3 { font-size: 14px; margin: 0 34px 8px 0; }
 #sun-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
 #sun-card .lt-row { margin: 0 0 10px; }
@@ -410,3 +411,83 @@ body.capture #help-card { display: none !important; }
 #help-motion { display: flex; gap: 8px; align-items: center; padding: 10px 0 2px; border-top: 1px solid rgba(255, 255, 255, 0.12); cursor: pointer; }
 /* html.calm is set from the device's reduced-motion setting or the visitor's tick box (a11y.js) */
 html.calm *, html.calm *::before, html.calm *::after { animation-duration: 0.001ms !important; animation-iteration-count: 1 !important; transition-duration: 0.001ms !important; }
+/* ---- info points (ADR 0071): dots over the model, a card with the note */
+#hs-layer { position: fixed; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.hs-dot { position: absolute; left: 0; top: 0; width: 28px; height: 28px; min-width: 0; min-height: 0; padding: 0; border-radius: 50%; border: 2px solid #fff; background: #2f7fd1; color: #fff; pointer-events: auto; will-change: transform; box-shadow: 0 0 0 4px rgba(47,127,209,.28), 0 1px 4px rgba(0,0,0,.55); }
+.hs-dot::after { content: "i"; font: 700 14px/24px Georgia, serif; }
+.hs-dot.open { background: #f0a63a; box-shadow: 0 0 0 5px rgba(240,166,58,.35), 0 1px 4px rgba(0,0,0,.55); }
+@media (pointer: coarse) { .hs-dot::before { content: ""; position: absolute; inset: -9px; } }          /* a 46 px touch target round a 28 px dot */
+html:not(.calm) .hs-dot:not(.open) { animation: hs-pulse 2.4s ease-in-out infinite; }
+@keyframes hs-pulse { 50% { box-shadow: 0 0 0 8px rgba(47,127,209,.12), 0 1px 4px rgba(0,0,0,.55); } }
+#hs-card { left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 6px); width: min(340px, calc(100vw - 20px)); z-index: 9; font-size: 13px; max-height: calc(100vh - var(--hud-gap, 70px) - 40px); overflow: auto; }
+#hs-card h3 { font-size: 15px; margin: 0 34px 6px 0; }
+#hs-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
+#hs-text { margin: 0 0 8px; white-space: pre-wrap; line-height: 1.45; }
+#hs-photo { display: block; width: 100%; max-height: 200px; object-fit: cover; border-radius: 7px; margin: 0 0 8px; }
+#hs-link { color: #a9d0ff; }
+#hs-example { display: inline-block; margin: 0 0 6px; padding: 1px 8px; border-radius: 99px; background: #5a4a1c; color: #ffd98a; font-size: 11.5px; font-weight: 600; }
+#hs-example[hidden] { display: none; }
+@media (max-width: 640px) { #hs-card { left: 6px; right: 6px; width: auto; } }
+body.capture #hs-card, body.capture #hs-layer, body.capture #hs-toggle { display: none !important; }
+/* ---- Empty rooms (ADR 0072): a small note while the furniture is hidden, with a one-tap way back */
+#empty-note { position: fixed; left: 50%; transform: translateX(-50%); top: calc(10px + env(safe-area-inset-top)); z-index: 8; display: flex; gap: 10px; align-items: center; padding: 6px 8px 6px 14px; border-radius: 99px; background: rgba(24, 30, 34, 0.88); color: #e8e6e1; font-size: 12.5px; max-width: calc(100vw - 24px); }
+#empty-note[hidden] { display: none; }
+#empty-note button { min-height: 30px; font-size: 12px; padding: 0 12px; border-radius: 99px; white-space: nowrap; }
+@media (max-width: 640px) { #empty-note { top: auto; bottom: calc(var(--hud-gap, 70px) + 6px); font-size: 11.5px; } }
+body.capture #empty-note { display: none !important; }
+/* ---- snapshot (ADR 0073) */
+#snap-card { left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 6px); width: min(320px, calc(100vw - 20px)); z-index: 9; font-size: 13px; }
+#snap-card h3 { font-size: 14px; margin: 0 34px 8px 0; }
+#snap-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
+#snap-thumb { display: block; width: 100%; border-radius: 7px; margin-bottom: 6px; }
+@media (max-width: 640px) { #snap-card { left: 6px; right: 6px; width: auto; } }
+body.capture #snap-card, body.capture #snap-btn { display: none !important; }
+/* ---- continue on your phone + sales-suite / TV mode (ADR 0074) */
+#qr-card { left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, calc(100vw - 20px)); z-index: 12; font-size: 13px; text-align: center; }
+#qr-card h3 { font-size: 15px; margin: 0 30px 6px; }
+#qr-close { position: absolute; top: 6px; right: 8px; font-size: 18px; line-height: 1; min-width: 32px; min-height: 32px; }
+#qr-canvas { display: block; margin: 8px auto; width: 240px; height: 240px; image-rendering: pixelated; border-radius: 6px; }
+#qr-url { word-break: break-all; font-size: 11px; max-height: 4.5em; overflow: hidden; }
+#qr-local { color: var(--accent); }
+#kiosk-phone, #kiosk-hint { display: none; }
+body.kiosk #toolbar, body.kiosk #panel, body.kiosk #help, body.kiosk #tour-ctl, body.kiosk #tour-rec-note, body.kiosk #help-btn,
+body.kiosk #fov-indicator, body.kiosk #tb-restore { display: none !important; }
+body.kiosk #kiosk-phone:not([hidden]) { display: block; position: fixed; left: calc(16px + env(safe-area-inset-left)); bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 11;
+  font-size: 18px; padding: 14px 20px; border-radius: 14px; background: rgba(20, 24, 28, 0.82); color: #fff; border: 1px solid rgba(255, 255, 255, 0.25); }
+body.kiosk #kiosk-hint:not([hidden]) { display: block; position: fixed; left: 50%; top: 18px; transform: translateX(-50%); z-index: 11; padding: 10px 18px; border-radius: 999px;
+  background: rgba(20, 24, 28, 0.7); color: #fff; font-size: 17px; pointer-events: none; }
+html:not(.calm) body.kiosk #kiosk-hint:not([hidden]):not(.still) { animation: kiosk-breathe 3.2s ease-in-out infinite; }
+@keyframes kiosk-breathe { 50% { opacity: 0.55; } }
+body.kiosk #qr-card { width: min(420px, calc(100vw - 20px)); font-size: 15px; }
+body.kiosk #qr-canvas { width: 320px; height: 320px; }
+/* ---- neighbours credit (ADR 0076): shown whenever the OpenStreetMap data is */
+#nb-credit { position: fixed; left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) - 8px); z-index: 7; font-size: 11px; color: #f1efe9;
+  background: rgba(24, 30, 34, 0.7); padding: 3px 8px; border-radius: 6px; pointer-events: auto; }
+#nb-credit a { color: #f3c173; }
+body.capture #nb-credit:not([hidden]) { display: block; }
+/* ---- sun on the garden (ADR 0077) */
+#sg-row { border-top: 1px solid rgba(255, 255, 255, 0.12); margin-top: 8px; padding-top: 6px; }
+#sg-row .lt-row { display: flex; gap: 8px; align-items: center; }
+#sg-month { flex: 1; min-height: 32px; }
+#sg-legend { display: flex; flex-wrap: wrap; gap: 4px 10px; font-size: 11.5px; margin: 6px 0 2px; }
+#sg-legend[hidden] { display: none; }
+#sg-legend i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; margin-right: 4px; vertical-align: -2px; }
+/* ---- solar panels preview (ADR 0078): the rough figure, above the neighbours' credit */
+#solar-note { position: fixed; left: calc(10px + env(safe-area-inset-left)); bottom: calc(var(--hud-gap, 70px) + 18px); z-index: 7; font-size: 11.5px; color: #f1efe9;
+  background: rgba(24, 30, 34, 0.78); padding: 4px 9px; border-radius: 6px; max-width: min(420px, calc(100vw - 20px)); pointer-events: none; }
+#solar-note[hidden] { display: none; }
+/* ---- "Will my furniture fit?" (ADR 0079) */
+#lo-own { margin: 6px 0; display: grid; gap: 6px; }
+#lo-own[hidden] { display: none; }
+#lo-own label { display: flex; flex-direction: column; gap: 2px; font-size: 12px; }
+#lo-own input { font: inherit; color: var(--fg); background: var(--btn); border: 0; border-radius: 6px; padding: 6px 8px; min-height: 34px; min-width: 0; }
+.lo-own-size { display: grid; grid-template-columns: 1fr 1fr 1fr auto; gap: 6px; align-items: end; }
+#lo-sel.lo-bad { color: #ff8a8d; }
+/* ---- narrated tour and the vertical video (ADR 0080) */
+#tour-say-cap { font-size: 13px; line-height: 1.35; margin: -2px 0 6px; color: #f3c173; max-width: min(520px, calc(100vw - 40px)); }
+#tour-say-cap[hidden] { display: none; }
+#tour-ctl #tour-fmt { min-height: 40px; font-size: 13px; padding: 0 6px; }
+#tour-say.active { background: var(--accent, #f0a63a); color: #1b1b1b; }
+body.rec-portrait #view { width: calc(100vh * 9 / 16); height: 100vh; left: 50%; right: auto; transform: translateX(-50%); }
+body.rec-portrait { background: #0d1013; }
+@media (max-width: 480px) { #tour-ctl { gap: 4px; flex-wrap: wrap; } #tour-ctl button { min-width: 36px; } }

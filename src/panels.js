@@ -26,6 +26,9 @@ export function setupPanelDismiss(deps = {}) {
     ['sun-card', () => $('sun-close')?.click()],
     ['pvw-card', () => $('pvw-close')?.click()],
     ['help-card', () => $('help-close')?.click()],
+    ['hs-card', () => $('hs-close')?.click()],
+    ['snap-card', () => $('snap-close')?.click()],
+    ['qr-card', () => $('qr-close')?.click()],
   ];
   // the info (i) panel is open by default on desktop; only phones and tablets (where it starts collapsed) auto-close it
   const small = () => innerWidth <= 1100 || matchMedia('(pointer: coarse)').matches;

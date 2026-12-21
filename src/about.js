@@ -22,6 +22,20 @@ export function setupAbout({ manifest, preliminary = true, closeOthers = () => {
     list.append(p);
   }
   if (!rows.length) list.textContent = 'This model uses no third-party models or textures.';
+  if (manifest.neighbours) {                       // the neighbours' outlines and the roads (ADR 0076): ODbL
+    const p = document.createElement('p');
+    p.className = 'credit';
+    p.append('Neighbouring buildings and roads: ', link(manifest.neighbours.credit, 'https://www.openstreetmap.org/copyright'), ' (', link('ODbL', 'https://opendatacommons.org/licenses/odbl/'), '), approximate, heights assumed');
+    if (!rows.length) list.textContent = '';
+    list.append(p);
+  }
+  if (manifest.solar) {                            // the solar estimate's yield table (ADR 0078): PVGIS, reuse with acknowledgement
+    const p = document.createElement('p');
+    p.className = 'credit';
+    p.append('Solar estimate: ', link(manifest.solar.credit, 'https://joint-research-centre.ec.europa.eu/photovoltaic-geographical-information-system-pvgis_en'), ', regional figures; rough estimate - get a survey');
+    if (!rows.length && !manifest.neighbours) list.textContent = '';
+    list.append(p);
+  }
   const toggle = (on = card.hidden) => { if (on) closeOthers(); card.hidden = !on; btn.classList.toggle('active', on); };
   btn.addEventListener('click', () => toggle());
   $('about-close').addEventListener('click', () => toggle(false));

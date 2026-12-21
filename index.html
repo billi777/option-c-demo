@@ -60,21 +60,33 @@
   <link rel="modulepreload" href="src/a11y.js">
   <link rel="modulepreload" href="src/bestview.js">
   <link rel="modulepreload" href="src/night.js">
+  <link rel="modulepreload" href="src/hotspots.js">
+  <link rel="modulepreload" href="src/emptyrooms.js">
+  <link rel="modulepreload" href="src/snapshot.js">
+  <link rel="modulepreload" href="src/kiosk.js">
+  <link rel="modulepreload" href="src/brochure.js">
+  <link rel="modulepreload" href="src/neighbours.js">
+  <link rel="modulepreload" href="src/sungarden.js">
+  <link rel="modulepreload" href="src/solar.js">
+  <link rel="modulepreload" href="src/solar-math.js">
   <link rel="modulepreload" href="src/bake.js">
   <link rel="modulepreload" href="src/paving.js">
   <link rel="modulepreload" href="src/roomlight.js">
   <link rel="modulepreload" href="src/partmesh.js">
   <link rel="modulepreload" href="src/photoview.js">
   <link rel="modulepreload" href="src/dollhouse.js">
+  <link rel="modulepreload" href="src/layout-math.js">
   <link rel="modulepreload" href="src/measure-math.js">
   <link rel="modulepreload" href="src/pdf.js">
   <link rel="modulepreload" href="src/sunpath.js">
   <link rel="modulepreload" href="src/tour-math.js">
-  <link rel="modulepreload" href="src/layout-math.js">
   <link rel="modulepreload" href="src/cost-math.js">
   <link rel="modulepreload" href="src/comment-math.js">
   <link rel="modulepreload" href="src/vr-math.js">
   <link rel="modulepreload" href="src/walkspot.js">
+  <link rel="modulepreload" href="src/qr.js">
+  <link rel="modulepreload" href="src/neighbours-math.js">
+  <link rel="modulepreload" href="src/sungarden-math.js">
   <link rel="modulepreload" href="src/softmesh.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js" crossorigin>
@@ -142,7 +154,11 @@
         <button id="ob-toggle" title="Show or hide the garden room (optional outbuilding)" hidden>Garden room</button>
         <button id="partition-toggle" title="Show or hide the glass partition (proposed design option)" hidden>Glass partition</button>
         <button id="doors-toggle" title="Show or hide the internal door leaves" hidden>Internal doors</button>
+        <button id="empty-btn" title="Empty rooms: hide the furniture and show each room’s size on its floor" aria-pressed="false" hidden>Empty rooms</button>
+        <button id="nb-toggle" title="Neighbours: grey blocks for the houses around and the road (approximate, from OpenStreetMap)" aria-pressed="false" hidden>Neighbours</button>
+        <button id="hs-toggle" title="Info points: small dots with notes about the house" aria-pressed="false" hidden>Info points</button>
         <button id="plans-btn" title="Download the floor plans as a PDF (one page per floor, approximate, preliminary)">Floor plans</button>
+        <button id="brochure-btn" title="Brochure: a 4-page A4 PDF with a cover picture, floor plans, six room pictures and the design choices (preliminary)" hidden>Brochure</button>
         <button id="roomsize-btn" title="Show each room's name, area and main width x length (Drone / dollhouse, approximate)">Room sizes</button>
         <button id="measure-btn" title="Tape measure: tap two points to see the distance (Drone / dollhouse, approximate)">Measure</button>
         <span id="state-toggle" class="group" role="group" aria-label="Existing or proposed" hidden>
@@ -150,7 +166,9 @@
           <button id="state-proposed" title="The proposed design">Proposed</button>
           <button id="newwork-btn" title="Tint the parts that are new in the proposed design" hidden>New work</button>
         </span>
-        <button id="share-btn" title="Copy a link that opens this exact view: mode, floor, lighting, sliders and camera">Copy link</button>
+        <button id="snap-btn" title="Snapshot: save this view as a large picture (up to 3840 x 2160), labelled preliminary" hidden>Snapshot</button>
+        <button id="share-btn" title="Copy a link that opens this exact view: mode, floor, lighting, sliders, camera and design choices">Copy link</button>
+        <button id="qr-btn" title="Continue on your phone: a QR code that opens this house, view and design choices on a phone" hidden>Continue on your phone</button>
         <button id="pvw-save" title="Save Photo View: capture this exact camera, design settings and a screenshot">Save view</button>
         <button id="comment-btn" title="Comment pins: leave notes on the model (saved in this browser, exportable)">Comments</button>
         <button id="cost-btn" title="Rough cost of the finishes (example prices, approximate)" hidden>Costs</button>
@@ -164,6 +182,9 @@
       </div>
     </div>
   </nav>
+  <div id="solar-note" hidden aria-live="polite"></div>
+  <div id="nb-credit" hidden><span></span> </div>
+  <div id="empty-note" role="status" hidden><span></span><button type="button" title="Show the furniture again">Show furniture</button></div>
   <div id="perf-note" role="status" aria-live="polite" hidden><span>Switched to Performance for smoother movement</span><button id="perf-back" type="button" title="Go back to High Quality">Switch back</button></div>
   <button id="tb-restore" title="Show the toolbar" aria-label="Show the toolbar">&#9652;</button>
 
@@ -193,6 +214,31 @@
     <p class="muted cm-note">Comments stay in this browser until you export them. Nothing is uploaded.</p>
     <input id="cm-file" type="file" accept="application/json,.json" hidden>
   </section>
+  <section id="hs-card" class="card" hidden aria-label="Info point" aria-live="polite">
+    <button id="hs-close" class="icon" title="Close" aria-label="Close info point">&times;</button>
+    <h3 id="hs-title"></h3>
+    <span id="hs-example" hidden>Example - edit me</span>
+    <img id="hs-photo" hidden alt="">
+    <p id="hs-text"></p>
+    <a id="hs-link" hidden target="_blank" rel="noopener noreferrer"></a>
+  </section>
+  <section id="snap-card" class="card" hidden aria-label="Snapshot">
+    <button id="snap-close" class="icon" title="Close" aria-label="Close snapshot">&times;</button>
+    <h3>Snapshot</h3>
+    <img id="snap-thumb" alt="The snapshot just taken">
+    <p id="snap-info" class="muted"></p>
+    <div class="pvw-actions"><button id="snap-share">Share</button><button id="snap-save">Save</button></div>
+  </section>
+  <section id="qr-card" class="card" hidden aria-label="Continue on your phone">
+    <button id="qr-close" class="icon" title="Close" aria-label="Close">&times;</button>
+    <h3>Continue on your phone</h3>
+    <p class="muted">Point your phone's camera at the code: it opens this house with the same view and design choices.</p>
+    <canvas id="qr-canvas" role="img" aria-label="QR code of the link to this view"></canvas>
+    <p id="qr-local" class="warn" hidden>This address only works on this computer. Use the published site, or start the viewer with --lan, for a phone to open it.</p>
+    <p id="qr-url" class="muted"></p>
+  </section>
+  <button id="kiosk-phone" type="button" hidden title="Continue on your phone">&#128241; Continue on your phone</button>
+  <div id="kiosk-hint" role="status" hidden></div>
   <section id="cost-card" class="card" hidden aria-label="Rough finish costs">
     <button id="cost-close" class="icon" title="Close" aria-label="Close costs">&times;</button>
     <h3>Rough finish costs</h3>
@@ -243,6 +289,18 @@
     <p id="lo-sel" class="muted"></p>
     <div class="pvw-actions"><button id="lo-left" title="Turn 15 degrees anticlockwise (Q)" aria-label="Turn left">&#8634; 15&deg;</button><button id="lo-right" title="Turn 15 degrees clockwise (E)" aria-label="Turn right">&#8635; 15&deg;</button><button id="lo-del" title="Remove from Option 2 (Delete)">Delete</button></div>
     <div class="lt-row"><select id="lo-swap" aria-label="Swap for another piece from the catalogue"></select></div>
+    <div class="pvw-actions"><button id="lo-own-btn" title="Will my furniture fit? Add a box the size of your own piece">Add my own item</button></div>
+    <form id="lo-own" hidden aria-label="Add my own item">
+      <label class="lo-own-name"><span>Name</span><input id="lo-own-name" type="text" maxlength="30" placeholder="My sofa" autocomplete="off"></label>
+      <div class="lo-own-size">
+        <label><span>Width</span><input id="lo-own-w" type="number" inputmode="numeric" min="5" max="600" step="1" value="200" aria-label="Width in cm"></label>
+        <label><span>Depth</span><input id="lo-own-d" type="number" inputmode="numeric" min="5" max="600" step="1" value="90" aria-label="Depth in cm"></label>
+        <label><span>Height</span><input id="lo-own-h" type="number" inputmode="numeric" min="5" max="600" step="1" value="80" aria-label="Height in cm"></label>
+        <span class="muted">cm</span>
+      </div>
+      <div class="pvw-actions"><button id="lo-own-add" type="submit">Add</button></div>
+      <p id="lo-own-msg" class="muted" aria-live="polite"></p>
+    </form>
     <p id="lo-msg" class="muted lo-msg" aria-live="polite"></p>
     <p id="lo-state" class="muted"></p>
     <div class="pvw-actions"><button id="lo-reset" title="Empty Option 2 and show the approved layout again">Reset to approved layout</button><button id="lo-export">Export</button><button id="lo-import">Import</button></div>
@@ -250,10 +308,13 @@
   </section>
   <div id="tour-bar" hidden role="region" aria-label="Guided tour">
     <div id="tour-cap" aria-live="polite"></div>
+    <div id="tour-say-cap" hidden></div>
     <div id="tour-ctl">
       <button id="tour-prev" title="Previous room" aria-label="Previous room">&#9198;</button>
       <button id="tour-play" title="Pause" aria-label="Pause">&#9208;</button>
       <button id="tour-next" title="Next room" aria-label="Next room">&#9197;</button>
+      <button id="tour-say" aria-pressed="false" aria-label="Narration" title="Narration: read each room out (your browser's own voice), with captions">&#128264;</button>
+      <select id="tour-fmt" aria-label="Video shape" title="Video shape: 16:9, or 9:16 for phones with the room names written on"><option value="landscape">16:9</option><option value="portrait">9:16</option></select>
       <button id="tour-rec" title="Record the tour as a 1080p30 video (MP4 or WebM, made in your browser)">Record</button>
       <button id="tour-x" title="End the tour" aria-label="End the tour">&times;</button>
     </div>
@@ -269,6 +330,13 @@
     <div class="pvw-actions"><button id="sun-winter" title="21 December">Midwinter</button><button id="sun-spring" title="20 March">Spring</button><button id="sun-summer" title="21 June">Midsummer</button></div>
     <p id="sun-info" class="muted"></p>
     <p id="sun-note" class="muted"></p>
+    <div id="sg-row" hidden>
+      <div class="lt-row"><button id="sg-toggle" aria-pressed="false" title="Colour the gardens by hours of direct sun in a month">Sun on the garden: off</button>
+        <select id="sg-month" aria-label="Month for the sun on the garden"></select></div>
+      <div id="sg-legend" hidden></div>
+      <p id="sg-info" class="muted" aria-live="polite" hidden></p>
+      <p id="sg-note" class="muted" hidden>Estimate - shading from nearby trees not included. The 15th of the month; the house, garden room, fences, walls and neighbouring houses (approximate) cast the shade.</p>
+    </div>
   </section>
   <section id="pvw-card" class="card" hidden aria-label="Saved photo view">
     <h2>Photo view saved</h2>

@@ -91,6 +91,8 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
   const urlOf = (it) => (mobile ? it.external.url_mobile : it.external.url);
   let instances = 0, triangles = 0;
   const suppressed = new Set();   // item ids a layout option has moved, swapped or removed: not drawn here (ADR 0052); the manifest is never mutated
+  const emptied = new Set();      // item ids hidden by Empty rooms (ADR 0072); together with the layout's, nothing else changes
+  const hidden = (id) => suppressed.has(id) || emptied.has(id);
 
   const addProcedural = (it) => {
     const a = spec.assets?.[it.asset];
@@ -132,7 +134,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       if (e.merged) {               // static built-ins: one merged mesh, per-item boxes kept for checks
         const geoms = [], members = [];
         for (const mb of e.members) {
-          if (suppressed.has(mb.it.id) || placed.has(mb.it)) continue;
+          if (hidden(mb.it.id) || placed.has(mb.it)) continue;
           const g = partsGeometry(mb.parts, mobile ? 0 : 1).applyMatrix4(pose(mb.it));
           g.computeBoundingBox();
           geoms.push(g);
@@ -151,7 +153,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
         triangles += geom.index ? geom.index.count / 3 : geom.attributes.position.count / 3;
         continue;
       }
-      const live = e.items.filter((it) => !placed.has(it) && !suppressed.has(it.id));
+      const live = e.items.filter((it) => !placed.has(it) && !hidden(it.id));
       if (!live.length) continue;
       const geom = partsGeometry(e.parts, mobile ? 0 : 1);
       const mesh = new THREE.InstancedMesh(geom, mats.material(e.finish, THREE.FrontSide), live.length);
@@ -185,7 +187,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
         external.pending--;
         if (scene) {
           const obj = placeExternal(scene, it, mats, url);
-          obj.visible = !suppressed.has(it.id);
+          obj.visible = !hidden(it.id);
           placedObj.set(it, obj);
           levelGroup(groupOf(it), it).add(obj);
           placed.add(it);
@@ -214,6 +216,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       obj.rotation.y = THREE.MathUtils.degToRad(inst.rotation_deg || 0);
       obj.userData.url = url;
       obj.userData.localId = li.id;
+      obj.visible = !(li.replaces ?? []).some((id) => emptied.has(id));
       levelGroup(li.group, li).add(obj);
       objs.push(obj);
     }
@@ -229,7 +232,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       if (it.external) {
         const url = urlOf(it);
         const sc = await getScene(url);
-        if (sc) { const obj = placeExternal(sc, it, mats, url); placedObj.set(it, obj); levelGroup(groupOf(it), it).add(obj); placed.add(it); }
+        if (sc) { const obj = placeExternal(sc, it, mats, url); obj.visible = !hidden(it.id); placedObj.set(it, obj); levelGroup(groupOf(it), it).add(obj); placed.add(it); }
       }
     }
     build();
@@ -321,7 +324,17 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     suppressed.clear();
     for (const id of ids) suppressed.add(id);
     build();
-    for (const [it, obj] of placedObj) obj.visible = !suppressed.has(it.id);
+    for (const [it, obj] of placedObj) obj.visible = !hidden(it.id);
+    root.updateMatrixWorld(true);
+  };
+  /** Empty rooms (ADR 0072): hide these items (null = none); a private local model hides with the items it stands in for. */
+  const setEmpty = (ids) => {
+    emptied.clear();
+    for (const id of ids ?? []) emptied.add(id);
+    root.userData.empty = emptied.size > 0;
+    build();
+    for (const [it, obj] of placedObj) obj.visible = !hidden(it.id);
+    for (const li of localItems) for (const o of localState.placed.get(li.id) ?? []) o.visible = !(li.replaces ?? []).some((id) => emptied.has(id));
     root.updateMatrixWorld(true);
   };
   /** A copy of the model drawn for an item (external models only), with where its origin sits relative to the item's position. */
@@ -340,7 +353,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       for (const obj of placedObj.values()) obj.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.geometry?.attributes?.position) out.push(o); });
       return out;
     },
-    setSuppressed, drawnClone, items, assets: spec?.assets ?? {}, isReplaced: (id) => excluded.has(id), suppressedCount: () => suppressed.size,
+    setSuppressed, setEmpty, isEmptied: (id) => emptied.has(id), drawnClone, items, assets: spec?.assets ?? {}, isReplaced: (id) => excluded.has(id), suppressedCount: () => suppressed.size,
     root, setMode, setMobile, localState, localItems, isMobile: () => mobile, urlsShown: () => [...placedObj.values()].map((o) => o.userData.url),
     localUrlsShown: () => [...localState.placed.values()].flat().map((o) => o.userData.url),
     setLevels, shown, missingAssets, external, stats, groups,

@@ -376,6 +376,18 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
       const kind = Object.keys(opt.target || {})[0];
       const choice = opt.choices[opt.choices.length - 1];
       if (kind === 'furniture' || kind === 'quality') continue;
+      if (kind === 'solar') {      // solar panels (ADR 0078): each count draws its panels on the roof, then back to none
+        let good = true;
+        for (const c of opt.choices) {
+          await viewer.setChoice(opt, c);
+          const want = c === 'none' ? 0 : Number(c), got = viewer.solar?.mesh ? viewer.solar.mesh.geometry.attributes.position.count / 54 : 0;
+          if (got !== want) good = false;
+        }
+        await viewer.setChoice(opt, startChoices[opt.id] ?? null);
+        if (!good || viewer.solar?.mesh) optsOk = false;
+        optLines.push(`${opt.id}: ${opt.choices.join(' / ')} panels${good ? '' : ' (WRONG)'}`);
+        continue;
+      }
       if (kind === 'site') {       // a surface of the plot (ADR 0070): every style in turn, then back; the house itself never changes
         const site = () => { const out = []; viewer.getExterior().root.traverse((o) => { if (o.userData.siteTarget === opt.target.site) out.push(o); }); return out; };
         const house = live.map((o) => o.userData.finish).join(), first = site().map((o) => o.userData.finish).join();

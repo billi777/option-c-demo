@@ -1183,6 +1183,89 @@
  },
  "engine_version": "0.1.0",
  "format": "dsg-viewer-manifest/1",
+ "hotspots": {
+  "examples": 6,
+  "items": [
+   {
+    "example": true,
+    "id": "kitchen-worktop",
+    "level": "GF",
+    "position": [
+     0.65,
+     0.95,
+     -9.01
+    ],
+    "room": "GF-R01",
+    "text": "A note about the worktop: the material, thickness, edge and colour, and who supplies it.",
+    "title": "Quartz worktop"
+   },
+   {
+    "example": true,
+    "id": "underfloor-heating",
+    "level": "GF",
+    "position": [
+     3.95,
+     0.15,
+     -9.008
+    ],
+    "room": "GF-R01",
+    "text": "Say which rooms have underfloor heating, whether it is wet or electric, and how it is controlled.",
+    "title": "Underfloor heating"
+   },
+   {
+    "example": true,
+    "id": "shower-room",
+    "level": "GF",
+    "position": [
+     0.922,
+     1.1,
+     -6.205
+    ],
+    "room": "GF-R02",
+    "text": "A shower room next to the kitchen: say what is in it (shower, WC, basin) and the tiles you plan.",
+    "title": "Ground-floor shower room"
+   },
+   {
+    "example": true,
+    "id": "garage-conversion",
+    "level": "GF",
+    "position": [
+     1.472,
+     1.1,
+     -2.898
+    ],
+    "room": "GF-R06",
+    "text": "The old garage becomes Living room 2. Add a note about insulation, the new window and the floor.",
+    "title": "Garage turned into a living room"
+   },
+   {
+    "example": true,
+    "id": "family-bathroom",
+    "level": "FF",
+    "position": [
+     4.089,
+     3.4,
+     -6.089
+    ],
+    "room": "FF-R04",
+    "text": "A note about the bathroom: bath, shower, tiles and the towel radiator.",
+    "title": "Corner bath"
+   },
+   {
+    "example": true,
+    "id": "loft-suite",
+    "level": "LF",
+    "position": [
+     5.167,
+     6.22,
+     -2.767
+    ],
+    "room": "LF-R01",
+    "text": "The loft becomes a bedroom with its own en-suite. Add the roof windows, head height and storage.",
+    "title": "Loft suite"
+   }
+  ]
+ },
  "label": "PRELIMINARY",
  "levels": [
   {
@@ -7546,6 +7629,28 @@
   "units": "m",
   "up_axis": "Y"
  },
+ "narration": {
+  "captions": {
+   "FF-R01": "Bedroom 2, about 13 square metres.",
+   "FF-R02": "Bedroom 3, about 11 square metres.",
+   "FF-R03": "Passage to Bedroom 2, about 2 square metres.",
+   "FF-R04": "Bathroom, about 4 square metres.",
+   "FF-R05": "Bedroom 4, about 9 square metres.",
+   "FF-R06": "Landing, about 5 square metres.",
+   "FF-R08": "Bedroom 1, about 11 square metres.",
+   "GF-R01": "Kitchen and Diner, about 30 square metres.",
+   "GF-R02": "Shower room, about 3 square metres.",
+   "GF-R03": "Utility, about 2 square metres.",
+   "GF-R04": "Lobby and Hall, about 10 square metres.",
+   "GF-R05": "Living room 1, about 23 square metres.",
+   "GF-R06": "Living room 2, about 14 square metres.",
+   "GF-R07": "Boiler room.",
+   "LF-R01": "Loft suite, about 23 square metres.",
+   "LF-R02": "Loft en-suite, about 5 square metres.",
+   "LF-R03": "Loft stair head."
+  },
+  "own": []
+ },
  "north": {
   "deg": 297,
   "known": true,
@@ -12365,6 +12470,547 @@
    }
   ],
   "status": "PROVISIONAL (L2): not a survey"
+ },
+ "solar": {
+  "capacity": 12,
+  "credit": "PVGIS (c) European Union, 2001-2026",
+  "faces": [
+   {
+    "bearing_deg": 243,
+    "id": "RF-MAIN#0",
+    "kwh_per_kwp": 894,
+    "panels": 6,
+    "tilt_deg": 39.5
+   },
+   {
+    "bearing_deg": 63,
+    "id": "RF-KITCHEN#0",
+    "kwh_per_kwp": 801,
+    "panels": 6,
+    "tilt_deg": 15
+   }
+  ],
+  "label": "Rough estimate - get a survey",
+  "options": {
+   "8": {
+    "kwh_year": 3000,
+    "kwp": 3.44,
+    "panels": [
+     {
+      "corners": [
+       [
+        3.3,
+        5.2871,
+        -0.4133
+       ],
+       [
+        4.434,
+        5.2871,
+        -0.4133
+       ],
+       [
+        4.434,
+        6.3824,
+        -1.7421
+       ],
+       [
+        3.3,
+        6.3824,
+        -1.7421
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        4.454,
+        5.2871,
+        -0.4133
+       ],
+       [
+        5.588,
+        5.2871,
+        -0.4133
+       ],
+       [
+        5.588,
+        6.3824,
+        -1.7421
+       ],
+       [
+        4.454,
+        6.3824,
+        -1.7421
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        5.608,
+        5.2871,
+        -0.4133
+       ],
+       [
+        6.742,
+        5.2871,
+        -0.4133
+       ],
+       [
+        6.742,
+        6.3824,
+        -1.7421
+       ],
+       [
+        5.608,
+        6.3824,
+        -1.7421
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        3.3,
+        6.3952,
+        -1.7575
+       ],
+       [
+        4.434,
+        6.3952,
+        -1.7575
+       ],
+       [
+        4.434,
+        7.4905,
+        -3.0862
+       ],
+       [
+        3.3,
+        7.4905,
+        -3.0862
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        4.454,
+        6.3952,
+        -1.7575
+       ],
+       [
+        5.588,
+        6.3952,
+        -1.7575
+       ],
+       [
+        5.588,
+        7.4905,
+        -3.0862
+       ],
+       [
+        4.454,
+        7.4905,
+        -3.0862
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        5.608,
+        6.3952,
+        -1.7575
+       ],
+       [
+        6.742,
+        6.3952,
+        -1.7575
+       ],
+       [
+        6.742,
+        7.4905,
+        -3.0862
+       ],
+       [
+        5.608,
+        7.4905,
+        -3.0862
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        7.88,
+        2.5856,
+        -10.9058
+       ],
+       [
+        6.746,
+        2.5856,
+        -10.9058
+       ],
+       [
+        6.746,
+        3.0313,
+        -9.2425
+       ],
+       [
+        7.88,
+        3.0313,
+        -9.2425
+       ]
+      ],
+      "face": "RF-KITCHEN#0"
+     },
+     {
+      "corners": [
+       [
+        6.726,
+        2.5856,
+        -10.9058
+       ],
+       [
+        5.592,
+        2.5856,
+        -10.9058
+       ],
+       [
+        5.592,
+        3.0313,
+        -9.2425
+       ],
+       [
+        6.726,
+        3.0313,
+        -9.2425
+       ]
+      ],
+      "face": "RF-KITCHEN#0"
+     }
+    ]
+   },
+   "12": {
+    "kwh_year": 4400,
+    "kwp": 5.16,
+    "panels": [
+     {
+      "corners": [
+       [
+        3.3,
+        5.2871,
+        -0.4133
+       ],
+       [
+        4.434,
+        5.2871,
+        -0.4133
+       ],
+       [
+        4.434,
+        6.3824,
+        -1.7421
+       ],
+       [
+        3.3,
+        6.3824,
+        -1.7421
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        4.454,
+        5.2871,
+        -0.4133
+       ],
+       [
+        5.588,
+        5.2871,
+        -0.4133
+       ],
+       [
+        5.588,
+        6.3824,
+        -1.7421
+       ],
+       [
+        4.454,
+        6.3824,
+        -1.7421
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        5.608,
+        5.2871,
+        -0.4133
+       ],
+       [
+        6.742,
+        5.2871,
+        -0.4133
+       ],
+       [
+        6.742,
+        6.3824,
+        -1.7421
+       ],
+       [
+        5.608,
+        6.3824,
+        -1.7421
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        3.3,
+        6.3952,
+        -1.7575
+       ],
+       [
+        4.434,
+        6.3952,
+        -1.7575
+       ],
+       [
+        4.434,
+        7.4905,
+        -3.0862
+       ],
+       [
+        3.3,
+        7.4905,
+        -3.0862
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        4.454,
+        6.3952,
+        -1.7575
+       ],
+       [
+        5.588,
+        6.3952,
+        -1.7575
+       ],
+       [
+        5.588,
+        7.4905,
+        -3.0862
+       ],
+       [
+        4.454,
+        7.4905,
+        -3.0862
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        5.608,
+        6.3952,
+        -1.7575
+       ],
+       [
+        6.742,
+        6.3952,
+        -1.7575
+       ],
+       [
+        6.742,
+        7.4905,
+        -3.0862
+       ],
+       [
+        5.608,
+        7.4905,
+        -3.0862
+       ]
+      ],
+      "face": "RF-MAIN#0"
+     },
+     {
+      "corners": [
+       [
+        7.88,
+        2.5856,
+        -10.9058
+       ],
+       [
+        6.746,
+        2.5856,
+        -10.9058
+       ],
+       [
+        6.746,
+        3.0313,
+        -9.2425
+       ],
+       [
+        7.88,
+        3.0313,
+        -9.2425
+       ]
+      ],
+      "face": "RF-KITCHEN#0"
+     },
+     {
+      "corners": [
+       [
+        6.726,
+        2.5856,
+        -10.9058
+       ],
+       [
+        5.592,
+        2.5856,
+        -10.9058
+       ],
+       [
+        5.592,
+        3.0313,
+        -9.2425
+       ],
+       [
+        6.726,
+        3.0313,
+        -9.2425
+       ]
+      ],
+      "face": "RF-KITCHEN#0"
+     },
+     {
+      "corners": [
+       [
+        5.572,
+        2.5856,
+        -10.9058
+       ],
+       [
+        4.438,
+        2.5856,
+        -10.9058
+       ],
+       [
+        4.438,
+        3.0313,
+        -9.2425
+       ],
+       [
+        5.572,
+        3.0313,
+        -9.2425
+       ]
+      ],
+      "face": "RF-KITCHEN#0"
+     },
+     {
+      "corners": [
+       [
+        7.88,
+        3.0365,
+        -9.2231
+       ],
+       [
+        6.746,
+        3.0365,
+        -9.2231
+       ],
+       [
+        6.746,
+        3.4821,
+        -7.5598
+       ],
+       [
+        7.88,
+        3.4821,
+        -7.5598
+       ]
+      ],
+      "face": "RF-KITCHEN#0"
+     },
+     {
+      "corners": [
+       [
+        6.726,
+        3.0365,
+        -9.2231
+       ],
+       [
+        5.592,
+        3.0365,
+        -9.2231
+       ],
+       [
+        5.592,
+        3.4821,
+        -7.5598
+       ],
+       [
+        6.726,
+        3.4821,
+        -7.5598
+       ]
+      ],
+      "face": "RF-KITCHEN#0"
+     },
+     {
+      "corners": [
+       [
+        5.572,
+        3.0365,
+        -9.2231
+       ],
+       [
+        4.438,
+        3.0365,
+        -9.2231
+       ],
+       [
+        4.438,
+        3.4821,
+        -7.5598
+       ],
+       [
+        5.572,
+        3.4821,
+        -7.5598
+       ]
+      ],
+      "face": "RF-KITCHEN#0"
+     }
+    ]
+   }
+  },
+  "panel": {
+   "h_m": 1.722,
+   "kwp": 0.43,
+   "w_m": 1.134
+  },
+  "where": "latitude 51.5 N, longitude 0 (south-east England): one table for the region, not the house's address"
  },
  "stairs": [
   {
@@ -33564,6 +34210,18 @@
     "label": "Driveway",
     "target": {
      "site": "driveway"
+    }
+   },
+   {
+    "choices": [
+     "none",
+     "8",
+     "12"
+    ],
+    "id": "solar",
+    "label": "Solar panels",
+    "target": {
+     "solar": "panels"
     }
    },
    {

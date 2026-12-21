@@ -13,7 +13,7 @@ import { buildFurniture } from './furniture.js';
 import { renderDesignPanel } from './design.js';
 import { setupPhotoView } from './photoview-ui.js';
 import { RenderBatcher } from './batch.js';
-import { encodeView, decodeView } from './sharelink.js';
+import { encodeView, decodeView, decodeDesign } from './sharelink.js';
 import { setupMeasure } from './measure.js';
 import { buildFloorPlanPdf } from './floorplan.js';
 import { setupStateToggle, setupNewWork } from './states.js';
@@ -41,6 +41,15 @@ import { setupHelp } from './help.js';
 import { setupA11y, setupMotion, calm } from './a11y.js';
 import { bestViewSteps, finish, itemRing, FAN } from './bestview.js';
 import { createNightScenery } from './night.js';
+import { setupHotspots } from './hotspots.js';
+import { setupEmptyRooms } from './emptyrooms.js';
+import { setupSnapshot, renderStill } from './snapshot.js';
+import { setupHandoff, setupKiosk } from './kiosk.js';
+import { setupBrochure } from './brochure.js';
+import { setupNeighbours, neighbourTriangles } from './neighbours.js';
+import { setupSunGarden } from './sungarden.js';
+import { setupSolar } from './solar.js';
+import { choiceLabel as solarLabel } from './solar-math.js';
 
 const MANIFEST_FORMAT = 'dsg-viewer-manifest/1';
 const $ = (id) => document.getElementById(id);
@@ -527,6 +536,7 @@ async function main() {
 
   // ---- floor (level) visibility: "All" or a cutaway at one level
   let cut = null;
+  let emptyCtl = null;                             // Empty rooms (ADR 0072): its floor labels follow the cut like the furniture
   const applyVisibility = () => {
     for (const o of meshes) {
       const d = o.userData.dsg;
@@ -539,6 +549,7 @@ async function main() {
     // furniture and every decorative / imported asset follow their level id (never their height): an isolated
     // floor shows its own furniture only, so nothing from a hidden floor floats above it (ADR 0016)
     furn.setLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id));
+    emptyCtl?.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id));
     parts?.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id));
     light?.invalidate();
     leds?.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id), cut === null ? null : m.levels.find((l) => l.order === cut)?.id);
@@ -994,6 +1005,8 @@ async function main() {
   pick.layers.enableAll();
   let vrCtl = null;
   let commentsCtl = null;
+  let hotspotsCtl = null;                          // info points (ADR 0071)
+  let neighboursCtl = null, sunGarden = null;                        // grey neighbours from OpenStreetMap (ADR 0076)
   let layoutCtl = null;                            // furniture layout options (ADR 0052)
   let toolActive = false;                          // the tape measure owns taps on the model (no floor pick / fly-in)
   const droneClick = (obj) => {
@@ -1016,6 +1029,9 @@ async function main() {
     droneClick(hit?.object);
   });
 
+  // ---- solar panels preview (ADR 0078): a Design choice; the engine's layout drawn on the roof, hidden whenever the roof is (floor cut)
+  const solarCtl = setupSolar({ scene, manifest: m, isHouseShown: () => cut === null, requestRender: () => { light.invalidate(); light.requestRender(200); } });
+  for (const o of options) if (Object.keys(o.target || {})[0] === 'solar') o.labels = Object.fromEntries(o.choices.map((c) => [c, solarLabel(c, m.solar)]));
   // ---- design controls (visual preview options from the design data)
   const setChoice = async (opt, value) => {
     const kind = Object.keys(opt.target || {})[0];
@@ -1028,6 +1044,7 @@ async function main() {
       rebuildExterior();
       await furn.setMobile(light.quality === 'mobile');
     }
+    else if (kind === 'solar') solarCtl?.set(value || 'none');
     else if (kind === 'site') {
       const s = siteMaterial(opt.target.site);
       let was = null;
@@ -1047,11 +1064,12 @@ async function main() {
       const opt = options.find((o) => o.id === id);
       if (opt && v && opt.choices.includes(v)) await setChoice(opt, v);
     }
-    const pre = (q.get('design') || '').split(',').filter(Boolean).map((s) => s.split(':'));
+    const pre = Object.entries(decodeDesign(q.get('design')));          // also what a share link / phone handoff carries (ADR 0074); '-' = as designed
     if (q.get('finish')) pre.push(['floor_finish', q.get('finish')]);
     for (const [id, v] of pre) {
       const opt = options.find((o) => o.id === id);
-      if (opt && opt.choices.includes(v)) await setChoice(opt, v);
+      const kind = Object.keys(opt?.target || {})[0];
+      if (opt && (v === null ? !['furniture', 'quality', 'site', 'solar'].includes(kind) : opt.choices.includes(v))) await setChoice(opt, v);
     }
     renderDesignPanel(designBody, options, mats, choices, setChoice);
     if (q.get('panel') === '1') designPanel.hidden = false;
@@ -1089,8 +1107,13 @@ async function main() {
     }
   };
 
+  let recSize = null, recPr = null;                  // a fixed drawing size while the tour records a vertical video (ADR 0080)
   const resize = () => {
     if (renderer.xr.isPresenting) return;            // the headset owns the drawing size while a VR session is open (ADR 0055)
+    if (recSize) {
+      renderer.setPixelRatio(1); renderer.setSize(recSize[0], recSize[1], false);
+      camera.aspect = recSize[0] / recSize[1]; camera.updateProjectionMatrix(); light.resize(); return;
+    }
     const w = window.innerWidth, h = window.innerHeight;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
@@ -1098,6 +1121,13 @@ async function main() {
     light.resize();
   };
   window.addEventListener('resize', resize);
+  const setRecordSize = (w, h) => {
+    if (w && !recSize) recPr = renderer.getPixelRatio();
+    recSize = w ? [w, h] : null;
+    if (!recSize && recPr) { renderer.setPixelRatio(recPr); recPr = null; }
+    document.body.classList.toggle('rec-portrait', !!recSize);
+    resize(); light.invalidate(); light.requestRender(200);
+  };
   resize();
   setMode('orbit');
   mark('built');
@@ -1201,7 +1231,7 @@ async function main() {
   // ---- bottom-right HUD: minimap (2D canvas from manifest.minimap; reuses the room fly-in) and FPS counter
   const hud = $('hud-br');
   // ---- floor plan PDF (ADR 0048): generated here from the manifest and the window panes; nothing is uploaded
-  const floorPlanPdf = () => {
+  const planWindows = () => {
     const box = new THREE.Box3(), windows = [];
     for (const o of meshes) {
       const d = o.userData.dsg;
@@ -1209,8 +1239,9 @@ async function main() {
       box.setFromObject(o);
       windows.push({ level: d.level, x0: box.min.x, z0: box.min.z, x1: box.max.x, z1: box.max.z });
     }
-    return buildFloorPlanPdf({ manifest: m, windows, date: new Date().toISOString().slice(0, 10) });
+    return windows;
   };
+  const floorPlanPdf = () => buildFloorPlanPdf({ manifest: m, windows: planWindows(), date: new Date().toISOString().slice(0, 10) });
   $('plans-btn').onclick = () => {
     const { bytes } = floorPlanPdf();
     const url = URL.createObjectURL(new Blob([bytes], { type: 'application/pdf' }));
@@ -1232,8 +1263,11 @@ async function main() {
   // ---- furniture layout options (ADR 0052): Edit layout -> a separate Option 2; the approved layout is never changed
   layoutCtl = setupLayout({
     THREE, scene, camera, canvas, orbit, manifest: m, furn, mats, getMode: () => mode, setToolActive: (v) => { toolActive = v; },
-    requestRender: (ms) => light.requestRender(ms), invalidate: () => light.invalidate(),
+    requestRender: (ms) => light.requestRender(ms), invalidate: () => light.invalidate(), getCutLevel: () => (cut !== null ? levelById[cut] : null),
   });
+  // ---- Empty rooms (ADR 0072): one tap hides the loose furniture and writes each room's size on its floor; fixed fittings stay
+  emptyCtl = setupEmptyRooms({ THREE, scene, manifest: m, furn, requestRender: (ms) => { light.invalidate(); light.requestRender(ms); } });
+  if (emptyCtl) { emptyCtl.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id)); if (q.get('empty') === '1') emptyCtl.set(true); }
   const fps = new FpsCounter({ host: hud, button: $('fps-toggle') });
   const levelById = Object.fromEntries(m.levels.map((l) => [l.order, l.id]));
   ledLevelOf = (p) => (cut !== null ? levelById[cut] : levelAt(m.levels, p.y - 1.0).id);
@@ -1350,6 +1384,9 @@ async function main() {
     stateTick?.();
     layoutCtl?.update();
     commentsCtl?.update();
+    hotspotsCtl?.update();
+    neighboursCtl?.update(); sunGarden?.update(); solarCtl?.update();
+    if (emptyCtl?.update(camera)) light.requestRender();
     frontLabel?.update();
   });
   window.__dsgViewer = {
@@ -1359,7 +1396,7 @@ async function main() {
     getFly: () => fly, isDollhouse: () => dollhouse, orbit, camCfg, canvas, reset: () => $('reset').onclick(),
     mats, floorMeshes, renderer, scene, setChoice, getExterior: () => exterior, localModels, getChoices: () => ({ ...choices }), furn, light,
     measure, floorPlanPdf, readyMs, loading, get startTextureBytes() { return startTextureBytes; }, get startDrawCalls() { return startCalls(); }, batcher, applyCamera, getHeld: () => held, resetDesign, defaults: defs, getLightingScene: () => leds?.sceneName ?? null, bake, roomPhotos: pv, photoView,
-    minimap, fps, mapState, leds, outbuildings: obs, partitions: parts, setInternalDoorsHidden, getInternalDoorsHidden: () => leavesHidden, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
+    emptyRooms: emptyCtl, minimap, fps, mapState, leds, outbuildings: obs, partitions: parts, setInternalDoorsHidden, getInternalDoorsHidden: () => leavesHidden, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
   };
 
   // Deep links: ?mode=walk&room=<id>&level=<id>&yaw=<deg>, ?touch=1, and ?selftest=1.
@@ -1399,10 +1436,20 @@ async function main() {
     if (mode === 'walk') {
       st.pos = walk.feet.toArray(); st.yaw = THREE.MathUtils.radToDeg(walk.yaw); st.pitch = THREE.MathUtils.radToDeg(walk.pitch); st.fov = walkFov;
     } else { st.pos = camera.position.toArray(); st.target = orbit.target.toArray(); }
+    st.design = {};                                     // finishes and other design choices that differ from this house's defaults; never quality or furniture amount
+    for (const o of options) {
+      const kind = Object.keys(o.target || {})[0];
+      if (kind === 'quality' || kind === 'furniture') continue;
+      const v = choices[o.id] ?? null, want = defs.choices?.[o.id] && o.choices.includes(defs.choices[o.id]) ? defs.choices[o.id] : null;
+      if (v !== want) st.design[o.id] = v;
+    }
+    const own = layoutCtl?.ownList() ?? [];                 // the visitor's own items (ADR 0079)
+    if (own.length) st.own = own;
     return st;
   };
   const shareUrl = () => `${location.origin}${location.pathname}?${encodeView(viewState(), location.search)}`;
   const applyShare = (sv) => {
+    if (sv.own && layoutCtl) layoutCtl.setOwn(sv.own);
     if (sv.scene && leds && m.lighting.scenes[sv.scene]) { const s = $('lighting-scene'); if (s && s.value !== sv.scene) { s.value = sv.scene; s.onchange(); } }
     if (leds) { slider('lt-led', sv.led); slider('lt-room', sv.room); }
     const lvl = m.levels.find((l) => l.id === sv.level);
@@ -1433,6 +1480,9 @@ async function main() {
     }
   };
   window.__dsgViewer.share = { url: shareUrl, state: viewState, apply: applyShare };
+  // ---- snapshot camera (ADR 0073): this view as a large labelled PNG; Share on phones that can share files
+  const snapCtl = setupSnapshot({ renderer, camera, light, manifest: m, touch, toast });
+  if (snapCtl) window.__dsgViewer.snapshot = snapCtl;
   const sharedView = decodeView(location.search);
   if (sharedView) applyShare(sharedView);
 
@@ -1454,6 +1504,19 @@ async function main() {
   });
   if (commentsCtl) window.__dsgViewer.comments = commentsCtl;
 
+  // ---- info points (ADR 0071): dots with a note, from the property's hotspots.json; More > Info points
+  const HS_OCCLUDE = new Set(['wall', 'floor', 'slab', 'ceiling', 'roof', 'dormer_roof', 'gable', 'dormer_cheek', 'stair', 'void_lining', 'door_leaf', 'block']);
+  hotspotsCtl = setupHotspots({
+    THREE, camera, canvas, manifest: m, getCut: () => cut, levelOrder: Object.fromEntries(m.levels.map((l) => [l.id, l.order])), base: new URL('.', url).href,
+    occluders: () => meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && HS_OCCLUDE.has(o.userData.dsg.kind) && visibleChain(o)),
+    clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null),
+    requestRender: (ms) => light.requestRender(ms),
+  });
+  if (hotspotsCtl) window.__dsgViewer.hotspots = hotspotsCtl;
+  // ---- neighbours (ADR 0076): grey massing and roads around the house, More > Neighbours, with the OpenStreetMap credit
+  neighboursCtl = setupNeighbours({ scene, manifest: m, groundY: ground.position.y, isExteriorShown: () => exterior.root.visible, requestRender: () => { light.invalidate(); light.requestRender(200); } });
+  if (neighboursCtl) window.__dsgViewer.neighbours = neighboursCtl;
+
   // ---- rough finish costs (ADR 0053): only when the manifest declares a price list (example prices until a real list exists)
   const costDefault = (opt) => {
     const t = opt.target ?? {};
@@ -1474,7 +1537,7 @@ async function main() {
     THREE, camera, canvas, manifest: m, spawnRooms, levelOrder, roomPose: tourPose, eyeHeight: camCfg.eye_height_m, camCfg,
     galleryRoomIds: () => [...new Set((pvData?.views ?? []).map((v) => v.room).filter((r) => r && r !== 'Exterior'))],
     topY: () => { tourTopBox.makeEmpty(); meshes.forEach((o) => tourTopBox.expandByObject(o)); return tourTopBox.max.y; },
-    setMode, getMode: () => mode, setCut, goToRoom, goToStart, light,
+    setMode, getMode: () => mode, setCut, goToRoom, goToStart, light, setRecordSize,
   });
   if (tour) {
     window.__dsgViewer.tour = tour;
@@ -1494,13 +1557,33 @@ async function main() {
     };
     setTimeout(() => idle(warm), 3000);
   }
+  // ---- "Continue on your phone" QR code and the sales-suite / TV mode ?kiosk=1 (ADR 0074)
+  const handoffCtl = setupHandoff({ shareUrl });
+  const kioskCtl = setupKiosk({ tour, handoff: handoffCtl, closePanels: () => { panelsCtl?.closeAll(); $('more-menu').hidden = true; } });
+  window.__dsgViewer.handoff = handoffCtl;
+  // ---- brochure PDF (ADR 0075): cover, floor plans, six tour-stop pictures and the design choices, made in the browser
+  const MODE_NAMES = { off: 'Off', essential: 'Essential', furnished: 'Furnished', styled: 'Styled' };
+  const brochureCtl = setupBrochure({
+    manifest: m, tour, light, touch, toast, windows: planWindows,
+    renderStill: (w, h) => renderStill({ renderer, camera, light }, w, h),
+    getView: viewState, setView: applyShare,
+    toStart: () => { if (mode !== 'orbit') setMode('orbit'); setCut(null); resetDrone(); light.invalidate(); },
+    designRows: () => options.filter((o) => Object.keys(o.target || {})[0] !== 'quality').map((o) => {
+      const kind = Object.keys(o.target || {})[0], c = choices[o.id] ?? null;
+      const value = kind === 'furniture' ? (MODE_NAMES[c ?? 'off'] ?? c) : kind === 'site' ? mats.finish(c ?? o.choices[0]).label : kind === 'solar' ? solarLabel(c ?? 'none', m.solar) : c ? mats.finish(c).label : 'As designed';
+      return { label: o.label ?? o.id, value };
+    }),
+    lighting: () => (leds?.sceneName ? (m.lighting?.scenes?.[leds.sceneName]?.label ?? leds.sceneName) : null),
+  });
+  window.__dsgViewer.brochure = brochureCtl;
+  window.__dsgViewer.kiosk = kioskCtl;
   const toolbarCtl = setupToolbar({ isAuto: () => mode === 'walk' || !!tour?.active, isTour: () => !!tour?.active, onChange: syncHud });      // collapse tab + fade in Walk / on the tour (ADR 0058)
   window.__dsgViewer.toolbar = toolbarCtl;
   if (layoutCtl) window.__dsgViewer.layout = layoutCtl;
 
   // ---- help card, keyboard shortcuts and screen readers (ADR 0063). A shortcut presses the button it stands for, so both always do the same.
   const press = (b) => { if (!b || b.hidden) return false; b.click(); return true; };
-  const helpCtl = setupHelp({ plain: q.get('ui') !== '0' && q.get('selftest') !== '1', touch, levels: floorsUp, closeOthers: () => panelsCtl?.closeAll() });
+  const helpCtl = setupHelp({ plain: q.get('ui') !== '0' && q.get('selftest') !== '1' && q.get('kiosk') !== '1', touch, levels: floorsUp, closeOthers: () => panelsCtl?.closeAll() });
   setupShortcuts({
     act: {
       close: () => panelsCtl?.closeAll(), help: () => helpCtl?.toggle(), lights: () => press($('lights-btn')), tour: () => press($('tour-btn')),
@@ -1521,6 +1604,13 @@ async function main() {
 
   // ---- sun path (ADR 0050)
   const sunPanel = setupSunPanel({ light, manifest: m, closeOthers: () => { const lc = $('lt-card'); if (lc && !lc.hidden) { lc.hidden = true; $('lights-btn')?.classList.remove('active'); } } });
+  // ---- sun on the garden (ADR 0077): hours of direct sun per month over the gardens, in the Sun card; north must be confirmed
+  sunGarden = setupSunGarden({ scene, manifest: m, groundY: ground.position.y, meshes, touch,
+    siteRoots: () => [exterior.root, ...(obs?.items ?? []).map((it) => it.group)], neighbourTris: () => neighbourTriangles(m.neighbours, ground.position.y),
+    isExteriorShown: () => exterior.root.visible, setSunDay: (date) => sunPanel?.set({ date }),
+    requestRender: () => { light.invalidate(); light.requestRender(200); } });
+  if (sunGarden) window.__dsgViewer.sunGarden = sunGarden;
+  if (solarCtl) window.__dsgViewer.solar = solarCtl;
   if (sunPanel) {
     onSceneChanged = ((prev) => () => { prev(); sunPanel.refresh(); })(onSceneChanged);      // the Night preset has the moon, not the sun
     window.__dsgViewer.sunPanel = sunPanel;

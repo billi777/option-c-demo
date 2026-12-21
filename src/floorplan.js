@@ -28,6 +28,77 @@ function levelExtent(manifest, level) {
   return Number.isFinite(x0) ? { x0, z0, x1, z1 } : { x0: 0, z0: 0, x1: 1, z1: 1 };
 }
 
+/** One floor's rooms, walls, stairs, doors, windows and room labels on a page; P(x, z) maps viewer metres to page points, S = points per metre. */
+export function drawLevel(pg, { manifest, level, P, S, windows = [], minLabel = 4.6 }) {
+  const lv = { id: level }, mm = manifest.minimap.levels[level];
+  // ---- rooms
+  const info = Object.fromEntries((manifest.rooms ?? []).map((r) => [r.id, r]));
+  for (const r of mm.rooms) for (const poly of r.polys) pg.path(poly.map(([x, z]) => P(x, z)), { fill: ROOM });
+  // ---- walls
+  for (const poly of mm.walls) pg.path(poly.map(([x, z]) => P(x, z)), { fill: WALL, stroke: WALL, width: 0.3 });
+  // ---- stairs: outline and treads
+  for (const st of mm.stairs ?? []) {
+    const q = st.rect.map(([x, z]) => P(x, z));
+    pg.path(q, { fill: [1, 1, 1], stroke: INK, width: 0.6 });
+    const n = 10;
+    for (let i = 1; i < n; i++) { const t = i / n; pg.line(q[0][0] + (q[3][0] - q[0][0]) * t, q[0][1] + (q[3][1] - q[0][1]) * t, q[1][0] + (q[2][0] - q[1][0]) * t, q[1][1] + (q[2][1] - q[1][1]) * t, { width: 0.3, color: INK }); }
+  }
+  // ---- doors and openings: a white gap through the wall with jamb lines (swing direction is not in the model, so none is drawn)
+  for (const o of (manifest.openings ?? []).filter((x) => x.level === lv.id)) {
+    const [nx, nz] = [o.normal[0], o.normal[2]], tx = -nz, tz = nx, hw = o.width_m / 2, ht = (o.thickness_m ?? 0.2) / 2 + 0.01;
+    const c = (a, b) => P(o.center[0] + tx * a + nx * b, o.center[2] + tz * a + nz * b);
+    pg.path([c(-hw, -ht), c(hw, -ht), c(hw, ht), c(-hw, ht)], { fill: [1, 1, 1] });
+    pg.line(...c(-hw, -ht), ...c(-hw, ht), { width: 0.6, color: INK }); pg.line(...c(hw, -ht), ...c(hw, ht), { width: 0.6, color: INK });
+    pg.line(...c(-hw, 0), ...c(hw, 0), { width: 0.35, color: INK, dash: o.type === 'opening' ? [2, 2] : null });
+  }
+  // ---- windows: a pale pane between two frame lines
+  for (const w of windows.filter((x) => x.level === lv.id)) {
+    const alongX = (w.x1 - w.x0) >= (w.z1 - w.z0), cx = (w.x0 + w.x1) / 2, cz = (w.z0 + w.z1) / 2, hl = (alongX ? w.x1 - w.x0 : w.z1 - w.z0) / 2, ht = 0.1;
+    const c = (a, b) => (alongX ? P(cx + a, cz + b) : P(cx + b, cz + a));
+    pg.path([c(-hl, -ht), c(hl, -ht), c(hl, ht), c(-hl, ht)], { fill: GLASS, stroke: INK, width: 0.5 });
+    pg.line(...c(-hl, 0), ...c(hl, 0), { width: 0.35, color: INK });
+  }
+  // ---- room names, areas, main dimensions (fitted to the room; the smallest rooms get the name and area only)
+  for (const r of mm.rooms) {
+    const ri = info[r.id]; if (!ri) continue;
+    const dims = roomDims(r.polys), [cx, cy] = P(r.label[0], r.label[1]);
+    // width available to horizontal text: the room's extent across the page, kept inside it
+    let px0 = Infinity, px1 = -Infinity; for (const poly of r.polys) for (const [x] of poly) { px0 = Math.min(px0, x); px1 = Math.max(px1, x); }
+    const maxW = Math.max(18, (px1 - px0) * S * 0.9);
+    let size = 8.5, name = wrapText(ri.name, maxW, size, true);
+    while (size > minLabel && (name.length > 3 || Math.max(...name.map((l) => textWidth(l, size, true))) > maxW)) { size -= 0.5; name = wrapText(ri.name, maxW, size, true); }
+    const lines = name.map((s) => [s, size, true]);
+    lines.push([fmtArea(ri.area_m2), size * 0.86, false]);
+    const dimText = fmtDims(dims);
+    if (dims.w * S > 30 && textWidth(dimText, size * 0.82) <= maxW) lines.push([dimText, size * 0.82, false]);
+    let y = cy + (lines.length - 1) * size * 0.52;
+    for (const [s, sz, b] of lines) { pg.text(s, cx, y - sz * 0.3, { size: sz, bold: b, color: INK, align: 'c' }); y -= size * 1.05; }
+  }
+}
+
+/**
+ * Every floor side by side on one page, at one scale, inside box {x, y, w, h} (points), each with its name above it (the brochure, ADR 0075).
+ * Returns { ratio } (1:ratio at the page size).
+ */
+export function drawAllFloors(pg, { manifest, windows = [], box }) {
+  const levels = [...manifest.levels].sort((a, b) => a.order - b.order).filter((l) => manifest.minimap.levels[l.id]?.walls?.length);
+  if (!levels.length) return { ratio: null };
+  const ext = levels.map((l) => levelExtent(manifest, l.id)), gap = 22, head = 16;
+  const gz0 = Math.min(...ext.map((e) => e.z0)), gz1 = Math.max(...ext.map((e) => e.z1));     // one front-to-back frame: the floors line up as built
+  const widthM = ext.reduce((a, e) => a + (e.x1 - e.x0), 0), heightM = gz1 - gz0;
+  const sc = chooseScale(widthM, heightM, box.w - gap * (levels.length - 1), box.h - head);
+  const S = sc.ptPerM;
+  let x = box.x + (box.w - widthM * S - gap * (levels.length - 1)) / 2;
+  levels.forEach((lv, i) => {
+    const e = ext[i], top = box.y + box.h - head, ox = x, oy = top - heightM * S;
+    const P = (px, pz) => [ox + (px - e.x0) * S, oy + (gz1 - pz) * S];
+    drawLevel(pg, { manifest, level: lv.id, P, S, windows, minLabel: 3.6 });
+    pg.text(lv.name ?? lv.id, ox + (e.x1 - e.x0) * S / 2, top + 4, { size: 10, bold: true, color: INK, align: 'c' });
+    x += (e.x1 - e.x0) * S + gap;
+  });
+  return { ratio: sc.ratio };
+}
+
 /**
  * input: { manifest, windows: [{ level, x0, z0, x1, z1 }] (glTF metres, pane bounding boxes), date: 'YYYY-MM-DD' }
  * Returns { bytes, pages: [{ level, ratio }] }.
@@ -47,50 +118,8 @@ export function buildFloorPlanPdf({ manifest, windows = [], date }) {
   const north = manifest.north ?? { deg: 0, known: false };
 
   levels.forEach((lv, pageIx) => {
-    const pg = pdf.addPage(PAGE.w, PAGE.h), mm = manifest.minimap.levels[lv.id];
-    // ---- rooms
-    const info = Object.fromEntries((manifest.rooms ?? []).map((r) => [r.id, r]));
-    for (const r of mm.rooms) for (const poly of r.polys) pg.path(poly.map(([x, z]) => P(x, z)), { fill: ROOM });
-    // ---- walls
-    for (const poly of mm.walls) pg.path(poly.map(([x, z]) => P(x, z)), { fill: WALL, stroke: WALL, width: 0.3 });
-    // ---- stairs: outline and treads
-    for (const st of mm.stairs ?? []) {
-      const q = st.rect.map(([x, z]) => P(x, z));
-      pg.path(q, { fill: [1, 1, 1], stroke: INK, width: 0.6 });
-      const n = 10;
-      for (let i = 1; i < n; i++) { const t = i / n; pg.line(q[0][0] + (q[3][0] - q[0][0]) * t, q[0][1] + (q[3][1] - q[0][1]) * t, q[1][0] + (q[2][0] - q[1][0]) * t, q[1][1] + (q[2][1] - q[1][1]) * t, { width: 0.3, color: INK }); }
-    }
-    // ---- doors and openings: a white gap through the wall with jamb lines (swing direction is not in the model, so none is drawn)
-    for (const o of (manifest.openings ?? []).filter((x) => x.level === lv.id)) {
-      const [nx, nz] = [o.normal[0], o.normal[2]], tx = -nz, tz = nx, hw = o.width_m / 2, ht = (o.thickness_m ?? 0.2) / 2 + 0.01;
-      const c = (a, b) => P(o.center[0] + tx * a + nx * b, o.center[2] + tz * a + nz * b);
-      pg.path([c(-hw, -ht), c(hw, -ht), c(hw, ht), c(-hw, ht)], { fill: [1, 1, 1] });
-      pg.line(...c(-hw, -ht), ...c(-hw, ht), { width: 0.6, color: INK }); pg.line(...c(hw, -ht), ...c(hw, ht), { width: 0.6, color: INK });
-      pg.line(...c(-hw, 0), ...c(hw, 0), { width: 0.35, color: INK, dash: o.type === 'opening' ? [2, 2] : null });
-    }
-    // ---- windows: a pale pane between two frame lines
-    for (const w of windows.filter((x) => x.level === lv.id)) {
-      const alongX = (w.x1 - w.x0) >= (w.z1 - w.z0), cx = (w.x0 + w.x1) / 2, cz = (w.z0 + w.z1) / 2, hl = (alongX ? w.x1 - w.x0 : w.z1 - w.z0) / 2, ht = 0.1;
-      const c = (a, b) => (alongX ? P(cx + a, cz + b) : P(cx + b, cz + a));
-      pg.path([c(-hl, -ht), c(hl, -ht), c(hl, ht), c(-hl, ht)], { fill: GLASS, stroke: INK, width: 0.5 });
-      pg.line(...c(-hl, 0), ...c(hl, 0), { width: 0.35, color: INK });
-    }
-    // ---- room names, areas, main dimensions (fitted to the room; the smallest rooms get the name and area only)
-    for (const r of mm.rooms) {
-      const ri = info[r.id]; if (!ri) continue;
-      const dims = roomDims(r.polys), [cx, cy] = P(r.label[0], r.label[1]);
-      // width available to horizontal text: the room's extent across the page, kept inside it
-      let px0 = Infinity, px1 = -Infinity; for (const poly of r.polys) for (const [x] of poly) { px0 = Math.min(px0, x); px1 = Math.max(px1, x); }
-      const maxW = Math.max(18, (px1 - px0) * S * 0.9);
-      let size = 8.5, name = wrapText(ri.name, maxW, size, true);
-      while (size > 4.6 && (name.length > 3 || Math.max(...name.map((l) => textWidth(l, size, true))) > maxW)) { size -= 0.5; name = wrapText(ri.name, maxW, size, true); }
-      const lines = name.map((s) => [s, size, true]);
-      lines.push([fmtArea(ri.area_m2), size * 0.86, false]);
-      const dimText = fmtDims(dims);
-      if (dims.w * S > 30 && textWidth(dimText, size * 0.82) <= maxW) lines.push([dimText, size * 0.82, false]);
-      let y = cy + (lines.length - 1) * size * 0.52;
-      for (const [s, sz, b] of lines) { pg.text(s, cx, y - sz * 0.3, { size: sz, bold: b, color: INK, align: 'c' }); y -= size * 1.05; }
-    }
+    const pg = pdf.addPage(PAGE.w, PAGE.h);
+    drawLevel(pg, { manifest, level: lv.id, P, S, windows });
     // ---- overall dimension lines (outside the walls)
     const e = ext[lv.id], [ax0, ay0] = P(e.x0, e.z0), [ax1] = P(e.x1, e.z0), [, ay1] = P(e.x0, e.z1);
     const dl = { width: 0.4, color: INK };

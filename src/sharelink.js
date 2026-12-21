@@ -3,8 +3,28 @@
 //   m=o|w   mode (Drone / Walk)          fl=<level id>   floor cut           dh=1   dollhouse view of that floor
 //   lt=<preset>  lighting preset         led=0..100  rl=0..100  the LED lights / Room lights sliders
 //   c=x,y,z  camera (Drone) or feet (Walk), metres     t=x,y,z  Drone target       y= p=  Walk yaw / pitch (deg)   f= Walk FOV (deg)
+//   design=<option>:<choice>,...  the design choices that differ from the house's defaults (ADR 0074; '-' = "as designed"); the same parameter
+//   as the older review deep link, so links made before keep working. Quality and furniture amount are not carried: each device keeps its own.
+//   own=name~w~d~h~level~x~z~rot;...  the visitor's own items ("Will my furniture fit?", ADR 0079): sizes in cm, place in metres
 // Everything is rounded to centimetres / tenths of a degree; no address or coordinates of the site are ever included.
-export const SHARE_KEYS = ['m', 'fl', 'dh', 'lt', 'led', 'rl', 'c', 't', 'y', 'p', 'f'];
+import { encodeOwn, decodeOwn } from './layout-math.js';
+
+export const SHARE_KEYS = ['m', 'fl', 'dh', 'lt', 'led', 'rl', 'c', 't', 'y', 'p', 'f', 'design', 'own'];
+const ID = /^[\w.-]{1,64}$/;
+
+/** {option: choice|null} -> 'option:choice,option:-' (only well-formed ids; null = "as designed"). */
+export function encodeDesign(design) {
+  return Object.entries(design || {}).filter(([k, v]) => ID.test(k) && (v === null || ID.test(v))).map(([k, v]) => `${k}:${v ?? '-'}`).join(',');
+}
+/** The reverse; malformed pairs are dropped. */
+export function decodeDesign(s) {
+  const out = {};
+  for (const pair of (s || '').split(',')) {
+    const [k, v, extra] = pair.split(':');
+    if (extra === undefined && ID.test(k || '') && (v === '-' || ID.test(v || ''))) out[k] = v === '-' ? null : v;
+  }
+  return out;
+}
 const r2 = (v) => Math.round(v * 100) / 100;
 const r1 = (v) => Math.round(v * 10) / 10;
 const vec = (a) => a.map((v) => r2(v)).join(',');
@@ -27,7 +47,11 @@ export function encodeView(state, base = '') {
     if (state.pitch != null) p.set('p', String(r1(state.pitch)));
     if (state.fov != null) p.set('f', String(r1(state.fov)));
   } else if (state.target) p.set('t', vec(state.target));
-  return p.toString().replace(/%2C/g, ',');
+  const ds = encodeDesign(state.design);
+  if (ds) p.set('design', ds);
+  const own = encodeOwn(state.own);
+  if (own) p.set('own', own);
+  return p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':').replace(/%7E/gi, '~').replace(/%3B/gi, ';');
 }
 
 /** Parse a location.search string. Returns null when it carries no share parameters; unknown / invalid values are dropped. */
@@ -47,5 +71,7 @@ export function decodeView(search) {
   if (y !== null) out.yaw = y;
   if (pi !== null) out.pitch = pi;
   if (f !== null) out.fov = f;
+  if (p.get('design')) out.design = decodeDesign(p.get('design'));
+  if (p.get('own')) out.own = decodeOwn(p.get('own'));
   return out;
 }

@@ -2,13 +2,16 @@
 // The approved layout is never changed: Option 2 is a set of differences saved in this browser (and exported as JSON); the furniture module only
 // hides the approved items that Option 2 replaces. Edit mode works in the Drone view; Option 2 can then be walked through like the approved layout.
 import { partsGeometry } from './partmesh.js';
-import { corners, rotXZ, checkPlacement, doorRects, overlapDepth, pointInPoly, assetMovable, itemMovable, newLayout, parseLayout, layoutChanges, stepRot, storageKey } from './layout-math.js';
+import { keptWhenEmpty } from './emptyrooms.js';
+import { corners, rotXZ, checkPlacement, doorRects, overlapDepth, pointInPoly, assetMovable, itemMovable, newLayout, parseLayout, layoutChanges, stepRot, storageKey,
+  ownItem, ownList, ownBox, ownName, OWN_MAX } from './layout-math.js';
 
 const $ = (id) => document.getElementById(id);
 const MODE_GROUPS = { off: [], essential: ['essential'], furnished: ['essential', 'furnished'], styled: ['essential', 'furnished', 'styled'] };
 const NAME = 'Option 2';
 
-export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, furn, mats, getMode, setToolActive, requestRender, invalidate, storage = globalThis.localStorage }) {
+export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, furn, mats, getMode, setToolActive, requestRender, invalidate, storage = globalThis.localStorage,
+  getCutLevel = () => null }) {
   const btn = $('layout-btn'), card = $('layout-card');
   if (!btn || !card || !furn || !furn.items?.length) { if (btn) btn.hidden = true; return null; }
   const items = furn.items, assets = furn.assets, byId = new Map(items.map((i) => [i.id, i]));
@@ -19,6 +22,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
 
   let layout = newLayout(NAME, meta), view = 'approved', editing = false, selected = null, blocked = null, dirtyKey = '';
   try { const t = storage?.getItem(key); if (t) { const r = parseLayout(t, new Set(byId.keys()), new Set(Object.keys(assets))); if (r.layout) layout = r.layout; } } catch { /* storage blocked: Option 2 simply is not remembered */ }
+  layout.own = ownList(layout.own);
   const save = () => { try { storage?.setItem(key, JSON.stringify(layout)); } catch { /* private mode */ } };
 
   // ---- geometry helpers: footprints from the library assets' own geometry (the approved placement is the source of truth)
@@ -33,12 +37,16 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     }
     return bbCache.get(assetId);
   };
+  const isOwn = (id) => typeof id === 'string' && id.startsWith('own:');
+  const ownAt = (id) => layout.own[Number(id.slice(4))] ?? null;
+  const levelY = (lv) => manifest.levels.find((l) => l.id === lv)?.ffl_m ?? 0;
   const stateOf = (id) => {             // the item as it currently stands (approved, or changed by Option 2 when it is shown)
+    if (isOwn(id)) { const o = ownAt(id); return o ? { id, own: o, level: o.level, x: o.x, z: o.z, rot: o.rot, y: levelY(o.level), sx: 1 } : null; }
     const it = byId.get(id), ch = view === 'option2' ? layout.items[id] : null;
     if (ch?.deleted) return null;
     return { id, level: it.level, asset: ch?.asset ?? it.asset, x: ch?.x ?? it.position[0], z: ch?.z ?? it.position[2], rot: ch?.rot ?? (it.rotation_deg || 0), y: it.position[1], sx: it.scale_x || 1, group: it.group };
   };
-  const quadOf = (s) => { const bb = bbOf(s.asset); return bb ? corners(bb, [s.x, s.z], s.rot, s.sx) : null; };
+  const quadOf = (s) => { const bb = s.own ? ownBox(s.own) : bbOf(s.asset); return bb ? corners(bb, [s.x, s.z], s.rot, s.sx) : null; };
   const solid = (s) => { const bb = bbOf(s.asset), a = assets[s.asset]; return !!bb && bb.h > 0.05 && a.category !== 'lighting' && !a.mount && s.y < 0.3; };
   const levelData = (levelId) => {
     const ml = manifest.minimap?.levels?.[levelId];
@@ -59,6 +67,21 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
       }
     }
     return checkPlacement(quad, levelData(s.level), others);
+  };
+  // ---- the visitor's own items (ADR 0079): never blocked; red, with the reason, where they would not fit
+  const ownCheck = (o, idx) => {
+    const quad = corners(ownBox(o), [o.x, o.z], o.rot);
+    const mode = furn.root.userData.mode ?? 'off', groups = MODE_GROUPS[mode] ?? [], empty = !!furn.root.userData.empty, others = [];
+    for (const it of items) {                                   // the furniture that is showing on that floor
+      if (it.level !== o.level || !groups.includes(it.group)) continue;
+      const st = stateOf(it.id);
+      if (!st || !solid(st) || (empty && !keptWhenEmpty(assets[st.asset], st.asset))) continue;
+      const q = quadOf(st); if (q) others.push({ id: it.id, quad: q });
+    }
+    layout.own.forEach((p, k) => { if (k !== idx && p.level === o.level) others.push({ id: `own:${k}`, quad: corners(ownBox(p), [p.x, p.z], p.rot) }); });
+    const r = checkPlacement(quad, levelData(o.level), others, { slack: 0.01 });
+    if (!r.ok && r.with && isOwn(r.with)) r.reason = `overlapping ${layout.own[Number(r.with.slice(4))]?.name ?? 'another item'}`;
+    return r;
   };
   const set = (id, patch) => { layout.items[id] = { ...(layout.items[id] ?? { x: byId.get(id).position[0], z: byId.get(id).position[2], rot: byId.get(id).rotation_deg || 0 }), ...patch }; };
 
@@ -106,16 +129,65 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     root.visible = view === 'option2';
     visKey = '';
   };
-  let visKey = '';
+  let visKey = '', ownDeps = '', ownVisKey = '', ownRev = 0;
   let lastMode = null;
   const updateVisibility = () => {
     const m = getMode();
     if (m !== lastMode) { lastMode = m; btn.disabled = m !== 'orbit'; btn.title = m === 'orbit' ? 'Move, rotate, swap or remove furniture as a separate Option 2' : 'Edit layout works in the Drone view'; if (m !== 'orbit' && editing) setEditing(false); }         // the furniture mode and the floor cut apply to Option 2's items exactly as to the approved ones
-    const mode = furn.root.userData.mode ?? 'off', lv = furn.getLevels(), k = `${mode}|${lv?.join()}|${view}|${objs.size}`;
+    const mode = furn.root.userData.mode ?? 'off', lv = furn.getLevels(), empty = !!furn.root.userData.empty, k = `${mode}|${lv?.join()}|${view}|${objs.size}|${empty}`;
+    const deps = `${mode}|${view}|${empty}`;
+    if (deps !== ownDeps) { ownDeps = deps; syncOwn(); }          // own items: what they can hit changed (the furniture shown)
+    const ok = `${lv?.join()}|${ownRev}`;
+    if (ok !== ownVisKey) {                                       // own items show on the floors that are shown, even with the furniture off
+      ownVisKey = ok;
+      for (const e of ownState) { const o = layout.own[e.group.userData.ownIndex]; e.group.visible = !!o && (lv === null || lv.includes(o.level)); }
+      requestRender(100);
+    }
     if (k === visKey) return;
     visKey = k;
     const groups = MODE_GROUPS[mode] ?? [];
-    for (const o of objs.values()) o.visible = groups.includes(o.userData.group) && (lv === null || lv.includes(o.userData.level));
+    // Empty rooms (ADR 0072) hides Option 2's loose pieces as it hides the approved ones
+    for (const o of objs.values()) o.visible = groups.includes(o.userData.group) && (lv === null || lv.includes(o.userData.level)) && !(empty && !keptWhenEmpty(assets[o.userData.asset ?? byId.get(o.userData.itemId)?.asset], o.userData.asset ?? byId.get(o.userData.itemId)?.asset));
+  };
+
+  const ownRoot = new THREE.Group(); ownRoot.name = 'own-items'; ownRoot.userData.noCollide = true; scene.add(ownRoot);
+  const OK_COL = 0xd9cfbd, BAD_COL = 0xe5484d;
+  const ownLabel = (o) => {
+    const c = document.createElement('canvas'); c.width = 512; c.height = 128;
+    const g = c.getContext('2d');
+    g.fillStyle = 'rgba(24, 30, 34, 0.82)'; g.beginPath(); g.roundRect?.(4, 4, 504, 120, 22); if (!g.roundRect) g.rect(4, 4, 504, 120); g.fill();
+    g.fillStyle = '#ffffff'; g.font = '600 44px system-ui, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.fillText(o.name, 256, 46, 480);
+    g.fillStyle = '#f3c173'; g.font = '36px system-ui, sans-serif'; g.fillText(`${o.w} x ${o.d} x ${o.h} cm`, 256, 94, 480);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthTest: false, toneMapped: false, transparent: true }));
+    sp.scale.set(1.4, 0.35, 1); sp.center.set(0.5, 0); sp.renderOrder = 7; sp.raycast = () => {};
+    return sp;
+  };
+  const ownState = [];                                          // per item: { group, key, ok, reason }
+  const syncOwn = () => {
+    layout.own.forEach((o, k) => {
+      const key = `${o.name}|${o.w}|${o.d}|${o.h}`;
+      let e = ownState[k];
+      if (!e || e.key !== key) {
+        if (e) { ownRoot.remove(e.group); e.group.traverse((x) => { x.geometry?.dispose?.(); x.material?.map?.dispose?.(); x.material?.dispose?.(); }); }
+        const b = ownBox(o), geo = new THREE.BoxGeometry(o.w / 100, o.h / 100, o.d / 100); geo.translate(0, o.h / 200, 0);
+        const box = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ color: OK_COL, roughness: 0.8, transparent: true, opacity: 0.88 }));
+        box.castShadow = true; box.receiveShadow = true; box.userData.own = k;
+        const edges = new THREE.LineSegments(new THREE.EdgesGeometry(geo), new THREE.LineBasicMaterial({ color: 0x3a3f44, toneMapped: false }));
+        edges.raycast = () => {};
+        const label = ownLabel(o); label.position.y = b.h + 0.12;
+        const group = new THREE.Group(); group.add(box, edges, label); group.userData.ownIndex = k;
+        ownRoot.add(group);
+        e = ownState[k] = { group, key, box };
+      }
+      e.box.userData.own = k; e.group.userData.ownIndex = k;
+      e.group.position.set(o.x, levelY(o.level), o.z); e.group.rotation.set(0, THREE.MathUtils.degToRad(o.rot), 0); e.group.updateMatrixWorld(true);
+      const r = ownCheck(o, k); e.ok = r.ok; e.reason = r.ok ? null : r.reason;
+      e.box.material.color.set(r.ok ? OK_COL : BAD_COL);
+    });
+    for (let k = ownState.length - 1; k >= layout.own.length; k--) { ownRoot.remove(ownState[k].group); ownState[k].group.traverse((x) => { x.geometry?.dispose?.(); x.material?.map?.dispose?.(); x.material?.dispose?.(); }); ownState.pop(); }
+    ownRev++; requestRender(100);
   };
 
   // ---- selection outline
@@ -131,7 +203,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     const pos = outline.geometry.attributes.position;
     q.forEach((p, i) => pos.setXYZ(i, p[0], s.y + 0.03, p[1]));
     pos.needsUpdate = true; outline.geometry.computeBoundingSphere();
-    outMat.color.set(blocked ? 0xe5484d : 0xf0a63a);
+    outMat.color.set(blocked || (s.own && ownState[Number(selected.slice(4))]?.ok === false) ? 0xe5484d : 0xf0a63a);
   };
 
   // ---- UI
@@ -146,18 +218,23 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     q$('#lo-view-a').classList.toggle('active', view === 'approved');
     q$('#lo-view-b').classList.toggle('active', view === 'option2');
     q$('#lo-state').textContent = `${NAME}: ${n} change${n === 1 ? '' : 's'}, saved in this browser. The approved layout is never changed.`;
+    const own = s?.own ? ownState[Number(selected.slice(4))] : null;
     q$('#lo-sel').textContent = !editing ? (view === 'option2' ? 'Showing Option 2. Press Edit to change it.' : 'Showing the approved layout.')
+      : s?.own ? `${s.own.name} (${s.own.w} x ${s.own.d} x ${s.own.h} cm): ${own?.ok ? 'fits here' : `doesn't fit: ${own?.reason ?? ''}`}`
       : s ? `${labelOf(s.asset)} (${byId.get(selected).room ?? s.level})` : 'Drag a piece of furniture to move it.';
-    q$('#lo-msg').textContent = blocked ? `Can't go there: ${blocked}.` : (editing && (furn.root.userData.mode ?? 'off') === 'off' ? 'Furniture is off: choose Furnished in Design to edit it.' : '');
+    q$('#lo-msg').textContent = blocked ? `Can't go there: ${blocked}.` : (editing && !s?.own && (furn.root.userData.mode ?? 'off') === 'off' ? 'Furniture is off: choose Furnished in Design to edit it.' : '');
+    q$('#lo-sel').classList.toggle('lo-bad', !!(own && !own.ok));
     for (const b of ['#lo-left', '#lo-right', '#lo-del']) q$(b).disabled = !(editing && s);
-    sel.disabled = !(editing && s);
+    sel.disabled = !(editing && s && !s.own);
+    q$('#lo-own-btn').disabled = !editing || layout.own.length >= OWN_MAX;
+    if (!editing) q$('#lo-own').hidden = true;
     q$('#lo-reset').disabled = n === 0;
     q$('#lo-edit').textContent = editing ? 'Done editing' : 'Edit';
     drawOutline();
     requestRender(100);
   };
   let cardOpen = false;
-  const commit = () => { save(); syncLayer(); refresh(); invalidate(); };
+  const commit = () => { save(); syncLayer(); syncOwn(); refresh(); invalidate(); };
 
   // ---- picking and dragging (Drone view)
   const ray = new THREE.Raycaster(); ray.layers.enableAll();
@@ -165,6 +242,8 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   const setRay = (e) => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
   const pickItem = (e) => {
     setRay(e);
+    const oh = ray.intersectObjects(ownRoot.children.filter((g) => g.visible), true).find((h) => h.object.userData.own != null);
+    if (oh) return `own:${oh.object.userData.own}`;
     const cands = [...furn.shown(), ...(view === 'option2' ? root.children.filter((c) => c.visible) : [])];
     const h = ray.intersectObjects(cands, true)[0];
     if (!h) return null;
@@ -187,7 +266,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     const id = pickItem(e);
     if (!id) { if (selected) { selected = null; blocked = null; refresh(); } return; }
     e.stopImmediatePropagation();
-    if (view !== 'option2') return;
+    if (view !== 'option2' && !isOwn(id)) return;
     const s = stateOf(id);
     selected = id; blocked = null;
     plane.constant = -s.y;
@@ -202,6 +281,9 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     setRay(e);
     if (!ray.ray.intersectPlane(plane, hit)) return;
     const s = stateOf(drag.id), nx = Math.round((hit.x + drag.dx) * 100) / 100, nz = Math.round((hit.z + drag.dz) * 100) / 100;
+    if (s.own) {                                                // own items go anywhere on their floor; they turn red where they would not fit
+      layout.own[Number(drag.id.slice(4))] = { ...s.own, x: nx, z: nz }; drag.moved = true; syncOwn(); refresh(); return;
+    }
     let moved = false, why = null;
     for (const [x, z] of [[nx, nz], [nx, s.z], [s.x, nz]]) {            // straight there, else slide along what is in the way
       const r = check({ ...s, x, z }, drag.id);
@@ -219,11 +301,15 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   const ensureOption = () => { if (view !== 'option2') { view = 'option2'; syncLayer(); } };
   const rotate = (dir) => {
     if (!selected) return;
+    if (isOwn(selected)) { const k = Number(selected.slice(4)), o = layout.own[k]; if (o) { layout.own[k] = { ...o, rot: stepRot(o.rot, dir) }; commit(); } return; }
     const s = stateOf(selected), rot = stepRot(s.rot, dir), r = check({ ...s, rot }, selected);
     if (!r.ok) { blocked = `no room to turn here (${r.reason})`; refresh(); return; }
     blocked = null; set(selected, { x: s.x, z: s.z, rot }); commit();
   };
-  const remove = () => { if (!selected) return; layout.items[selected] = { deleted: true }; selected = null; blocked = null; commit(); };
+  const remove = () => {
+    if (!selected) return;
+    if (isOwn(selected)) { layout.own.splice(Number(selected.slice(4)), 1); selected = null; commit(); return; }
+    layout.items[selected] = { deleted: true }; selected = null; blocked = null; commit(); };
   sel.onchange = () => {
     if (!selected || !sel.value) return;
     const s = stateOf(selected), r = check({ ...s, asset: sel.value }, selected);
@@ -259,6 +345,45 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   };
   fileIn.onchange = async () => { const f = fileIn.files?.[0]; fileIn.value = ''; if (f) importText(await f.text()); };
 
+  // "Add my own item": a name and its size in cm; it appears on the floor in view (the floor cut, else the ground floor), at the middle of the view
+  const addOwn = ({ name, w, d, h, level, x, z, rot = 0 } = {}) => {
+    if (layout.own.length >= OWN_MAX) return null;
+    const lv = level ?? getCutLevel() ?? manifest.levels.find((l) => l.order === 0)?.id ?? manifest.levels[0]?.id;
+    let px = x ?? orbit.target.x, pz = z ?? orbit.target.z;
+    if (x == null) {        // the room under the middle of the view, then the others biggest first: the nearest spot to a room's middle where it fits
+      const rooms = manifest.minimap?.levels?.[lv]?.rooms ?? [];
+      const triA = (t) => Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1])) / 2;
+      const area = (r) => r.polys.reduce((t, p) => t + triA(p), 0);
+      const under = rooms.find((r) => r.polys.some((p) => pointInPoly([px, pz], p)));
+      const order = [...(under ? [under] : []), ...rooms.filter((r) => r !== under && r.label).sort((r1, r2) => area(r2) - area(r1))];
+      const probe = ownItem({ name, w, d, h, level: lv, x: 0, z: 0, rot });
+      let best = null;
+      for (const room of order) {
+        if (!probe || !room.label || best) continue;
+        for (let r = 0; r <= 3.0 && !best; r += 0.1) {
+          const n = Math.max(1, Math.min(48, Math.round(r * 40)));
+          for (let k = 0; k < n && !best; k++) {
+            const t = (k / n) * Math.PI * 2, cx = room.label[0] + r * Math.cos(t), cz = room.label[1] + r * Math.sin(t);
+            if (!room.polys.some((p) => pointInPoly([cx, cz], p))) continue;
+            for (const turn of [rot, rot + 90]) if (!best && ownCheck({ ...probe, x: cx, z: cz, rot: turn % 360 }, -1).ok) best = [cx, cz, turn % 360];
+          }
+        }
+      }
+      const first = order[0];
+      if (best) { [px, pz] = best; rot = best[2]; } else if (first?.label) [px, pz] = first.label;   // nowhere: in the first room, red, so it can be moved
+    }
+    const o = ownItem({ name, w, d, h, level: lv, x: px, z: pz, rot });
+    if (!o) return null;
+    layout.own.push(o); selected = `own:${layout.own.length - 1}`; blocked = null; commit();
+    return selected;
+  };
+  q$('#lo-own-btn').onclick = () => { const f = q$('#lo-own'); f.hidden = !f.hidden; if (!f.hidden) q$('#lo-own-name').focus(); };
+  q$('#lo-own').onsubmit = (e) => {
+    e.preventDefault();
+    const v = (id) => q$(id).value, r = addOwn({ name: ownName(v('#lo-own-name')), w: v('#lo-own-w'), d: v('#lo-own-d'), h: v('#lo-own-h') });
+    q$('#lo-own-msg').textContent = r ? '' : 'Sizes must be whole centimetres from 5 to 600.';
+    if (r) q$('#lo-own').hidden = true;
+  };
   const setEditing = (on) => {
     if (on && getMode() !== 'orbit') return;
     editing = on; setToolActive(on);
@@ -279,12 +404,15 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     const r = check(stateOf(it.id), it.id);
     if (r.ok || r.reason === 'overlapping other furniture') movableIds.add(it.id);
   }
-  syncLayer(); refresh();
+  syncLayer(); syncOwn(); refresh();
   return {
     get editing() { return editing; }, get view() { return view; }, get layout() { return layout; }, get selected() { return selected; },
     movable: () => [...movableIds], catalogue: () => catalogue.map((a) => a.id),
     update: updateVisibility,
     leaveEdit: () => { if (editing) setEditing(false); },
+    ownList: () => layout.own.map((o) => ({ ...o })),
+    setOwn: (list) => { layout.own = ownList(list); selected = null; commit(); },
+    ownStatus: () => ownState.map((e, k) => ({ ...layout.own[k], ok: e.ok, reason: e.reason, visible: e.group.visible })),
     // test / script hooks (the same code paths as the mouse): select, move, rotate, remove, swap
     api: {
       edit: setEditing, show: (v) => { if (v === 'option2') ensureOption(); else { view = 'approved'; syncLayer(); } refresh(); },
@@ -296,6 +424,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
       check: (id, x, z, rot, asset) => { const s = stateOf(id); return check({ ...s, x: x ?? s.x, z: z ?? s.z, rot: rot ?? s.rot, asset: asset ?? s.asset }, id); },
       state: (id) => stateOf(id), reset: () => { layout = newLayout(NAME, meta); commit(); }, importText, exportText: () => JSON.stringify(layout),
       suppressed: () => furn.suppressedCount(), key,
+      addOwn, checkOwn: (k, x, z, rot) => { const o = layout.own[k]; return o ? ownCheck({ ...o, x: x ?? o.x, z: z ?? o.z, rot: rot ?? o.rot }, k) : null; }, moveOwn: (k, x, z) => { const o = layout.own[k]; if (o) { layout.own[k] = ownItem({ ...o, x, z }); commit(); } return ownState[k] ? { ok: ownState[k].ok, reason: ownState[k].reason } : null; },
     },
   };
 }

@@ -94,3 +94,25 @@ export const fmtClock = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60
 export const RECORD_TYPES = ['video/mp4;codecs=avc1.640028', 'video/mp4', 'video/webm;codecs=vp9', 'video/webm;codecs=vp8', 'video/webm'];
 export const pickRecordType = (isSupported) => RECORD_TYPES.find((t) => { try { return isSupported(t); } catch { return false; } }) ?? null;
 export const extOf = (mime) => (String(mime).startsWith('video/mp4') ? 'mp4' : 'webm');
+
+// ---- narration and the vertical video (ADR 0080)
+/** The caption read out (and shown) at a stop: the room's own or automatic caption (manifest.narration), else its name. */
+export function stopCaption(stop, narration, title = '') {
+  if (!stop) return '';
+  if (!stop.id) return `${stop.name || 'Arriving'}${title ? `: ${title}` : ''}.`;
+  const c = narration?.captions?.[stop.id];
+  return typeof c === 'string' && c.trim() ? c.trim() : `${stop.name || stop.id}.`;
+}
+/** A British English voice if the browser has one, else any English one, else none (the browser's default). Local voices first. */
+export function pickVoice(voices) {
+  const v = [...(voices ?? [])].sort((a, b) => Number(!!b.localService) - Number(!!a.localService));
+  return v.find((x) => /^en[-_]GB$/i.test(x.lang ?? '')) ?? v.find((x) => /^en\b/i.test(x.lang ?? '')) ?? null;
+}
+/** Video sizes: 16:9 landscape, or 9:16 portrait (phones, stories). */
+export const VIDEO = { landscape: [1920, 1080], portrait: [1080, 1920] };
+/** Burned-in caption layout for a frame of W x H: font sizes and the band at the bottom (portrait leaves room for the phone's own buttons). */
+export function captionBox(W, H) {
+  const big = Math.round(Math.min(W, H) * 0.06), small = Math.round(big * 0.55), pad = Math.round(big * 0.5);
+  const band = big + small + pad * 3, bottom = Math.round(H * (H > W ? 0.12 : 0.05));
+  return { big, small, pad, y: H - bottom - band, h: band };
+}

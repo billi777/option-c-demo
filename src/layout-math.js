@@ -84,8 +84,8 @@ export const assetMovable = (a) => !!a && !a.fixed && !a.mount && MOVABLE_CATEGO
 export const itemMovable = (it, assets) => assetMovable(assets?.[it.asset]) && (it.position?.[1] ?? 0) < 0.25 && !it.external?.fixed;
 
 // ---- Option 2 file
-/** layout: { format, name, model: {title, state}, items: { id: { x, z, rot, asset?, deleted? } } } */
-export function newLayout(name, model) { return { format: FORMAT, name, model, items: {} }; }
+/** layout: { format, name, model: {title, state}, items: { id: { x, z, rot, asset?, deleted? } }, own: [own item] (ADR 0079) } */
+export function newLayout(name, model) { return { format: FORMAT, name, model, items: {}, own: [] }; }
 export function parseLayout(text, knownIds = null, knownAssets = null) {
   let doc; try { doc = JSON.parse(text); } catch { return { error: 'This is not a layout file (it is not valid JSON).' }; }
   if (!doc || doc.format !== FORMAT || typeof doc.items !== 'object' || doc.items === null) return { error: 'This is not a Digital Showhome layout file.' };
@@ -96,9 +96,32 @@ export function parseLayout(text, knownIds = null, knownAssets = null) {
     if (bad) { ignored.push(id); continue; }
     items[id] = v.deleted === true ? { deleted: true } : { x: Math.round(v.x * 1000) / 1000, z: Math.round(v.z * 1000) / 1000, rot: ((Math.round(v.rot) % 360) + 360) % 360, ...(v.asset ? { asset: v.asset } : {}) };
   }
-  return { layout: { format: FORMAT, name: typeof doc.name === 'string' && doc.name ? doc.name.slice(0, 60) : 'Option 2', model: doc.model ?? null, items }, ignored };
+  return { layout: { format: FORMAT, name: typeof doc.name === 'string' && doc.name ? doc.name.slice(0, 60) : 'Option 2', model: doc.model ?? null, items, own: ownList(doc.own) }, ignored };
 }
 export const layoutChanges = (layout) => Object.keys(layout?.items ?? {}).length;
 export const stepRot = (deg, dir) => ((Math.round(deg / STEP_DEG) * STEP_DEG + dir * STEP_DEG) % 360 + 360) % 360;
 /** The storage key for a property's saved layout: its title and state only (no address or personal data). */
 export const storageKey = (model) => `dsg-layout:${model?.title ?? 'house'}:${model?.state ?? 'proposed'}`;
+
+// ---- "Will my furniture fit?" (ADR 0079): the visitor's own items, plain labelled boxes. { name, w, d, h (cm), level, x, z (m), rot (deg) }
+export const OWN_MAX = 12;
+const OWN_LEVEL = /^[\w.-]{1,32}$/;
+/** A short plain name: letters, digits, spaces and . , ' ( ) & - only; at most 30 characters. */
+export const ownName = (s) => (String(s ?? '').normalize('NFC').replace(/[^\p{L}\p{N} .,'()&-]+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 30).trim() || 'My item');
+const cm = (v) => { const n = Math.round(Number(v)); return Number.isFinite(n) && n >= 5 && n <= 600 ? n : null; };
+/** A checked own item, or null. Sizes are whole centimetres from 5 to 600; position to the centimetre; rotation 0-359. */
+export function ownItem(o) {
+  if (!o || typeof o !== 'object') return null;
+  const w = cm(o.w), d = cm(o.d), h = cm(o.h), x = Number(o.x), z = Number(o.z), rot = Number(o.rot ?? 0);
+  if (w === null || d === null || h === null || !Number.isFinite(x) || !Number.isFinite(z) || !Number.isFinite(rot) || !OWN_LEVEL.test(o.level ?? '')) return null;
+  return { name: ownName(o.name), w, d, h, level: o.level, x: Math.round(x * 100) / 100, z: Math.round(z * 100) / 100, rot: ((Math.round(rot) % 360) + 360) % 360 };
+}
+export const ownList = (list) => (Array.isArray(list) ? list.map(ownItem).filter(Boolean).slice(0, OWN_MAX) : []);
+/** The local box of an own item (metres), in the same shape as a furniture asset's. */
+export const ownBox = (o) => ({ minX: -o.w / 200, maxX: o.w / 200, minZ: -o.d / 200, maxZ: o.d / 200, h: o.h / 100, y0: 0 });
+/** Share link form: name~w~d~h~level~x~z~rot, items joined by ';' (the name cannot hold either separator). */
+export const encodeOwn = (list) => ownList(list).map((o) => [o.name, o.w, o.d, o.h, o.level, o.x, o.z, o.rot].join('~')).join(';');
+export const decodeOwn = (s) => ownList(String(s ?? '').split(';').filter(Boolean).map((t) => {
+  const [name, w, d, h, level, x, z, rot, extra] = t.split('~');
+  return extra === undefined ? { name, w, d, h, level, x, z, rot } : null;
+}));
