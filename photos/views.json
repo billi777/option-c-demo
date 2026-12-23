@@ -1,5 +1,5 @@
 {
- "build": "proposed-d7799be119d5a72d-preliminary",
+ "build": "proposed-5a66626a646fdbef-preliminary",
  "format": "dsg-room-photos-index/1",
  "property": "development-property",
  "status": "ILLUSTRATIVE",
@@ -614,6 +614,656 @@
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
    "title": "Loft suite: bed and slat wall"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1480.0,
+    "hfov_deg": 78.0,
+    "note": "Saved photo view pv-ens-wide",
+    "position": [
+     1.55,
+     6.6,
+     -6.4
+    ],
+    "room": "LF-R02",
+    "target": [
+     0.719783,
+     6.131172,
+     -4.641893
+    ]
+   },
+   "camera_id": "pv-ens-wide",
+   "fov_type": null,
+   "id": "pv-ens-wide",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-ens-wide.webp",
+    "thumb_bytes": 6160,
+    "web": "web/pv-ens-wide.webp",
+    "web_bytes": 131982
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "LF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "LF-R02",
+   "room_name": "Loft en-suite",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Loft en-suite · View 1"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1600.0,
+    "hfov_deg": 77.999999,
+    "note": "Saved photo view pv-gf-r01-20261221092450",
+    "position": [
+     1.7,
+     1.6,
+     -9.9
+    ],
+    "room": "GF-R01",
+    "target": [
+     3.604431,
+     1.6,
+     -9.289145
+    ]
+   },
+   "camera_id": "pv-gf-r01-20261221092450",
+   "fov_type": null,
+   "id": "pv-gf-r01-20261221092450",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-gf-r01-20261221092450.webp",
+    "thumb_bytes": 5054,
+    "web": "web/pv-gf-r01-20261221092450.webp",
+    "web_bytes": 54792
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R01",
+   "room_name": "Kitchen / Diner",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Kitchen / Diner · View 1"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1480.0,
+    "hfov_deg": 78.0,
+    "note": "Saved photo view pv-hall-entrance",
+    "position": [
+     3.9,
+     1.48,
+     -0.55
+    ],
+    "room": "GF-R04",
+    "target": [
+     3.9,
+     1.419523,
+     -2.549085
+    ]
+   },
+   "camera_id": "pv-hall-entrance",
+   "fov_type": null,
+   "id": "pv-hall-entrance",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-hall-entrance.webp",
+    "thumb_bytes": 5792,
+    "web": "web/pv-hall-entrance.webp",
+    "web_bytes": 98684
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R04",
+   "room_name": "Lobby + Hall (incl. extension)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Lobby + Hall (incl. extension) · View 1"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1480.0,
+    "hfov_deg": 60.0,
+    "note": "Saved photo view pv-loft-bed",
+    "position": [
+     4.8,
+     6.6,
+     -3.2
+    ],
+    "room": "LF-R01",
+    "target": [
+     4.917177,
+     6.465246,
+     -5.192012
+    ]
+   },
+   "camera_id": "pv-loft-bed",
+   "fov_type": null,
+   "id": "pv-loft-bed",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-loft-bed.webp",
+    "thumb_bytes": 9818,
+    "web": "web/pv-loft-bed.webp",
+    "web_bytes": 149880
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "LF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "LF-R01",
+   "room_name": "Loft suite (single room)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Loft suite (single room) · View 1"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1480.0,
+    "hfov_deg": 60.0,
+    "note": "Saved photo view pv-lr1-window",
+    "position": [
+     6.3,
+     1.48,
+     -5.6
+    ],
+    "room": "GF-R05",
+    "target": [
+     6.3,
+     1.355712,
+     -3.603866
+    ]
+   },
+   "camera_id": "pv-lr1-window",
+   "fov_type": null,
+   "id": "pv-lr1-window",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-lr1-window.webp",
+    "thumb_bytes": 8872,
+    "web": "web/pv-lr1-window.webp",
+    "web_bytes": 183818
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R05",
+   "room_name": "Living room 1 (old Snug + Lounge)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Living room 1 (old Snug + Lounge) · View 1"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1480.0,
+    "hfov_deg": 62.0,
+    "note": "Saved photo view pv-lr2-tv",
+    "position": [
+     0.7,
+     1.48,
+     -1
+    ],
+    "room": "GF-R06",
+    "target": [
+     2.135549,
+     1.232041,
+     -2.370297
+    ]
+   },
+   "camera_id": "pv-lr2-tv",
+   "fov_type": null,
+   "id": "pv-lr2-tv",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-lr2-tv.webp",
+    "thumb_bytes": 7090,
+    "web": "web/pv-lr2-tv.webp",
+    "web_bytes": 120512
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R06",
+   "room_name": "Living room 2 (old garage)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Living room 2 (old garage) · View 1"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1480.0,
+    "hfov_deg": 78.0,
+    "note": "Saved photo view pv-lr2-wide",
+    "position": [
+     2.5,
+     1.48,
+     -4.9
+    ],
+    "room": "GF-R06",
+    "target": [
+     1.351625,
+     1.229445,
+     -3.281835
+    ]
+   },
+   "camera_id": "pv-lr2-wide",
+   "fov_type": null,
+   "id": "pv-lr2-wide",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-lr2-wide.webp",
+    "thumb_bytes": 5626,
+    "web": "web/pv-lr2-wide.webp",
+    "web_bytes": 157344
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "GF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "GF-R06",
+   "room_name": "Living room 2 (old garage)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Living room 2 (old garage) · View 2"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1600.0,
+    "hfov_deg": 80.0,
+    "note": "Saved photo view pv-ob-gr-20261221092305",
+    "position": [
+     5.8,
+     1.7,
+     -23.05
+    ],
+    "room": "OB-GR",
+    "target": [
+     5.552944,
+     1.7,
+     -21.065318
+    ]
+   },
+   "camera_id": "pv-ob-gr-20261221092305",
+   "fov_type": null,
+   "id": "pv-ob-gr-20261221092305",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-ob-gr-20261221092305.webp",
+    "thumb_bytes": 8824,
+    "web": "web/pv-ob-gr-20261221092305.webp",
+    "web_bytes": 180274
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "Exterior",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "OB-GR",
+   "room_name": "Garden and exterior",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Garden room · View 1"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1640.0,
+    "hfov_deg": 75.0,
+    "note": "Saved photo view pv-site-20261221092301",
+    "position": [
+     6.6,
+     1.64,
+     -11.8
+    ],
+    "room": "SITE",
+    "target": [
+     6.176814,
+     1.64,
+     -13.754716
+    ]
+   },
+   "camera_id": "pv-site-20261221092301",
+   "fov_type": null,
+   "id": "pv-site-20261221092301",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-site-20261221092301.webp",
+    "thumb_bytes": 13900,
+    "web": "web/pv-site-20261221092301.webp",
+    "web_bytes": 283008
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "Exterior",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "SITE",
+   "room_name": "Garden and exterior",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Garden and exterior · View 1"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1640.0,
+    "hfov_deg": 72.0,
+    "note": "Saved photo view pv-site-20261221140514",
+    "position": [
+     9.313,
+     1.64,
+     7.238
+    ],
+    "room": "SITE",
+    "target": [
+     8.200169,
+     1.64,
+     5.576191
+    ]
+   },
+   "camera_id": "pv-site-20261221140514",
+   "fov_type": null,
+   "id": "pv-site-20261221140514",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-site-20261221140514.webp",
+    "thumb_bytes": 16522,
+    "web": "web/pv-site-20261221140514.webp",
+    "web_bytes": 377808
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "Exterior",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "SITE",
+   "room_name": "Garden and exterior",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Garden and exterior · View 2"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1600.0,
+    "hfov_deg": 84.0,
+    "note": "Saved photo view pv-lf-r01-20261221092454",
+    "position": [
+     6.35,
+     6.72,
+     -6.4
+    ],
+    "room": "LF-R01",
+    "target": [
+     6.239873,
+     6.72,
+     -8.396966
+    ]
+   },
+   "camera_id": "pv-lf-r01-20261221092454",
+   "fov_type": null,
+   "id": "pv-lf-r01-20261221092454",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-lf-r01-20261221092454.webp",
+    "thumb_bytes": 8704,
+    "web": "web/pv-lf-r01-20261221092454.webp",
+    "web_bytes": 176480
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "LF",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "LF-R01",
+   "room_name": "Loft suite (single room)",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Loft suite (single room) · View 2"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1620.0,
+    "hfov_deg": 80.0,
+    "note": "Saved photo view pv-site-20261221092253",
+    "position": [
+     13.787,
+     1.62,
+     11.712
+    ],
+    "room": "SITE",
+    "target": [
+     12.465708,
+     1.62,
+     10.210605
+    ]
+   },
+   "camera_id": "pv-site-20261221092253",
+   "fov_type": null,
+   "id": "pv-site-20261221092253",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-site-20261221092253.webp",
+    "thumb_bytes": 12598,
+    "web": "web/pv-site-20261221092253.webp",
+    "web_bytes": 332474
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "Exterior",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "SITE",
+   "room_name": "Garden and exterior",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Garden and exterior · View 3"
+  },
+  {
+   "camera": {
+    "aspect": 1.778889,
+    "eye_height_mm": 1640.0,
+    "hfov_deg": 75.0,
+    "note": "Saved photo view pv-site-20261221092309",
+    "position": [
+     10.3,
+     1.64,
+     8.6
+    ],
+    "room": "SITE",
+    "target": [
+     9.066872,
+     1.64,
+     7.02539
+    ]
+   },
+   "camera_id": "pv-site-20261221092309",
+   "fov_type": null,
+   "id": "pv-site-20261221092309",
+   "image": {
+    "format": "image/webp",
+    "thumb": "thumb/pv-site-20261221092309.webp",
+    "thumb_bytes": 8766,
+    "web": "web/pv-site-20261221092309.webp",
+    "web_bytes": 176382
+   },
+   "imported": {
+    "confidence": "high",
+    "disclaimer": "Illustration only. Furniture, finishes and lighting are the image generator's and may differ from the interactive model; it is not measured or approved.",
+    "label": "Microsoft Copilot AI-generated illustration",
+    "match": "exact"
+   },
+   "level": "Exterior",
+   "order": null,
+   "property": "development-property",
+   "render": {
+    "engine": "Microsoft Copilot AI-generated illustration",
+    "resolution": [
+     1536,
+     1024
+    ]
+   },
+   "room": "SITE",
+   "room_name": "Garden and exterior",
+   "source": "imported",
+   "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
+   "title": "Garden and exterior · View 4"
   }
  ]
 }

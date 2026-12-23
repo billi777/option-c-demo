@@ -10,12 +10,14 @@
 //                 light and real reflections instead of a generic studio environment.
 // Nothing here knows about a property: the sun direction, ground colour and building box are inputs.
 import * as THREE from 'three';
-import { Sky } from 'three/addons/objects/Sky.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { nightSkyTexture, NIGHT_HORIZON } from './night.js';
 import { meanLuminance, roomLightLimit } from './roomlight.js';
+import { createSky } from './sky.js';
+import { sway } from './noise.js';
+import { calm } from './a11y.js';
 
-export const TIER_OF = { mobile: 'performance', performance: 'performance', desktop: 'high', high: 'high' };
+export const TIER_OF = { mobile: 'performance', performance: 'performance', desktop: 'high', high: 'high', realistic: 'high' };
 export const LEGACY_ID = { performance: 'mobile', high: 'desktop' };
 export const tierOf = (q) => TIER_OF[q] ?? 'performance';
 
@@ -31,6 +33,13 @@ const AO_SCALE = TUNE.aoscale ?? 0.5, AO_SAMPLES = TUNE.aosamples ?? 8, MSAA = T
 const AO_WHILE_MOVING = TUNE.aomove ?? 0;   // 0: while the camera moves High draws without AO (full frame rate), AO at rest
 const REST_MS = 120;          // the camera has to be still this long before the full-quality frame is drawn
 const SETTLE_MS = 400;        // after a content change keep drawing (and refreshing shadows) this long: swaps and loads are async
+/** three.js's ACES film curve for one colour (linear in, linear out), so a backdrop can be cleared to what the curve would make of it. */
+export function acesFilmic([r, g, b], exposure) {
+  const k = exposure / 0.6, m = (M, v) => M.map((q) => q[0] * v[0] + q[1] * v[1] + q[2] * v[2]);
+  const c = m([[0.59719, 0.35458, 0.04823], [0.076, 0.90834, 0.01566], [0.0284, 0.13383, 0.83777]], [r * k, g * k, b * k]).map((v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081));
+  return m([[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]], c).map((v) => Math.min(1, Math.max(0, v)));
+}
+const asShown = new THREE.Color();
 let LOOK = {};   // the property's owner-preferred look (viewer-config defaults.look, ADR 0038): exposure, sun, hemi, probe, colours
 const SETTINGS = {
   performance: { shadow: 1024, pixelRatio: 1.5, exposure: 0.95, tone: THREE.ACESFilmicToneMapping, sky: 0.8,
@@ -39,27 +48,13 @@ const SETTINGS = {
     probe: true },
 };
 
-function skyScene(groundColour) {
-  const s = new THREE.Scene();
-  const sky = new Sky();
-  sky.scale.setScalar(450000);
-  const u = sky.material.uniforms;
-  u.turbidity.value = 2.2;
-  u.rayleigh.value = 1.3;
-  u.mieCoefficient.value = 0.004;
-  u.mieDirectionalG.value = 0.82;
-  u.sunPosition.value.copy(SUN_DIR);
-  // the sun is a real light in the scene: keep it out of the environment so it is not counted twice
-  sky.material.fragmentShader = sky.material.fragmentShader.replace('L0 += ( vSunE * 19000.0 * Fex ) * sundisk;', '');
-  s.add(sky);
-  const disc = new THREE.Mesh(new THREE.CircleGeometry(20000, 24).rotateX(-Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: groundColour }));
-  disc.position.y = -1;
-  s.add(disc);
-  return s;
-}
+const toDir = (azDeg, elDeg) => { const a = azDeg * Math.PI / 180, e = elDeg * Math.PI / 180; return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };      // azimuth from the front (+z) towards the right
+// the sky outside for each kind of preset (ADR 0082): where the sun stands, how strong and warm it is, how bright the sky is as a light source
+export const DAY_SKY = { dir: SUN_DIR, el: 46.5, sun: 1, warm: 0, sky: 1, cover: 0.46, out: 0.80 };
+export const GOLDEN_SKY = { dir: toDir(58, 11), el: 9, sun: 0.92, warm: 0.62, sky: 1.05, cover: 0.45, out: 0.92 };
+const EVENING_SKY = { dir: toDir(64, 5), el: 0.6, sun: 0.10, warm: 0.9, sky: 0.42, cover: 0.44, out: 0.92 };
 
-export function setupLighting(renderer, scene, camera, box, { shadows = true, ground = 0x7d8a52, look = null } = {}) {
+export function setupLighting(renderer, scene, camera, box, { shadows = true, look = null, touch = false } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   if (look) {                                  // ADR 0038: per-property look; ?tune= still wins for experiments
     LOOK = look;
@@ -69,16 +64,25 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     if (look.hemi != null) { SETTINGS.high.hemi = TUNE.hemi ?? look.hemi; SETTINGS.performance.hemi = look.hemi * 2; }
   }
   const pmrem = new THREE.PMREMGenerator(renderer);
-  // environment light (sky above, grass bounce below) and a separate backdrop whose lower half is the haze colour
-  const envTex = pmrem.fromScene(skyScene(new THREE.Color(ground).multiplyScalar(0.34)), 0.0).texture;
-  // interior-friendly variant: a neutral warm lower half, so down-facing surfaces (ceilings) never pick up grass green
+  // the sky is a dome drawn behind everything; the same colours, captured, are the environment light (sky above, sunlit grass below)
+  const sky = createSky();
+  scene.add(sky.dome);
+  let envTex = null, envRT = null, envKey = '';
+  let skyWanted = 0;             // the captured sky light is made between frames, once the graphics driver has no shaders left to compile: a preset switch never waits for it
+  const lateSky = (now) => { if (now - skyWanted < 4000 && renderer.info.programs.some((p) => !p.isReady())) return; skyWanted = 0; captureSky(); redraw(); };
+  const captureSky = () => {
+    const old = envRT, seen = renderer.getRenderTarget();
+    envRT = pmrem.fromScene(sky.capture(), 0.0);
+    renderer.setRenderTarget(seen);
+    if (scene.environment === envTex) scene.environment = envRT.texture;
+    envTex = envRT.texture; old?.dispose();
+  };
   // Performance keeps the viewer's previous soft studio environment: unchanged look, no sky-lit interior
   const envNeutral = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  const bgTex = pmrem.fromScene(skyScene(HAZE.clone().multiplyScalar(1 / 0.85)), 0.0).texture;
-  scene.environment = envTex;
+  const bgTex = new THREE.DataTexture(new Uint8Array([201, 216, 230, 255]), 1, 1);      // behind the dome: a plain haze, and the marker for "the day sky is up"
+  Object.assign(bgTex, { mapping: THREE.EquirectangularReflectionMapping, colorSpace: THREE.SRGBColorSpace, needsUpdate: true });
   scene.background = bgTex;
-  scene.backgroundIntensity = 0.85;
-  const fog = new THREE.Fog(HAZE.clone(), 120, 360);   // kept here: the dollhouse takes scene.fog away for a while
+  const fog = new THREE.Fog(HAZE.clone(), 120, 760);   // kept here: the dollhouse takes scene.fog away for a while
   scene.fog = fog;
 
   const hemi = new THREE.HemisphereLight(LOOK.hemi_sky ?? 0xeef4fb, LOOK.hemi_ground ?? 0x8a8370, 0.65);
@@ -112,6 +116,17 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   let sunOv = null, sunDirty = false, sunShadowAt = 0;
   const SUN_LOW = new THREE.Color(0xff9a50);
   const sunActive = () => !!sunOv && !night;
+  let golden = false;          // the Golden hour preset: a low warm sun, the lights half up
+  const skyNow = () => (sunActive() ? { dir: sunOv.dir, el: sunOv.el, sun: sunOv.strength, warm: sunOv.warm * 0.75, sky: sunOv.el < -6 ? 0.5 : 1, cover: 0.45, out: 0.80 + 0.15 * sunOv.warm } : golden ? GOLDEN_SKY : daylight < 0.5 ? EVENING_SKY : DAY_SKY);
+  /** Put the dome, the haze and the captured sky light in place for the present preset or sun. `force` = the sun stopped: capture now whatever the change. */
+  const applySky = (force = false) => {
+    const k = skyNow(), c = sky.set({ dir: k.dir, el: k.el, bright: k.sky, cover: k.cover });
+    const lum = 0.10 + 0.5 * k.sun * Math.max(0.15, k.dir.y), warm = [1 + 0.25 * k.warm, 1, 1 - 0.45 * k.warm];
+    sky.uniforms.uGround.value.setRGB(...[0.43, 0.41, 0.31].map((g, i) => g * (lum * warm[i] + 0.16 * (c.up[i] + c.low[i]))));
+    fog.color.setRGB(...c.low.map((v, i) => (v * 0.94 + c.up[i] * 0.06) * k.sky));
+    const key = [Math.round(k.el / 4), Math.round(Math.atan2(k.dir.x, k.dir.z) * 5), k.sky].join('|');
+    if (tier === 'high' && (key !== envKey || force || !envTex)) { envKey = key; if (envTex) skyWanted = performance.now(); else captureSky(); }
+  };
   const dl = () => (sunActive() ? sunOv.ambient : 0.1 + 0.9 * daylight);      // the sun path replaces the preset's daylight level      // sky / ambient keep a little light at night
   // ---- render on demand (ADR 0036): a frame is drawn only when the camera moved (the caller's check) or something asked for it
   let dirtyUntil = performance.now() + 3000, frames = 3, movedAt = 0, atRest = false;
@@ -151,6 +166,21 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     return composer;
   };
 
+  // ---- gentle motion outside (ADR 0082): clouds, leaves and grass move while someone is looking round, a few frames a second at rest, and stop
+  // after a quiet while (or at once with "Less motion"), so a phone does not get hot. The caller says when the outside is in view.
+  const AMBIENT = touch ? { every: 125, pause: 8000 } : { every: 50, pause: 20000 };
+  let touchedAt = -1e9, ambientAt = 0, swayAt = 0;
+  const ambient = (now, drawing) => {
+    const live = tier === 'high' && ctl.outsideInView && !calm() && now - touchedAt < AMBIENT.pause;
+    const dt = Math.min(0.1, (now - swayAt) / 1000); swayAt = now;
+    if (!live) return false;
+    const left = AMBIENT.pause - (now - touchedAt), ease = Math.min(1, left / 2500);      // it slows down before it stops
+    if (!drawing && now - ambientAt < AMBIENT.every) return false;
+    sway.value += (now - (ambientAt || now)) / 1000 < 0.5 ? ((now - ambientAt) / 1000) * ease : dt * ease;
+    ambientAt = now;
+    return true;
+  };
+
   // ---- room probe (high tier): interior environment light captured from where the camera is
   const probe = { rt: null, cam: null, env: null, at: null, dirty: true, since: 0, inside: false, captures: 0, lastMs: 0, job: null, lum: 0 };
   // One capture is 2 bounces x (6 cube faces + 1 prefilter) = 14 steps. All at once on entering (there is no probe yet);
@@ -175,6 +205,11 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       renderer.setRenderTarget(null);
       [scene.environment, scene.environmentIntensity, hemi.intensity] = keep;
     };
+    if (ctl.real?.on) {                          // the baked light is complete already: one look round is enough
+      for (let i = 0; i < 6; i++) { face(i, envNeutral, 0.0001); yield; }
+      const e = pmrem.fromCubemap(probe.rt.texture); renderer.setRenderTarget(null); probe.env?.dispose(); probe.env = e; probe.at = at; probe.captures++; probe.lastMs = performance.now() - t0;
+      ctl.real.captured?.(at); applyProbe(); return;
+    }
     // bounce 1: the interior only receives a little sky leakage; the sun and the windows do the work
     for (let i = 0; i < 6; i++) { face(i, envNeutral, (TUNE.leak ?? 0.35) * dl()); yield; }
     const e1 = pmrem.fromCubemap(probe.rt.texture);
@@ -203,7 +238,9 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
   }
   const applyProbe = () => {
     if (!probe.inside || night) return;
+    outside = false; renderer.toneMappingExposure = exposure();
     scene.environment = probe.env.texture;
+    if (ctl.real?.on) { scene.environmentIntensity = 1; hemi.intensity = 0; redraw(); return; }
     const want = TUNE.probe ?? LOOK.probe ?? 1.5;
     scene.environmentIntensity = want * roomLightLimit(probe.lum, want, SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight)), TUNE.roommax);
     hemi.intensity = (LOOK.hemi_inside ?? 0) * dl();   // the probe already carries the sky and the room's own colour; a property look may add a warm fill
@@ -219,6 +256,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     scene.backgroundIntensity = 1;
     fog.color.set(NIGHT_HORIZON);
     renderer.toneMappingExposure = 1.0;
+    fog.near = 80; fog.far = 520;
     sun.color.set(0x9db4ff);
     sun.intensity = 0.32;
     sun.castShadow = shadows;
@@ -232,27 +270,48 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     if (bloomPass) bloomPass.threshold = TUNE.bloomT ?? (nightInside ? 1.6 : 0.75);
     redraw();
   };
-  const applySun = () => {
+  const exposure = () => SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight)) * (outside ? skyNow().out * dusk() : 1);
+  // a look kept dark for bright rooms would leave the house hard to see once the sun is low
+  const dusk = () => 1 + (Math.max(1, 0.95 / SETTINGS[tier].exposure) - 1) * Math.min(1, skyNow().warm);
+  let outside = true;
+  const applySun = (settled = false) => {
     if (night) return;
-    if (sunOv) {
-      sun.position.copy(centre).addScaledVector(sunOv.dir, r * 3);
-      sun.color.copy(DAY.sun).lerp(SUN_LOW, sunOv.warm * 0.75);
-    } else { sun.position.copy(DAY.sunPos); sun.color.copy(DAY.sun); }
-    sun.intensity = (sunOv ? SETTINGS[tier].sun * sunOv.strength : SETTINGS[tier].sun * daylight);
-    sun.castShadow = shadows && (sunOv ? sunOv.strength > 0 : daylight > 0.02);
+    const k = skyNow();
+    sun.position.copy(k === DAY_SKY ? DAY.sunPos : centre.clone().addScaledVector(k.dir, r * 3));
+    sun.color.copy(DAY.sun).lerp(SUN_LOW, k.warm);
+    sun.intensity = SETTINGS[tier].sun * k.sun;
+    sun.castShadow = shadows && k.sun > 0.02;
     scene.backgroundIntensity = 0.85 * dl();
-    fog.color.copy(HAZE).multiplyScalar(dl());
+    fog.near = 120; fog.far = 760;
+    renderer.toneMappingExposure = exposure();
+    applySky(settled);
     if (!(tier === 'high' && probe.inside && probe.env)) useSky(); else hemi.intensity = 0;
   };
   const useSky = () => {
     if (night) { applyNight(); return; }
+    if (tier === 'high' && !envTex) applySky(true);
     scene.environment = tier === 'performance' ? envNeutral : envTex;
-    scene.environmentIntensity = SETTINGS[tier].sky * dl();
-    hemi.intensity = SETTINGS[tier].hemi * dl();
+    outside = true; renderer.toneMappingExposure = exposure();
+    scene.environmentIntensity = SETTINGS[tier].sky * (tier === 'performance' ? dl() : TUNE.env ?? 1);
+    hemi.intensity = SETTINGS[tier].hemi * (tier === 'performance' ? dl() : 0.35 * dl());
     redraw();
   };
 
   const ctl = {
+    /** The sky's, the day sun's and the low sun's share of the baked light (ADR 0084), each as red, green, blue. */
+    realisticSky() {
+      if (night) return { sky: [0.010, 0.014, 0.030], day: [0, 0, 0], low: [0, 0, 0] };
+      const k = skyNow(), c = sky.state.colours ?? { up: [0.18, 0.34, 0.66], low: [0.66, 0.77, 0.88] }, t = [0, 1, 2].map((i) => (c.up[i] * 0.45 + c.low[i] * 0.55) / [0.44, 0.58, 0.78][i] * k.sky * SETTINGS[tier].sky), s = SETTINGS[tier].sun / 3.4 * k.sun, w = [sun.color.r, sun.color.g, sun.color.b].map((x) => x * s), low = Math.max(0, Math.min(1, (28 - k.el) / 18));
+      const grey = t[0] * 0.3 + t[1] * 0.55 + t[2] * 0.15;
+      return { sky: t.map((x) => x + (grey - x) * 0.35), day: w.map((x) => x * (1 - low)), low: w.map((x) => x * low) };
+    },
+    /** The sky as a light for what stands outside (ADR 0097): [its picture, its strength]. */
+    outdoorLight: () => (night ? [envNeutral, 0.015] : [envTex, SETTINGS[tier].sky]),
+    /** Another part takes over how reflections, exposure and shade are worked out while the Realistic setting is on. */
+    real: null,
+    /** Realistic has its corners shaded already: the screen-space shading keeps only the smallest gaps, without dark rims round lamps and curtains. */
+    realLook(on) { if (!aoPass) return; const mt = ctl.real?.meter; if (mt) { if (!composer.passes.includes(mt)) composer.insertPass(mt, composer.passes.indexOf(bloomPass)); mt.enabled = on; } aoPass.updateGtaoMaterial(on ? { radius: 0.14, distanceExponent: 1.4, thickness: 0.35, scale: 1.0, samples: AO_SAMPLES } : { radius: 0.5, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: AO_SAMPLES }); aoPass.blendIntensity = on ? 0.45 : TUNE.ao ?? LOOK.ao ?? 0.9; if (!on) { renderer.toneMappingExposure = exposure(); ctl.setBloom(bloomStrength); probe.dirty = true; if (night || tier === 'performance' || !probe.env || !probe.inside) useSky(); else applyProbe(); } },
+    outsideExposure() { return night ? 1.0 : SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight)) * skyNow().out * dusk() * (skyNow() === EVENING_SKY ? 1.35 : 1); },
     sun, hemi, probe,
     get quality() { return quality; },          // legacy id: 'mobile' | 'desktop'
     get tier() { return tier; },                // 'performance' | 'high'
@@ -266,8 +325,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       const S = SETTINGS[tier];
       renderer.setPixelRatio(Math.min(window.devicePixelRatio, S.pixelRatio) * renderScale);
       renderer.toneMapping = S.tone;
-      renderer.toneMappingExposure = S.exposure * (1 + 0.2 * (1 - daylight));
-      sun.intensity = sunActive() ? S.sun * sunOv.strength : S.sun * daylight;
+      if (night) sun.intensity = 0.32; else applySun();
       if (shadows) {
         if (sun.shadow.mapSize.x !== S.shadow) {
           sun.shadow.mapSize.set(S.shadow, S.shadow);
@@ -289,17 +347,15 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     /** Daylight factor 1 (normal) .. 0 (dusk): sun, sky, background, fog and exposure follow; the room probe is recaptured. */
     setDaylight(f) {
       daylight = Math.max(0, Math.min(1, f));
-      sun.intensity = sunActive() ? SETTINGS[tier].sun * sunOv.strength : SETTINGS[tier].sun * daylight;
-      sun.castShadow = shadows && (sunActive() ? sunOv.strength > 0 : daylight > 0.02);
-      renderer.toneMappingExposure = SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight));
-      scene.backgroundIntensity = 0.85 * dl();
-      fog.color.copy(HAZE).multiplyScalar(dl());
-      if (night || !(tier === 'high' && probe.inside && probe.env)) useSky();
-      else { hemi.intensity = 0; }
+      if (night) applyNight(); else applySun();
       probe.dirty = true;
       changed();
     },
+    /** The Golden hour preset (ADR 0082): called before setDaylight, which puts it into effect. */
+    setGolden(on) { golden = !!on; },
+    get golden() { return golden; },
     get daylight() { return daylight; },
+    sky,
     get night() { return night; },
     /** The sky backdrop of the current preset (the dollhouse restores it when it closes). */
     get skyTexture() { return night ? skyNight : bgTex; },
@@ -310,9 +366,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       if (on) { skyNight ??= nightSkyTexture(tier === 'high' ? 4096 : 2048); }
       else {
         scene.background = bgTex;
-        sun.color.copy(DAY.sun);
-        sun.position.copy(DAY.sunPos);
-        if (sunOv) applySun();
+        applySun();
         hemi.color.copy(DAY.sky);
         hemi.groundColor.copy(DAY.ground);
         probe.inside = false;            // re-enter the room: a fresh probe by day
@@ -330,7 +384,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       redraw(2);
     },
     /** The sun stopped moving: one full refresh (shadows and the High room probe). */
-    sunSettled() { probe.dirty = true; changed(300); },
+    sunSettled() { if (!night) applySun(true); probe.dirty = true; changed(300); },
     get sunActive() { return sunActive(); },
     get sunState() { return sunOv ? { elDeg: sunOv.el, strength: sunOv.strength } : null; },
     /** Bloom strength for emissive LEDs (High Quality only; 0 switches the pass off). */
@@ -340,11 +394,20 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
     invalidate() { probe.dirty = true; changed(); },
     /** Something visible changed without changing the lit content (UI, a highlight): draw again; shadows are refreshed too. */
     requestRender(ms = 0) { changed(ms); },
+    /** Someone touched something: the clouds and leaves may move for a while. */
+    wake() { touchedAt = performance.now(); },
+    /** ... and stop at once (pictures, tests). */
+    still() { touchedAt = -1e9; },
+    get ambientPauseMs() { return AMBIENT.pause; },
+    outsideInView: true,
     /** Draw again without refreshing shadows or the room probe: for intensity-only changes such as the brightness sliders (ADR 0045). */
     redrawOnly() { redraw(2); },
     /** Called once per display frame. True when a frame has to be drawn; `moved` = the camera changed since the last one. */
+    covered: false,
     wantsFrame(moved) {
+      if (this.covered) return null;
       const now = performance.now(), settling = now < dirtyUntil;
+      if (skyWanted) lateSky(now);
       if (moved) { movedAt = now; atRest = false; }
       if (sunDirty && now - sunShadowAt >= 66) {        // a moving sun refreshes the shadows at most ~15 times a second, the picture draws every frame
         renderer.shadowMap.needsUpdate = true; sunShadowAt = now; sunDirty = false; frames = Math.max(frames, 1);
@@ -352,7 +415,9 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       const rested = now - movedAt >= REST_MS;
       const owed = rested && !atRest;               // one full-quality frame after the camera stops
       if (settling) renderer.shadowMap.needsUpdate = true;
-      if (!(moved || settling || frames > 0 || owed)) return null;
+      if (moved) touchedAt = now;
+      const live = ambient(now, moved || settling || frames > 0 || owed);
+      if (!(moved || settling || frames > 0 || owed || live)) return null;
       if (frames > 0) frames--;
       if (rested) atRest = true;
       return { moving: !rested };
@@ -410,12 +475,21 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, gr
       if (!renderer.extensions.has('KHR_parallel_shader_compile')) return;
       while (renderer.info.programs.some((p) => !p.isReady())) await new Promise((r) => setTimeout(r, 15));
     },
+    /** Brightness from which light spills over in the picture (the Realistic setting keeps it in step with its exposure). */
+    setGlowLine(v) { if (bloomPass) bloomPass.threshold = v; },
     render(moving = false) {
+      if (ctl.real?.on) moving = false;              // the same picture moving and still
+      sky.dome.visible = scene.background === bgTex;
       const ao = !!aoPass && (TUNE.ao ?? LOOK.ao ?? 0.9) > 0 && (!moving || !!AO_WHILE_MOVING);
       if (aoPass) aoPass.enabled = ao;
       // the composer is needed for AO or bloom; otherwise the antialiased canvas is drawn directly (about half the cost)
       if (tier === 'high' && composer && (ao || bloomPass.enabled)) composer.render();
-      else renderer.render(scene, camera);
+      else {
+        // a plain backdrop (an opened floor) passes the film curve at rest but not on a frame drawn straight to the canvas: give it the colour it has at rest, or it flashes on every move
+        const bg = scene.background, plain = moving && tier === 'high' && aoPass && bg?.isColor && renderer.toneMapping === THREE.ACESFilmicToneMapping && (TUNE.ao ?? LOOK.ao ?? 0.9) > 0;
+        if (plain) scene.background = asShown.setRGB(...acesFilmic([bg.r, bg.g, bg.b], renderer.toneMappingExposure), THREE.LinearSRGBColorSpace);
+        renderer.render(scene, camera); if (plain) scene.background = bg;
+      }
     },
   };
   return ctl;

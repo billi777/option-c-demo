@@ -3,7 +3,7 @@
 // ADR 0080: optional narration (each stop's caption shown and read out by the browser's own voice) and a 9:16 vertical video with the room
 // names burned in.
 import { calm } from './a11y.js';
-import { orderRooms, buildTimeline, sampleTimeline, pickRecordType, extOf, stopCaption, pickVoice, VIDEO, captionBox } from './tour-math.js';
+import { orderRooms, buildTimeline, arrivalFlight, sampleTimeline, pickRecordType, extOf, stopCaption, pickVoice, VIDEO, captionBox } from './tour-math.js';
 
 const $ = (id) => document.getElementById(id);
 
@@ -18,6 +18,7 @@ export function setupTour(deps) {
     const ws = manifest.walk_start;
     if (ws) stops.push({ id: null, name: 'Arriving at the house', level: null, eye: [ws.position[0], ws.position[1] + eyeHeight, ws.position[2]],
       yaw: Math.atan2(-ws.dir[0], -ws.dir[2]) });
+    if (stops[0]) stops[0].flight = arrivalFlight(stops[0].eye, stops[0].yaw);        // round the front of the house first (ADR 0082)
     const lastStart = stops[0]?.eye ?? null;
     for (const r of orderRooms(spawnRooms, levelOrder, galleryRoomIds(), lastStart)) {
       const { p, yaw } = roomPose(r);
@@ -26,7 +27,7 @@ export function setupTour(deps) {
     return stops;
   };
   let stops = [], tl = null, tlCalm = null;
-  const ensure = () => { if (!tl || (!active && tlCalm !== calm())) { tlCalm = calm(); stops = buildStops(); tl = buildTimeline(stops, { topY: topY(), ...(tlCalm ? { minS: 1e-3, maxS: 1e-3, sway: 0 } : { minS: camCfg.fly_min_s, maxS: camCfg.fly_max_s }) }); } return tl; };      // reduced motion: from room to room without the flight or the pan
+  const ensure = () => { if (!tl || (!active && tlCalm !== calm())) { tlCalm = calm(); stops = buildStops(); tl = buildTimeline(stops, { topY: topY(), ...(tlCalm ? { minS: 1e-3, maxS: 1e-3, sway: 0, flights: false } : { minS: camCfg.fly_min_s, maxS: camCfg.fly_max_s }) }); } return tl; };      // reduced motion: from room to room without the flight or the pan
 
   let active = false, playing = false, t = 0, lastCut = undefined, lastStop = -1, loop = false;   // loop: the kiosk's attract mode (ADR 0074)
   const fwd = new THREE.Vector3(), tgt = new THREE.Vector3();

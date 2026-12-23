@@ -1,5 +1,6 @@
 // Live FPS counter: driven by the viewer's single render loop (no extra loop, no per-frame work beyond pushing
 // a number). Rolling average over the last ~1 s, label refreshed every 500 ms. Green 60+, amber 30-59, red <30.
+import { deviceStorage } from './store.js';
 
 /** Pure: frames per second from a list of frame times in ms (rolling window). */
 export function fpsFrom(frameMs) {
@@ -11,7 +12,7 @@ export const fpsColour = (fps) => (fps >= 60 ? 'green' : fps >= 30 ? 'amber' : '
 
 /** Visible by default during development (local / private-network hosts); hidden on public deployments.
  *  ?fps=1 / ?fps=0 override, and the choice is remembered. */
-export function defaultVisible(loc = window.location, store = window.localStorage) {
+export function defaultVisible(loc = window.location, store = deviceStorage()) {
   const q = new URLSearchParams(loc.search).get('fps');
   if (q === '1' || q === '0') return q === '1';
   try { const s = store.getItem('dsg.fps'); if (s === '1' || s === '0') return s === '1'; } catch { /* storage blocked */ }

@@ -15,7 +15,7 @@
 import * as THREE from 'three';
 import { modelLoader } from './modelloader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { partsGeometry } from './partmesh.js';
+import { partsGeometry, turnGrain } from './partmesh.js';
 
 export const GROUPS = ['essential', 'furnished', 'styled'];
 const MODE_GROUPS = { off: [], essential: ['essential'], furnished: ['essential', 'furnished'],
@@ -135,7 +135,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
         const geoms = [], members = [];
         for (const mb of e.members) {
           if (hidden(mb.it.id) || placed.has(mb.it)) continue;
-          const g = partsGeometry(mb.parts, mobile ? 0 : 1).applyMatrix4(pose(mb.it));
+          const g = turnGrain(partsGeometry(mb.parts, mobile ? 0 : 1), pose(mb.it)).applyMatrix4(m4);
           g.computeBoundingBox();
           geoms.push(g);
           members.push({ asset: mb.asset, id: mb.it.id, box: g.boundingBox.clone() });

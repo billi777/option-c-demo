@@ -1,6 +1,7 @@
 // Furniture layout options (ADR 0052): move, rotate (15 degree steps), delete and swap free-standing furniture as a separate named "Option 2".
 // The approved layout is never changed: Option 2 is a set of differences saved in this browser (and exported as JSON); the furniture module only
 // hides the approved items that Option 2 replaces. Edit mode works in the Drone view; Option 2 can then be walked through like the approved layout.
+import { deviceStorage } from './store.js';
 import { partsGeometry } from './partmesh.js';
 import { keptWhenEmpty } from './emptyrooms.js';
 import { corners, rotXZ, checkPlacement, doorRects, overlapDepth, pointInPoly, assetMovable, itemMovable, newLayout, parseLayout, layoutChanges, stepRot, storageKey,
@@ -10,7 +11,7 @@ const $ = (id) => document.getElementById(id);
 const MODE_GROUPS = { off: [], essential: ['essential'], furnished: ['essential', 'furnished'], styled: ['essential', 'furnished', 'styled'] };
 const NAME = 'Option 2';
 
-export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, furn, mats, getMode, setToolActive, requestRender, invalidate, storage = globalThis.localStorage,
+export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, furn, mats, getMode, setToolActive, requestRender, invalidate, storage = deviceStorage(),
   getCutLevel = () => null }) {
   const btn = $('layout-btn'), card = $('layout-card');
   if (!btn || !card || !furn || !furn.items?.length) { if (btn) btn.hidden = true; return null; }
@@ -47,7 +48,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     return { id, level: it.level, asset: ch?.asset ?? it.asset, x: ch?.x ?? it.position[0], z: ch?.z ?? it.position[2], rot: ch?.rot ?? (it.rotation_deg || 0), y: it.position[1], sx: it.scale_x || 1, group: it.group };
   };
   const quadOf = (s) => { const bb = s.own ? ownBox(s.own) : bbOf(s.asset); return bb ? corners(bb, [s.x, s.z], s.rot, s.sx) : null; };
-  const solid = (s) => { const bb = bbOf(s.asset), a = assets[s.asset]; return !!bb && bb.h > 0.05 && a.category !== 'lighting' && !a.mount && s.y < 0.3; };
+  const solid = (s) => { const bb = bbOf(s.asset), a = assets[s.asset]; return !!bb && bb.h > 0.05 && a.category !== 'lighting' && !a.mount && s.y - levelY(s.level) < 0.3; };      // height above its own floor: measured from the ground, nothing upstairs was ever solid (ADR 0095)
   const levelData = (levelId) => {
     const ml = manifest.minimap?.levels?.[levelId];
     return { rooms: (ml?.rooms ?? []).flatMap((r) => r.polys ?? []), walls: ml?.walls ?? [], stairs: (ml?.stairs ?? []).map((s) => s.rect), doors: doorRects(manifest.openings, levelId) };
@@ -68,6 +69,17 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     }
     return checkPlacement(quad, levelData(s.level), others);
   };
+  /** Where the approved furniture stands on a floor, whatever is switched on: { name, category, quad, y0, y1 } (metres above the floor). For the planners (ADR 0088). */
+  const footprint = (s) => { const bb = bbOf(s.asset), a = assets[s.asset]; if (!bb || bb.h < 0.05) return null;
+    const y = s.y - levelY(s.level) + bb.y0; return { id: s.id, asset: s.asset, name: String(a.label ?? s.asset).replace(/\s*[(,].*$/, '').replace(/\s+\d.*$/, ''), category: a.category, mount: a.mount ?? null, quad: quadOf(s), y0: y, y1: y + bb.h };
+  };
+  const footprints = (levelId) => items.filter((it) => it.level === levelId).map((it) => { const s = stateOf(it.id); return s && footprint(s); }).filter(Boolean);
+  /** What stands on a floor, piece by piece (a corner sofa is two or three rectangles, not one): { id, name, category, room, quad, polys }. For the space check (ADR 0095). */
+  const partBoxes = new Map(), boxesOf = (assetId) => {
+    if (!partBoxes.has(assetId)) { const list = []; for (const p of assets[assetId]?.parts ?? []) { const g = partsGeometry([p]); g.computeBoundingBox(); const b = g.boundingBox; g.dispose(); if (b.max.y > 0.05 && b.min.y < 1.1) list.push({ minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z }); }
+      const inIt = (a, b) => a.minX >= b.minX - 1e-3 && a.maxX <= b.maxX + 1e-3 && a.minZ >= b.minZ - 1e-3 && a.maxZ <= b.maxZ + 1e-3; partBoxes.set(assetId, list.filter((a, i) => !list.some((b, j) => i !== j && inIt(a, b) && (!inIt(b, a) || j < i)))); } return partBoxes.get(assetId); };
+  const solids = (levelId) => [...items.filter((it) => it.level === levelId).map((it) => { const s = stateOf(it.id); if (!s || !solid(s)) return null; const f = footprint(s); return f && { ...f, room: it.room, polys: boxesOf(s.asset).map((b) => corners(b, [s.x, s.z], s.rot, s.sx)) }; }).filter((x) => x?.polys.length),
+    ...layout.own.map((o, k) => (o.level === levelId ? { id: `own:${k}`, name: o.name, category: 'own', room: null, quad: corners(ownBox(o), [o.x, o.z], o.rot), polys: [corners(ownBox(o), [o.x, o.z], o.rot)] } : null)).filter(Boolean)];
   // ---- the visitor's own items (ADR 0079): never blocked; red, with the reason, where they would not fit
   const ownCheck = (o, idx) => {
     const quad = corners(ownBox(o), [o.x, o.z], o.rot);
@@ -405,7 +417,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     if (r.ok || r.reason === 'overlapping other furniture') movableIds.add(it.id);
   }
   syncLayer(); syncOwn(); refresh();
-  return {
+  return { footprints, solids,
     get editing() { return editing; }, get view() { return view; }, get layout() { return layout; }, get selected() { return selected; },
     movable: () => [...movableIds], catalogue: () => catalogue.map((a) => a.id),
     update: updateVisibility,

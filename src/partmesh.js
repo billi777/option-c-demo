@@ -148,10 +148,18 @@ export function partMesh(part, m = new Mesh(), lod = 1) {
   return m;
 }
 
+const TIMBER = /timber|oak|walnut|wood/;
+/** Turns the boards' directions with the piece they belong to (three.js only turns positions and normals). */
+export function turnGrain(g, m) {
+  const a = g.attributes.aGr; if (!a) return g; const v = new THREE.Vector3();
+  for (let i = 0; i < a.count; i++) { v.set(a.getX(i), a.getY(i), a.getZ(i)).transformDirection(m); a.setXYZ(i, v.x, v.y, v.z); }
+  return g;
+}
+
 /** Three.js geometry (glTF metres, Y up) for a list of parts; lod 1 = High, 0 = Performance. */
 export function partsGeometry(parts, lod = 1) {
-  const m = new Mesh();
-  for (const p of parts) partMesh(p, m, lod);
+  const m = new Mesh(), ends = [];
+  for (const p of parts) { partMesh(p, m, lod); ends.push(m.verts.length); }
   const pos = new Float32Array(m.verts.length * 3), nrm = new Float32Array(m.verts.length * 3);
   m.verts.forEach(([x, y, z], i) => { pos.set([x / 1000, z / 1000, -y / 1000], i * 3); });
   m.normals.forEach(([x, y, z], i) => { nrm.set([x, z, -y], i * 3); });
@@ -159,6 +167,11 @@ export function partsGeometry(parts, lod = 1) {
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nrm, 3));
   g.setIndex(m.tris.flat());
+  if (parts.some((p) => TIMBER.test(p.material ?? ''))) {              // which way each board runs, and a number of its own: the grain follows the length of the board (ADR 0084)
+    const gr = new Int8Array(m.verts.length * 4); let i = 0;
+    parts.forEach((p, k) => { const [w, d, h] = p.size, a = h >= w && h >= d ? 1 : w >= d ? 0 : 2, r = Math.round((((k * 0.618034 + 0.31) % 1) * 2 - 1) * 127); for (; i < ends[k]; i++) { gr[i * 4 + a] = 127; gr[i * 4 + 3] = r; } });
+    g.setAttribute('aGr', new THREE.BufferAttribute(gr, 4, true));
+  }
   g.computeBoundingSphere();
   return g;
 }

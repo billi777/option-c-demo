@@ -1,12 +1,13 @@
 // Comment pins (ADR 0054): drop a numbered pin on the model with a note, keep it in this browser, jump back to its view, resolve or delete it, and
 // export / import the pins as a file to share. Pins are DOM badges projected from their 3D point (nothing in the scene, nothing when none exist).
+import { deviceStorage } from './store.js';
 import { newPin, parseComments, mergePins, toDoc, storageKey, fmtWhen, MAX_TEXT } from './comment-math.js';
 
 const $ = (id) => document.getElementById(id);
 
 /** deps: THREE, camera, canvas, manifest, getMode, getCut, levelOrder (id -> order), pickables(), clipY(), getView(), applyView(view), setToolActive(bool), requestRender(ms), storage */
 export function setupComments(deps) {
-  const { THREE, camera, canvas, manifest, storage = globalThis.localStorage } = deps;
+  const { THREE, camera, canvas, manifest, storage = deviceStorage() } = deps;
   const btn = $('comment-btn'), card = $('comment-card');
   if (!btn || !card) return null;
   const meta = { title: manifest.title ?? manifest.property?.name ?? 'house', state: manifest.state ?? 'proposed' };

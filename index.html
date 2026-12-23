@@ -3,6 +3,10 @@
 <head>
   <meta charset="utf-8">
   <meta name="dsg-public" content="1">
+  <meta name="dsg-start" content="model/start/">
+  <link rel="preload" as="fetch" href="model/start/index.json" crossorigin>
+  <link rel="preload" as="image" href="model/start/phone.webp" media="(max-aspect-ratio: 4/5)" fetchpriority="high">
+  <link rel="preload" as="image" href="model/start/wide.webp" media="(min-aspect-ratio: 4/5)" fetchpriority="high">
   <meta name="dsg-photos" content="photos/">
   <link rel="icon" href="data:,">
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
@@ -39,11 +43,20 @@
   <link rel="modulepreload" href="src/sunpanel.js">
   <link rel="modulepreload" href="src/tour.js">
   <link rel="modulepreload" href="src/layout.js">
+  <link rel="modulepreload" href="src/electrics.js">
+  <link rel="modulepreload" href="src/send.js">
+  <link rel="modulepreload" href="src/decide.js">
+  <link rel="modulepreload" href="src/news.js">
+  <link rel="modulepreload" href="src/roomsun.js">
+  <link rel="modulepreload" href="src/spacecheck.js">
+  <link rel="modulepreload" href="src/stages.js">
   <link rel="modulepreload" href="src/costs.js">
   <link rel="modulepreload" href="src/about.js">
   <link rel="modulepreload" href="src/comments.js">
   <link rel="modulepreload" href="src/vr.js">
   <link rel="modulepreload" href="src/environment.js">
+  <link rel="modulepreload" href="src/lawn.js">
+  <link rel="modulepreload" href="src/undercabinet.js">
   <link rel="modulepreload" href="src/frontgarden.js">
   <link rel="modulepreload" href="src/outbuildings.js">
   <link rel="modulepreload" href="src/partitions.js">
@@ -64,6 +77,7 @@
   <link rel="modulepreload" href="src/emptyrooms.js">
   <link rel="modulepreload" href="src/snapshot.js">
   <link rel="modulepreload" href="src/kiosk.js">
+  <link rel="modulepreload" href="src/ar.js">
   <link rel="modulepreload" href="src/brochure.js">
   <link rel="modulepreload" href="src/neighbours.js">
   <link rel="modulepreload" href="src/sungarden.js">
@@ -72,6 +86,8 @@
   <link rel="modulepreload" href="src/bake.js">
   <link rel="modulepreload" href="src/paving.js">
   <link rel="modulepreload" href="src/roomlight.js">
+  <link rel="modulepreload" href="src/sky.js">
+  <link rel="modulepreload" href="src/noise.js">
   <link rel="modulepreload" href="src/partmesh.js">
   <link rel="modulepreload" href="src/photoview.js">
   <link rel="modulepreload" href="src/dollhouse.js">
@@ -80,17 +96,23 @@
   <link rel="modulepreload" href="src/pdf.js">
   <link rel="modulepreload" href="src/sunpath.js">
   <link rel="modulepreload" href="src/tour-math.js">
+  <link rel="modulepreload" href="src/store.js">
+  <link rel="modulepreload" href="src/electrics-math.js">
+  <link rel="modulepreload" href="src/electricsplan.js">
+  <link rel="modulepreload" href="src/contact.js">
+  <link rel="modulepreload" href="src/sungarden-math.js">
+  <link rel="modulepreload" href="src/roomsun-math.js">
+  <link rel="modulepreload" href="src/space-math.js">
   <link rel="modulepreload" href="src/cost-math.js">
   <link rel="modulepreload" href="src/comment-math.js">
   <link rel="modulepreload" href="src/vr-math.js">
+  <link rel="modulepreload" href="src/foliage.js">
   <link rel="modulepreload" href="src/walkspot.js">
   <link rel="modulepreload" href="src/qr.js">
   <link rel="modulepreload" href="src/neighbours-math.js">
-  <link rel="modulepreload" href="src/sungarden-math.js">
   <link rel="modulepreload" href="src/softmesh.js">
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/controls/OrbitControls.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/loaders/GLTFLoader.js" crossorigin>
-  <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/objects/Sky.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/environments/RoomEnvironment.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/utils/BufferGeometryUtils.js" crossorigin>
   <link rel="modulepreload" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/postprocessing/EffectComposer.js" crossorigin>
@@ -117,12 +139,48 @@
   <link rel="preload" as="fetch" href="https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/libs/basis/basis_transcoder.wasm" crossorigin>
 </head>
 <body>
+  <section id="start" role="dialog" aria-modal="true" aria-labelledby="start-title" hidden>
+    <picture id="start-picture"></picture>
+    <span id="start-badge">PRELIMINARY</span>
+    <div id="start-body">
+      <p id="start-hello"></p>
+      <h1 id="start-title"></h1>
+      <p id="start-note" hidden></p>
+      <div id="start-main" class="start-page">
+        <button id="start-design" type="button" class="start-big">Choose your design</button>
+        <div class="start-small">
+          <button id="start-drone" type="button" title="Fly round the house">Drone</button>
+          <button id="start-walk" type="button" title="Step inside and look round">Walk</button>
+          <button id="start-photos" type="button" title="Pictures of the rooms">Photos</button>
+          <button id="start-tour" type="button" title="A guided tour of every room">Tour</button>
+        </div>
+        <button id="start-decide" type="button" class="start-link" hidden>Decisions checklist</button>
+        <button id="start-back" type="button" class="start-link" hidden>Back to the house</button>
+      </div>
+      <div id="start-styles" class="start-page" hidden>
+        <p>Pick a style. You can change every detail afterwards.</p>
+        <div id="start-cards" role="group" aria-label="Styles"></div>
+        <div id="start-next" class="start-small" hidden>
+          <button id="start-look" type="button">Look round</button>
+          <button id="start-change" type="button" title="Floors, walls, kitchen, outside and more">Change the details</button>
+        </div>
+        <button id="start-to-main" type="button" class="start-link">Back</button>
+      </div>
+      <div id="start-wait" class="start-page" tabindex="-1" hidden>
+        <p role="status">Getting the house ready…</p>
+        <div id="start-bar" role="progressbar" aria-label="Loading" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+      </div>
+      <div id="start-said" class="sr-only" role="status" aria-live="polite"></div>
+    </div>
+    <span id="start-ai" hidden>AI visualisation</span>
+  </section>
   <canvas id="view" role="img" aria-label="3D model of the house"></canvas>
   <button id="status-banner" type="button" hidden title="Show readiness, assumptions and placeholders"></button>
 
   <section id="panel" class="card" aria-label="Model information">
     <button id="panel-toggle" class="icon" aria-expanded="true" aria-label="Model information" title="Show/hide model information">i</button>
     <button id="help-btn" class="icon" type="button" aria-expanded="false" aria-controls="help-card" aria-label="Help: how to look round" title="Help: how to look round (?)">?</button>
+    <button id="home-btn" class="icon" type="button" aria-label="Start page" title="Back to the start page; your choices are kept" hidden><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 11 12 4l9 7M6 9.5V20h12V9.5"/></svg></button>
     <div id="panel-body">
       <h1 id="prop-name">Loading…</h1>
       <div id="state-label" class="muted"></div>
@@ -169,14 +227,21 @@
         <button id="snap-btn" title="Snapshot: save this view as a large picture (up to 3840 x 2160), labelled preliminary" hidden>Snapshot</button>
         <button id="share-btn" title="Copy a link that opens this exact view: mode, floor, lighting, sliders, camera and design choices">Copy link</button>
         <button id="qr-btn" title="Continue on your phone: a QR code that opens this house, view and design choices on a phone" hidden>Continue on your phone</button>
+        <button id="ar-btn" title="See the house on your table, about 1:50, with your phone's camera (augmented reality)" hidden>See it on your table</button>
         <button id="pvw-save" title="Save Photo View: capture this exact camera, design settings and a screenshot">Save view</button>
         <button id="comment-btn" title="Comment pins: leave notes on the model (saved in this browser, exportable)">Comments</button>
         <button id="cost-btn" title="Rough cost of the finishes (example prices, approximate)" hidden>Costs</button>
         <button id="layout-btn" title="Move, rotate, swap or remove furniture as a separate Option 2">Edit layout</button>
+        <button id="el-btn" title="Electrics: plan sockets, switches, lights, TV points and radiators (planning aid only)" hidden>Electrics</button>
+        <button id="space-btn" title="Space check: walking gaps, tight spots and door swings (guide only)" hidden>Space check</button>
+        <button id="stages-btn" title="Build stages: the order of the work, from the existing house to the finished one (illustration)" hidden>Build stages</button>
         <button id="sun-btn" title="Sun path: shadows and sunlight for any time of day and date (approximate)">Sun</button>
         <button id="design-toggle" title="Design preview: finishes, furniture, quality">Design</button>
+        <button id="decide-btn" title="Checklist: what there is to decide, part by part" hidden>Checklist</button>
+        <button id="send-btn" title="Send my choices: a short summary with a link, opened in your own app" hidden>Send my choices</button>
         <button id="reset" title="Reset camera">Reset</button>
         <button id="vr-btn" title="View this model in a VR headset (WebXR). Teleport with the trigger, grip changes the lighting preset, thumbstick turns." hidden>Enter VR</button>
+        <button id="news-btn" title="What is new in this house since you last looked" hidden>What's new</button>
         <button id="about-btn" title="About this model and credits for the models and textures">About</button>
         <button id="fullscreen" title="Fullscreen" aria-label="Fullscreen">⛶</button>
       </div>
@@ -191,6 +256,7 @@
   <section id="design" class="card" hidden aria-label="Design preview">
     <h2>Design preview</h2>
     <div id="design-body"></div>
+    <button id="design-send" title="A summary of your choices to send by your own app" hidden>Send my choices</button>
     <button id="design-reset" title="Restore this property's default finishes, furniture, quality, lighting and render resolution">Reset Design</button>
     <div id="scale-body"></div>
     <p class="muted">Visual / presentation options only: not architect-approved specifications.</p>
@@ -239,6 +305,77 @@
   </section>
   <button id="kiosk-phone" type="button" hidden title="Continue on your phone">&#128241; Continue on your phone</button>
   <div id="kiosk-hint" role="status" hidden></div>
+  <section id="el-card" class="card" hidden aria-label="Socket and lighting planner">
+    <button id="el-close" class="icon" title="Close" aria-label="Close the socket and lighting planner">&times;</button>
+    <h3>Sockets and lighting</h3>
+    <p class="cost-banner" id="el-label"></p>
+    <div class="el-row"><select id="el-type" aria-label="What to add"></select><button id="el-add" aria-pressed="false">Add</button><button id="el-undo" title="Undo the last change">Undo</button></div>
+    <p id="el-msg" role="status" aria-live="polite" class="muted"></p>
+    <div id="el-sel" hidden>
+      <b id="el-name"></b> <span id="el-where" class="muted"></span>
+      <p id="el-warn" class="warn" hidden></p>
+      <div class="el-row"><label id="el-h-wrap">Height (mm) <input id="el-h" type="number" inputmode="numeric" min="50" max="3000" step="10"></label><button id="el-turn">Turn</button><button id="el-del">Delete</button></div>
+      <details id="el-links" hidden><summary>Lights it controls</summary><div id="el-lights"></div></details>
+    </div>
+    <div id="el-rest">
+    <div class="el-row"><select id="el-room" aria-label="Room"></select><button id="el-suggest" title="A sensible starting point for this room, for you to change">Add a suggested layout</button></div>
+    <p id="el-count" class="muted"></p>
+    <div class="el-row"><button id="el-pdf" title="A plan of every floor with symbols, heights, distances and a count">Download plans (PDF)</button><button id="el-clear">Clear all</button></div>
+    <details><summary>Usual heights</summary><div id="el-heights"></div><p id="el-source" class="muted"></p></details>
+    </div>
+  </section>
+  <section id="decide-card" class="card" hidden aria-label="Decisions checklist">
+    <button id="decide-close" class="icon" title="Close" aria-label="Close the checklist">&times;</button>
+    <h3>Decisions checklist</h3>
+    <p id="decide-progress" role="status" aria-live="polite"></p>
+    <div id="decide-bar" role="progressbar" aria-label="Decided" aria-valuemin="0"><span></span></div>
+    <div id="decide-list"></div>
+    <button id="decide-all" type="button">Happy with everything as designed</button>
+    <button id="decide-send" type="button" hidden>Send my choices</button>
+  </section>
+  <section id="news-card" class="card" hidden aria-label="What's new">
+    <button id="news-close" class="icon" title="Close" aria-label="Close">&times;</button>
+    <h3>What's new</h3>
+    <div id="news-list"></div>
+    <button id="news-ok" type="button">OK</button>
+  </section>
+  <section id="stages-card" class="card" hidden aria-label="Build stages">
+    <button id="stages-close" class="icon" title="Close" aria-label="Close the build stages">&times;</button>
+    <small id="stages-step"></small>
+    <h3 id="stages-title"></h3>
+    <p id="stages-text" role="status" aria-live="polite"></p>
+    <div class="stages-row"><button id="stages-prev" type="button" aria-label="Step back">&#8249;</button><input id="stages-range" type="range" min="0" max="7" step="1" value="0" aria-label="Stage of the work"><button id="stages-next" type="button" aria-label="Step on">&#8250;</button></div>
+    <p id="stages-label" class="muted"></p>
+  </section>
+  <section id="rs-card" class="card" hidden aria-label="Sun in each room">
+    <button id="rs-close" class="icon" title="Close" aria-label="Close sun in each room">&times;</button>
+    <h3>Sun in each room</h3>
+    <p class="muted">Estimate of the hours of direct sun through the windows, on the 15th of the month.</p>
+    <div class="rs-month"><label for="rs-month">Month</label><input id="rs-month" type="range" min="1" max="12" step="1"><output id="rs-month-v" for="rs-month"></output></div>
+    <div id="rs-levels" role="group" aria-label="Floor"></div>
+    <div id="rs-plan"></div>
+    <div id="rs-legend"></div>
+    <div id="rs-list" aria-live="polite"></div>
+    <p class="muted">Counts the house itself, fences, the garden room and neighbouring houses (approximate). Trees, clouds, curtains and light through glazed inside walls are not counted; outside doors are taken as closed.</p>
+  </section>
+  <section id="space-card" class="card" hidden aria-label="Space check">
+    <button id="space-close" class="icon" title="Close" aria-label="Close the space check">&times;</button>
+    <h3>Space check</h3>
+    <div id="space-levels" role="group" aria-label="Floor"></div>
+    <button id="space-circle" type="button" aria-pressed="false">Turning circle 1.5 m</button>
+    <p id="space-turn" hidden></p>
+    <div id="space-list" aria-live="polite"></div>
+    <p id="space-label" class="muted"></p>
+  </section>
+  <section id="send-card" class="card" hidden aria-label="Send my choices">
+    <button id="send-close" class="icon" title="Close" aria-label="Close">&times;</button>
+    <h3>Send my choices</h3>
+    <div id="send-list"></div>
+    <label for="send-note">Add a note (optional)</label>
+    <textarea id="send-note" rows="2" placeholder="Anything you would like to say"></textarea>
+    <div class="send-ways"><button id="send-whatsapp" hidden>WhatsApp</button><button id="send-email" hidden>Email</button><button id="send-share" hidden>Share</button><button id="send-copy">Copy</button></div>
+    <p class="muted">This opens your own app with the text and a link to this exact design. Nothing is sent until you send it.</p>
+  </section>
   <section id="cost-card" class="card" hidden aria-label="Rough finish costs">
     <button id="cost-close" class="icon" title="Close" aria-label="Close costs">&times;</button>
     <h3>Rough finish costs</h3>
@@ -248,6 +385,12 @@
     <div id="cost-body"></div>
     <p id="cost-note" class="muted"></p>
     <div class="pvw-actions"><button id="cost-csv" title="Download these figures as a CSV file">Download CSV</button></div>
+  </section>
+  <section id="ar-card" class="card" hidden aria-label="See it on your table">
+    <button id="ar-close" class="icon" title="Close" aria-label="Close">&times;</button>
+    <h3>See it on your table</h3>
+    <p class="muted"><span id="ar-scale"></span>. Pick one, then point your camera at a clear table. Preliminary, plain colours.</p>
+    <div id="ar-list"></div>
   </section>
   <section id="about-card" class="card" hidden aria-label="About this model and credits">
     <button id="about-close" class="icon" title="Close" aria-label="Close about">&times;</button>
@@ -330,6 +473,7 @@
     <div class="pvw-actions"><button id="sun-winter" title="21 December">Midwinter</button><button id="sun-spring" title="20 March">Spring</button><button id="sun-summer" title="21 June">Midsummer</button></div>
     <p id="sun-info" class="muted"></p>
     <p id="sun-note" class="muted"></p>
+    <div id="rs-row" hidden><button id="rs-open" type="button">Sun in each room</button></div>
     <div id="sg-row" hidden>
       <div class="lt-row"><button id="sg-toggle" aria-pressed="false" title="Colour the gardens by hours of direct sun in a month">Sun on the garden: off</button>
         <select id="sg-month" aria-label="Month for the sun on the garden"></select></div>
@@ -372,6 +516,7 @@
   </div>
   <div id="load-more" aria-hidden="true" hidden><span></span></div>
 
+  <script type="module" src="src/start.js"></script>
   <script type="module" src="src/main.js"></script>
 </body>
 </html>

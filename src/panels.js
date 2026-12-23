@@ -23,12 +23,17 @@ export function setupPanelDismiss(deps = {}) {
     ['cost-card', () => $('cost-close')?.click()],
     ['about-card', () => $('about-close')?.click()],
     ['comment-card', () => $('cm-close')?.click()],
+    ['rs-card', () => $('rs-close')?.click()],
     ['sun-card', () => $('sun-close')?.click()],
     ['pvw-card', () => $('pvw-close')?.click()],
     ['help-card', () => $('help-close')?.click()],
     ['hs-card', () => $('hs-close')?.click()],
     ['snap-card', () => $('snap-close')?.click()],
     ['qr-card', () => $('qr-close')?.click()],
+    ['ar-card', () => $('ar-close')?.click()],
+    ['news-card', () => $('news-close')?.click()],
+    ['decide-card', () => $('decide-close')?.click()],
+    ['send-card', () => $('send-close')?.click()],
   ];
   // the info (i) panel is open by default on desktop; only phones and tablets (where it starts collapsed) auto-close it
   const small = () => innerWidth <= 1100 || matchMedia('(pointer: coarse)').matches;
@@ -53,7 +58,7 @@ export function setupPanelDismiss(deps = {}) {
   /** Escape, or another card opening (ADR 0063): close every open panel at once; returns how many were open. */
   const closeAll = () => {
     let n = 0;
-    for (const [id, close] of [...panels, ['layout-card', () => $('lo-close')?.click()]]) {
+    for (const [id, close] of [...panels, /* used by touching the view, so only Escape or another card closes these */ ['layout-card', () => $('lo-close')?.click()], ['stages-card', () => $('stages-close')?.click()], ['space-card', () => $('space-close')?.click()], ['el-card', () => $('el-close')?.click()]]) {
       const el = $(id);
       const writing = id === 'comment-card' && !$('cm-draft')?.hidden && $('cm-text')?.value.trim();      // never throw away a comment that is being written
       if (el && shouldClosePanel({ visible: !el.hidden, busy: !!deps.busy?.(id) || writing })) { close(); n++; }

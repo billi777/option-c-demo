@@ -388,6 +388,16 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
         optLines.push(`${opt.id}: ${opt.choices.join(' / ')} panels${good ? '' : ' (WRONG)'}`);
         continue;
       }
+      if (kind === 'recolour') {   // furniture colours (ADR 0086): each choice shows its colours, then everything is as it was; no finish or shape changes
+        const mine = () => [...mats.cache.values()].filter((x) => opt.choices.some((c) => opt.colors[c][x.userData.finish])).map((x) => [x, x.color.getHex()]);
+        const was = mine(), fin = live.map((o) => o.userData.finish).join(); let good = was.length > 0;
+        for (const c of opt.choices) { await viewer.setChoice(opt, c); if (!mine().every(([x]) => x.userData.recoloured === (opt.colors[c][x.userData.finish] ?? null))) good = false; }
+        await viewer.setChoice(opt, startChoices[opt.id] ?? null);
+        const back = was.every(([x, h]) => x.color.getHex() === h) && live.map((o) => o.userData.finish).join() === fin;
+        if (!good || !back) optsOk = false;
+        optLines.push(`${opt.id}: ${opt.choices.length} colourings${good ? '' : ' (WRONG)'}${back ? '' : ' NOT REVERTED'}`);
+        continue;
+      }
       if (kind === 'site') {       // a surface of the plot (ADR 0070): every style in turn, then back; the house itself never changes
         const site = () => { const out = []; viewer.getExterior().root.traverse((o) => { if (o.userData.siteTarget === opt.target.site) out.push(o); }); return out; };
         const house = live.map((o) => o.userData.finish).join(), first = site().map((o) => o.userData.finish).join();

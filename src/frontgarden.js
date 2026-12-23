@@ -4,13 +4,16 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
-const SURFACE = { concrete: 0x877c6b, gravel: 0xffffff, grey: 0x777879, pavement: 0x55555a, kerb: 0x86827b, road: 0x424347, stamped: 0x877c6b, border: 0x4a4947 };
+const SURFACE = { concrete: 0x877c6b, gravel: 0xffffff, grey: 0x7a7873, pavement: 0x5d5b57, kerb: 0x8f8b82, road: 0x474644, stamped: 0x877c6b, border: 0x4a4947 };
 const PART = { brick: 0xffffff, black: 0x1d1f21, red: 0x8f1420, green: 0x2f5a35, blue: 0x27466f, brown: 0x5a4030, white: 0xe9e9e6 };
 
-// fine speckle for concrete and tarmac: light enough for the surface's own colour to carry it
+// tarmac and concrete seen close: packed stone chips in a darker binder. Light enough for the surface's own colour to carry it.
 const speckle = (g, S, r) => {
-  g.fillStyle = 'rgb(226,226,226)'; g.fillRect(0, 0, S, S);
-  for (let i = 0; i < S * 22; i++) { const l = 150 + r() * 105; g.fillStyle = `rgba(${l},${l},${l},0.5)`; const d = 1 + r() * 2; g.fillRect(r() * S, r() * S, d, d); }
+  g.fillStyle = 'rgb(176,176,176)'; g.fillRect(0, 0, S, S);
+  for (let i = 0; i < S * 60; i++) {
+    const k = i / (S * 60), l = 120 + r() * 135 * (0.5 + 0.5 * k), x = r() * S, y = r() * S, d = S * (0.0016 + r() * r() * 0.0052);
+    g.fillStyle = `rgba(${l + r() * 8},${l},${l - r() * 10},0.8)`; g.beginPath(); g.ellipse(x, y, d, d * (0.55 + r() * 0.4), r() * 3, 0, 7); g.fill();
+  }
 };
 const pebbles = (g, S, r) => {
   g.fillStyle = 'rgb(92,74,54)'; g.fillRect(0, 0, S, S);
@@ -20,15 +23,20 @@ const pebbles = (g, S, r) => {
     for (const dx of [-S, 0, S]) for (const dy of [-S, 0, S]) if (x + dx > -20 && x + dx < S + 20 && y + dy > -20 && y + dy < S + 20) { g.beginPath(); g.ellipse(x + dx, y + dy, a, a * 0.72, rot, 0, 7); g.fill(); }
   }
 };
-// stretcher bond: 4 bricks by 12 courses = 0.9 x 0.9 m
-const bricks = (g, S, r) => {
-  g.fillStyle = 'rgb(150,140,126)'; g.fillRect(0, 0, S, S);
-  const w = S / 4, h = S / 12, j = Math.max(1, S * 0.011);
+// stretcher bond: 4 bricks by 12 courses = 0.9 x 0.9 m; soft-edged facing bricks with their own shade, fire marks and grit
+const bricks = (g, S, r, height = false) => {
+  g.fillStyle = height ? 'rgb(70,70,70)' : 'rgb(158,146,130)'; g.fillRect(0, 0, S, S);
+  const w = S / 4, h = S / 12, j = Math.max(1, S * 0.0115), round = S * 0.004;
   for (let c = 0; c < 12; c++) for (let i = 0; i < 4; i++) {
-    const k = 0.78 + r() * 0.42, x = i * w + (c % 2 ? w / 2 : 0);
-    g.fillStyle = `rgb(${132 * k},${70 * k},${54 * k})`;
-    for (const dx of [0, -S]) g.fillRect(x + dx + j / 2, c * h + j / 2, w - j, h - j);
+    const k = 0.80 + r() * 0.34, warm = r(), burnt = r() < 0.12 ? 0.72 : 1, x = i * w + (c % 2 ? w / 2 : 0), marks = Array.from({ length: 3 }, () => [r(), r(), r()]);
+    for (const dx of [0, -S]) {
+      const X = x + dx + j / 2, Y = c * h + j / 2, W = w - j, H = h - j;
+      g.fillStyle = height ? `rgb(${200 + k * 30},${200 + k * 30},${200 + k * 30})` : `rgb(${(146 + warm * 16) * k * burnt},${(74 + warm * 16) * k * burnt},${(54 + warm * 10) * k * burnt})`;
+      g.beginPath(); g.roundRect(X, Y, W, H, round); g.fill();
+      if (!height) { g.save(); g.clip(); for (const [a, b, m] of marks) { g.fillStyle = m > 0.5 ? 'rgba(60,34,30,0.16)' : 'rgba(214,160,128,0.14)'; g.beginPath(); g.ellipse(X + a * W, Y + b * H, W * 0.22, H * 0.4, m * 3, 0, 7); g.fill(); } g.restore(); }
+    }
   }
+  for (let i = 0; i < S * 26; i++) { const l = r() * 255, d = 0.6 + r() * 1.5; g.fillStyle = `rgba(${l},${l * 0.94},${l * 0.88},${height ? 0.2 : 0.13})`; g.fillRect(r() * S, r() * S, d, d); }
 };
 const BRICK_M = 0.9;
 
@@ -55,10 +63,10 @@ export const onFrontGarden = (fg, x, z, margin = 0) => {
 
 /** deps: the exterior's seeded random source and texture maker; `siteMaterial('driveway')` = { finish, material } of the property's Driveway choice, or
  *  null when it has none (a stamped surface is then plain concrete). Adds the meshes to `root`. */
-export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep, siteMaterial = null }) {
+export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep, siteMaterial = null, weather = (m) => m }) {
   const tex = high ? 512 : 256;
-  const material = (draw, seed, extra) => keep(new THREE.MeshStandardMaterial({ map: keep(canvasTexture(tex, (g, S) => draw(g, S, rng(seed)))), vertexColors: true,
-    roughness: 0.95, metalness: 0, envMapIntensity: 0.5, ...extra }));
+  const material = (draw, seed, extra) => keep(new THREE.MeshStandardMaterial({ map: keep(canvasTexture(tex, (g, S) => draw(g, S, rng(seed)), { aniso: 16 })), bumpMap: high ? keep(canvasTexture(tex, (g, S) => draw(g, S, rng(seed), true), { colour: false })) : null, bumpScale: 2, vertexColors: true,
+    roughness: 0.92, metalness: 0, envMapIntensity: 0.7, ...extra }));
   const add = (geos, mat, cast) => {
     if (!geos.length) return;
     const mesh = new THREE.Mesh(mergeGeometries(geos, false), mat);
@@ -76,23 +84,23 @@ export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep,
     return tint(geo, SURFACE[s.kind] ?? SURFACE.grey);
   };
   const style = siteMaterial?.('driveway') ?? null, styled = (s) => style && s.kind === 'stamped';
-  add(fg.surfaces.filter((s) => s.kind !== 'gravel' && !styled(s)).map(surface), material(speckle, 71), false);
+  add(fg.surfaces.filter((s) => s.kind !== 'gravel' && !styled(s)).map(surface), weather(material(speckle, 71)), false);
   const gravel = fg.surfaces.filter((s) => s.kind === 'gravel');
-  if (gravel.length) add(gravel.map(surface), material(pebbles, 72), false);
-  const drive = add(fg.surfaces.filter(styled).map(surface), style?.material, false);      // textured by position in the world, like the house
+  if (gravel.length) add(gravel.map(surface), weather(material(pebbles, 72)), false);
+  const drive = add(fg.surfaces.filter(styled).map(surface), style && weather(style.material), false);      // textured by position in the world, like the house
   if (drive) Object.assign(drive.userData, { siteTarget: 'driveway', finish: style.finish });
   const up = new THREE.Vector3(0, 1, 0), one = new THREE.Vector3(1, 1, 1);
   add(fg.parts.map((p) => {
     const [w, h, d] = p.size, geo = new THREE.BoxGeometry(w, h, d), uv = geo.attributes.uv, n = geo.attributes.normal;
     for (let i = 0; i < uv.count; i++) {
-      if (p.material !== 'brick') continue;                                                        // plain colour, no picture
+      if (p.material !== 'brick') { uv.setXY(i, 0.5, 0.5); continue; }                             // plain colour: no picture and no relief
       const along = Math.abs(n.getX(i)) > 0.5 ? d : w, rise = Math.abs(n.getY(i)) > 0.5 ? d : h;
       uv.setXY(i, uv.getX(i) * along / BRICK_M, uv.getY(i) * rise / BRICK_M);
     }
     geo.setAttribute('plain', new THREE.BufferAttribute(new Float32Array(uv.count).fill(p.material === 'brick' ? 0 : 1), 1));
     geo.applyMatrix4(new THREE.Matrix4().compose(new THREE.Vector3(p.centre[0], p.centre[1] + gy, p.centre[2]), new THREE.Quaternion().setFromAxisAngle(up, THREE.MathUtils.degToRad(p.yaw_deg)), one));
     return tint(geo, PART[p.material] ?? PART.black);
-  }), plainParts(material(bricks, 73, { roughness: 0.9 })), true);
+  }), weather(plainParts(material(bricks, 73, { roughness: 0.86 })), { flat: false, wet: 0, stain: 0.10 }), true);
 }
 
 /** Bins and wall boxes share the wall's mesh and material (one draw call): where `plain` is 1 the brick picture is left out. */

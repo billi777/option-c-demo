@@ -174,6 +174,7 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
   const showPool = () => {
     const lit = state.poolOn || Object.values(state.base).some((v) => v > 0.001);
     pool.forEach((l, i) => { l.visible = lit && i < active; });
+    if (state.poolOff) for (const l of pool) l.visible = false;
   };
   const recompute = () => {
     const out = {};
@@ -237,6 +238,8 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     scenes: lighting.scenes,
     /** A baked LED lightmap lights the architecture: the live pool is reduced to a gentle fill for furniture. */
     setBaked(on) { state.baked = on; state.dirty = true; },
+    /** The live lamps on or off as a whole: the Realistic setting has their light worked out beforehand (ADR 0084). */
+    setPool(on) { state.poolOff = !on; showPool(); state.dirty = true; },
     setTier(t) { active = POOL[t] ?? POOL.performance; showPool(); state.dirty = true; },
     /** Slider values (0..1) of the two classes, as the viewer's sliders show them; the preset's own start values come from `starts`. */
     get master() { return { ...state.master }; },

@@ -25,7 +25,7 @@ export function setupSunGarden(deps) {
   const xz = (poly) => poly.map((p) => [p[0], p[2]]);
   const areas = [{ id: 'back', polys: [xz(boundary)] }];
   const own = (m.site.front_garden?.surfaces ?? []).filter((s) => !['grey', 'pavement', 'kerb', 'road'].includes(s.kind));
-  if (own.length) areas.push({ id: 'front', polys: own.map((s) => xz(s.polygon)) });
+  if (own.length) areas.unshift({ id: 'front', polys: own.map((s) => xz(s.polygon)) });      // first: a plot drawn right round the house counts its front once, as front
   const holes = [];
   for (const r of m.minimap?.levels?.[m.levels.find((l) => l.order === 0)?.id]?.rooms ?? []) for (const p of r.polys) holes.push(p);
   for (const w of m.minimap?.levels?.[m.levels.find((l) => l.order === 0)?.id]?.walls ?? []) holes.push(w);
@@ -123,5 +123,5 @@ export function setupSunGarden(deps) {
   sel.onchange = () => { if (on) { follow(); compute(Number(sel.value)); } };
   sel.disabled = true;
   const update = () => { if (sheet) { const v = on && deps.isExteriorShown(); if (sheet.visible !== v) { sheet.visible = v; deps.requestRender(); } } };
-  return { set, compute, update, get on() { return on; }, grid, get sheet() { return sheet; }, month: () => Number(sel.value), setMonth: (n) => { sel.value = String(n); return on ? compute(n) : null; } };
+  return { set, compute, update, triangles, get on() { return on; }, grid, get sheet() { return sheet; }, month: () => Number(sel.value), setMonth: (n) => { sel.value = String(n); return on ? compute(n) : null; } };
 }

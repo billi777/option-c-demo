@@ -10,7 +10,7 @@ import { renderStatus, showOverlay, showProgress, showDetailProgress } from './u
 import { MaterialSystem } from './materials.js';
 import { setupLighting, tierOf, LEGACY_ID } from './lighting.js';
 import { buildFurniture } from './furniture.js';
-import { renderDesignPanel } from './design.js';
+import { renderDesignPanel, styleOf, styleChoices, styled } from './design.js';
 import { setupPhotoView } from './photoview-ui.js';
 import { RenderBatcher } from './batch.js';
 import { encodeView, decodeView, decodeDesign } from './sharelink.js';
@@ -20,11 +20,20 @@ import { setupStateToggle, setupNewWork } from './states.js';
 import { setupSunPanel } from './sunpanel.js';
 import { setupTour } from './tour.js';
 import { setupLayout } from './layout.js';
+import { setupElectrics } from './electrics.js';
+import { setupSend } from './send.js';
+import { setupDecide } from './decide.js';
+import { setupNews } from './news.js';
+import { setupRoomSun } from './roomsun.js';
+import { setupSpaceCheck } from './spacecheck.js';
+import { setupStages, LAST as LAST_STAGE } from './stages.js';
 import { setupCosts } from './costs.js';
 import { setupAbout } from './about.js';
 import { setupComments } from './comments.js';
 import { setupVR } from './vr.js';
 import { buildExterior } from './environment.js';
+import { captureFaces } from './lawn.js';
+import { createUnderCabinet } from './undercabinet.js';
 import { setupFrontGardenLabel } from './frontgarden.js';
 import { buildOutbuildings } from './outbuildings.js';
 import { buildPartitions } from './partitions.js';
@@ -45,6 +54,7 @@ import { setupHotspots } from './hotspots.js';
 import { setupEmptyRooms } from './emptyrooms.js';
 import { setupSnapshot, renderStill } from './snapshot.js';
 import { setupHandoff, setupKiosk } from './kiosk.js';
+import { setupAr } from './ar.js';
 import { setupBrochure } from './brochure.js';
 import { setupNeighbours, neighbourTriangles } from './neighbours.js';
 import { setupSunGarden } from './sungarden.js';
@@ -162,8 +172,10 @@ async function main() {
   // quality tiers (ADR 0017): Performance (legacy id 'mobile') / High Quality ('desktop'); ?quality= takes either spelling
   const qualityParam = q.get('quality') ? LEGACY_ID[tierOf(q.get('quality'))] : null;
   const deviceQuality = 'desktop';        // High Quality on every device, phones and tablets included (ADR 0059); the frame-rate safety net can drop to Performance
+  const wantReal = q.get('quality') === 'realistic' && !!defs.realistic && !touch;      // Realistic (ADR 0084) starts as High and is switched on once the house stands
   const startQuality = qualityParam ?? defs.quality ?? deviceQuality;
   const mats = new MaterialSystem(m.visual, { mobile: startQuality === 'mobile', base: new URL('.', url).href, smoothPaint: !!defs.look?.smooth_paint, plan, renderer });
+  const strips = createUnderCabinet(m.visual.furniture); if (strips) mats.patch = strips.attach;
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0xd04040, transparent: true, opacity: 0.3,
     side: THREE.DoubleSide, depthWrite: false });
   const floorMeshes = [];
@@ -182,15 +194,16 @@ async function main() {
     }
     return base;
   };
+  let light = null;
   let bakeOrigin = () => {};                     // bake.js setSharedOrigin once the baked light is used
   // a flat roof lies on exactly the same plane as the tops of the walls under it: without an offset the two flicker through each other
   const isFlatRoof = (o) => {
-    if (o.userData.dsg?.kind !== 'roof') return false;
+    if (!['roof', 'dormer_roof'].includes(o.userData.dsg?.kind)) return false;
     o.geometry.boundingBox ?? o.geometry.computeBoundingBox();
     return o.geometry.boundingBox.max.y - o.geometry.boundingBox.min.y < 1e-3;
   };
   // the material a surface has now, or would have with this baked light
-  const finishMaterial = (o, baked = o.userData.bake ?? null) => {
+  const finishMaterial = (o, baked = light?.real?.on ? null : o.userData.bake ?? null) => {
     const d = o.userData.dsg, finish = chosen(o.userData.surface, o.userData.baseFinish);
     // tiled floors: the engine's per-room joint origin centres the layout in the room (no slivers at walls)
     const lay = d?.kind === 'floor' ? m.visual?.floor_layout?.[o.userData.room] : null;
@@ -205,7 +218,7 @@ async function main() {
     const { finish, origin, material } = finishMaterial(o);
     o.userData.finish = finish;
     o.material = material;
-    if (o.userData.bake?.shared) bakeOrigin(o.geometry, origin);
+    if (o.userData.bake?.shared && !light?.real?.on) bakeOrigin(o.geometry, origin);
     // ceilings read white: the room probe sees mostly the warm floor, so a down-facing ceiling would pick up its colour. A property can
     // damp the probe on ceilings and add a neutral lift (look.ceiling_env / look.ceiling_lift, ADR 0040); absent = unchanged
     const liftCeiling = (cm) => {
@@ -233,9 +246,7 @@ async function main() {
   };
   const gltfMeshes = [];
   root.traverse((o) => { if (o.isMesh) gltfMeshes.push(o); });   // collect first: back faces are added below
-  gltfMeshes.forEach((o) => {
-    const id = idOf(o);
-    const info = id ? m.elements[id] : null;
+  const dress = (o, id, info) => {
     o.userData.dsg = info ? { id, ...info } : null;
     const slot = (o.material?.name || '').startsWith('dsg:') ? o.material.name.slice(4) : null;
     const cat = slot ?? KIND_SURFACE[info?.kind] ?? 'fallback';
@@ -254,8 +265,8 @@ async function main() {
     if (info?.kind === 'skirting' && m.visual?.skirting === false) o.visible = false;
     o.castShadow = !['glass', 'internal_glass', 'structure'].includes(cat) && !info?.ghost;
     o.receiveShadow = true;
-    meshes.push(o);
-  });
+  };
+  gltfMeshes.forEach((o) => { const id = idOf(o); dress(o, id, id ? m.elements[id] : null); meshes.push(o); });
   // which photographic maps the opening view needs, and which floors show the others
   const openWalk = q.get('mode') === 'walk', openRoom = openWalk ? (m.rooms.find((r) => r.id === q.get('room')) ?? null) : null;
   const OUTSIDE = new Set(['exterior_wall', 'roof_tile', 'roof_ridge', 'roof_trim', 'window_frame', 'external_door', 'rainwater', 'sill']);
@@ -278,6 +289,7 @@ async function main() {
   showProgress(STEP.built);
   let opened = false, nowOpen = null;
   const openedOnce = new Promise((r) => { nowOpen = r; });
+  const startMenu = await window.__dsgStart ?? null;                 // the page over the viewer (ADR 0087): there before anything here has loaded
   const loading = { done: false, plan, get progress() { return plan.progress; } };
   const loadProgress = (p) => {
     if (opened) { if (!loading.done) showDetailProgress(p.progress); } else {
@@ -288,12 +300,15 @@ async function main() {
   };
   loadProgress.most = Math.max(1, plan.left(0));
   plan.start();
-  let light = null;                              // set below; finishes can be refreshed before the lighting exists
-  const refreshFinishes = () => { meshes.forEach((o) => { if (!o.userData.dsg?.ghost) applyFinish(o); }); noteUse(); light?.invalidate(); };
+                                                 // light: set below; finishes can be refreshed before the lighting exists
+  let spaceCtl = null;                             // space check (ADR 0095)
+  let stagesCtl = null;                            // build stages (ADR 0093)
+  const refreshFinishes = () => { meshes.forEach((o) => { if (!o.userData.dsg?.ghost) applyFinish(o); }); noteUse(); stagesCtl?.paint(); light?.invalidate(); };
 
   // ---- baked lighting (ADR 0013, 0038, 0062): rooms arrive floor by floor; a room without its baked light is lit in real time
   let bake = null;
   if (wantBake) {
+    if (defs.realistic && !touch) for (const o of meshes) o.userData.raw = o.geometry;           // the Realistic light is laid on the house's own faces (ADR 0084)
     const { loadBake, setSharedOrigin } = await bakeModule;
     bakeOrigin = setSharedOrigin;
     bake = await loadBake(bakeUrl, { plan, renderer, index: bakeIndex, small: Math.min(screen.width, screen.height) < 600,
@@ -327,7 +342,7 @@ async function main() {
     scene.add(mesh);
     mesh.updateMatrixWorld(true);
   }
-  light = setupLighting(renderer, scene, camera, box, { shadows: q.get('shadows') !== '0', look: defs.look ?? null });
+  light = setupLighting(renderer, scene, camera, box, { shadows: q.get('shadows') !== '0', look: defs.look ?? null, touch });
   await light.setQuality(startQuality);
   // render-resolution scale (ADR 0024): Native 100 % / Balanced 75 % / Performance 50 % of the 3D pixel ratio. Only the
   // render resolution changes (not FOV, geometry, collision, UI or the minimap). Default by device, manual override kept.
@@ -377,7 +392,7 @@ async function main() {
   }
   const furn = await buildFurniture(furnSpec, mats, { local: localModels, mobile: startQuality === 'mobile', base: new URL('.', url).href, preload: furnitureMode, plan });
   scene.add(furn.root);
-  await furn.setMode(furnitureMode);
+  await furn.setMode(furnitureMode); strips?.setShown(furn.groups.furnished.visible);
   choices.furniture = furnitureMode;
   choices.quality = light.quality;
 
@@ -436,7 +451,7 @@ async function main() {
         // the white-ceiling lift (ADR 0040) is a daytime aid: at night it would show as white patches through any gap
         for (const o of meshes) for (const cm of [o.material, o.userData.back?.material]) if (cm?.userData?.ceilingLift) cm.emissiveIntensity = on ? 0.25 : 1;
       },
-      onDaylight: (f) => light.setDaylight(f),
+      onDaylight: (f) => { light.setGolden(!!m.lighting.scenes[leds?.sceneName]?.golden); light.setDaylight(f); },
       onBloom: (v) => light.setBloom(v),
     });
     const sceneName = m.lighting.scenes[q.get('lighting')] ? q.get('lighting') : (m.lighting.scenes[defs.lighting_scene] ? defs.lighting_scene : m.lighting.default_scene);
@@ -456,7 +471,9 @@ async function main() {
       const g = g0 > 0 ? g0 * Math.min(1, v / Math.max(v0, 0.001)) : glowFull * Math.max(0, (v - v0) / Math.max(1 - v0, 0.001));
       mats.setGlow('lamp_shade_warm', '#ffd9a0', g);
     };
-    const lampGlow = () => applyGlow(leds.master.room);
+    // the strips under the kitchen wall cabinets dim with the LEDs, and light the worktop and the wall as much as they glow (ADR 0083)
+    const applyStrips = () => { if (strips) mats.setGlow('led_strip_warm', '#ffd9a0', 0.05 + 2.45 * strips.setLevel(leds.master.led)); };
+    const lampGlow = () => { applyGlow(leds.master.room); applyStrips(); };
     scenery = createNightScenery(scene, meshes, m.lighting.elements, m.walk_start);
     const pickScene = (n) => { leds.setScene(n, { roomStart: glowBase(n) > 0 ? 1 : null }); lampGlow(); syncBake(n); };
     pickScene(sceneName);
@@ -493,7 +510,7 @@ async function main() {
     };
     const setLights = (v) => {                                    // v = { led?, room? } as 0..1; any change is a manual override of the preset
       leds.setMaster(v);
-      applyGlow(leds.master.room);
+      applyGlow(leds.master.room); applyStrips();
       syncGain();
       showSliders();
       light.redrawOnly();                                         // intensities only: no shadow or probe refresh while dragging
@@ -537,14 +554,14 @@ async function main() {
   // ---- floor (level) visibility: "All" or a cutaway at one level
   let cut = null;
   let emptyCtl = null;                             // Empty rooms (ADR 0072): its floor labels follow the cut like the furniture
+  const cutShows = (d) => { if (cut === null) return true; const ord = levelOrder[d.cut_level ?? d.level] ?? 0; return (ord < cut && !dollView) || (ord === cut && !CUT_HIDDEN_KINDS.has(d.kind)); };
   const applyVisibility = () => {
     for (const o of meshes) {
       const d = o.userData.dsg;
-      if (!d || cut === null) { o.visible = !o.userData.leafHidden; continue; }
-      const ord = levelOrder[d.cut_level ?? d.level] ?? 0;
+      if (!d || cut === null) { o.visible = !o.userData.leafHidden && !stagesCtl?.hides(o); continue; }
       // dollhouse: an external door leaf stands open and full height above the cut walls, so it is hidden there (the frame is cut with the wall)
       const dollOpenLeaf = dollView && d.kind === 'door_leaf' && !leafIds.has(d.id);
-      o.visible = !o.userData.leafHidden && !dollOpenLeaf && ((ord < cut && !dollView) || (ord === cut && !CUT_HIDDEN_KINDS.has(d.kind)));
+      o.visible = !o.userData.leafHidden && !dollOpenLeaf && cutShows(d) && !stagesCtl?.hides(o);
     }
     // furniture and every decorative / imported asset follow their level id (never their height): an isolated
     // floor shows its own furniture only, so nothing from a hidden floor floats above it (ADR 0016)
@@ -553,6 +570,7 @@ async function main() {
     parts?.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id));
     light?.invalidate();
     leds?.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id), cut === null ? null : m.levels.find((l) => l.order === cut)?.id);
+    stagesCtl?.after();
   };
   const levelsEl = $('levels');
   const levelButtons = [];
@@ -650,14 +668,16 @@ async function main() {
   });
   // a preset chosen while the dollhouse is up: keep its backdrop, and remember the new sky for when it closes
   onSceneChanged = ((prev) => () => { prev(); if (dollhouse && dollSaved) { dollSaved.bg = light.skyTexture; scene.background = dollBg; } })(onSceneChanged);
+  let floorOpened = () => {};        // set once the Realistic setting exists: it steps aside while a floor is open
   const setDollhouse = (on, ord) => {
     if (on) {
+      const first = !dollhouse; dollhouse = true; if (first) floorOpened();       // before the walls are cut
       const lv = m.levels.find((l) => l.order === ord);
       dollPlane.constant = lv.ffl_m + DOLL.cutM + 0.004;
       renderer.clippingPlanes = [dollPlane];
       furnSides(true);
       batcher.setClip({ y: lv.ffl_m + DOLL.cutM, kinds: DOLL_CLIP_KINDS, capKinds: new Set(['wall', 'stair', 'stair_structure']), capMaterial: dollCapMat });
-      if (!dollhouse) {
+      if (first) {
         dollSaved = { pos: camera.position.clone(), target: orbit.target.clone(), bg: scene.background, fog: scene.fog,
           minPolar: orbit.minPolarAngle, maxPolar: orbit.maxPolarAngle, minDist: orbit.minDistance,
           vis: [ground, ...siteMeshes, exterior?.root].filter(Boolean).map((o) => [o, o.visible]) };
@@ -667,7 +687,6 @@ async function main() {
         orbit.maxPolarAngle = THREE.MathUtils.degToRad(90 - DOLL.minElevDeg);
         orbit.minDistance = 3;
       }
-      dollhouse = true;
       const f = dollFraming(ord);
       tweenCamera(f.pos, f.target, DOLL.ease);
     } else if (dollhouse) {
@@ -680,6 +699,7 @@ async function main() {
       s.vis.forEach(([o, v]) => { o.visible = v; });
       orbit.minPolarAngle = s.minPolar; orbit.maxPolarAngle = s.maxPolar; orbit.minDistance = s.minDist;
       if (mode === 'orbit' && !fly) tweenCamera(s.pos, s.target, DOLL.ease);
+      floorOpened();                                             // the walls are whole again
     }
     light?.invalidate();
   };
@@ -689,7 +709,7 @@ async function main() {
     levelButtons.forEach(([b, v]) => b.classList.toggle('active', v === value));
     dollView = doll && value !== null && mode === 'orbit';
     applyVisibility();
-    setDollhouse(dollView, value);
+    setDollhouse(dollView, value); spaceCtl?.floorChanged(dollView ? m.levels.find((l) => l.order === value).id : null);
   };
   addLevelButton('All', null, 'Show every floor and the roof (key 0)', 'Whole house');
   const floorsUp = [...m.levels].sort((a, b) => a.order - b.order);      // the keys 1, 2, 3 go up the house (ADR 0063)
@@ -967,7 +987,7 @@ async function main() {
   const help = $('help');
   let helpTimer = 0;
   const setMode = (next, { skipStart = false } = {}) => {
-    mode = next;
+    mode = next; if (next === 'walk') { stagesCtl?.close(); spaceCtl?.toggle(false); }
     camera.fov = mode === 'walk' ? walkFov : camCfg.orbit_fov_deg;
     camera.updateProjectionMatrix();
     $('mode-orbit').classList.toggle('active', mode === 'orbit');
@@ -1007,6 +1027,7 @@ async function main() {
   let commentsCtl = null;
   let hotspotsCtl = null;                          // info points (ADR 0071)
   let neighboursCtl = null, sunGarden = null;                        // grey neighbours from OpenStreetMap (ADR 0076)
+  let elCtl = null;                                // socket and lighting planner (ADR 0088)
   let layoutCtl = null;                            // furniture layout options (ADR 0052)
   let toolActive = false;                          // the tape measure owns taps on the model (no floor pick / fly-in)
   const droneClick = (obj) => {
@@ -1032,17 +1053,33 @@ async function main() {
   // ---- solar panels preview (ADR 0078): a Design choice; the engine's layout drawn on the roof, hidden whenever the roof is (floor cut)
   const solarCtl = setupSolar({ scene, manifest: m, isHouseShown: () => cut === null, requestRender: () => { light.invalidate(); light.requestRender(200); } });
   for (const o of options) if (Object.keys(o.target || {})[0] === 'solar') o.labels = Object.fromEntries(o.choices.map((c) => [c, solarLabel(c, m.solar)]));
+  // ---- the Realistic setting (ADR 0084): above High, on computers, for houses whose light has been baked; High is what is drawn whenever it cannot be right
+  let real = null, realWanted = false, realBusy = null, realSeen = 0;
+  const realNote = (text, back = false) => { const n = $('perf-note'); if (!n) return; n.querySelector('span').textContent = text; $('perf-back').hidden = !back; n.hidden = !text; clearTimeout(realNote.t); if (text) realNote.t = setTimeout(() => { n.hidden = true; }, 12000); };
+  const loadReal = () => (realBusy ??= (async () => {
+    if (!defs.realistic || touch) return false; realNote('Preparing the Realistic light...'); await bake?.ready; await new Promise((r) => setTimeout(r, 30));
+    try { const { createRealistic } = await import('./realistic.js'); real = await createRealistic({ url: new URL('realistic/index.json', url), renderer, scene, meshes, outbuildings: obs, manifest: m, light, leds, strips, mats, furn, outside: () => [scene.getObjectByName('exterior'), scene.getObjectByName('neighbours'), ground], roots: () => [furn.root, ...(obs?.items ?? []).map((i) => i.group)] }); light.real = real; window.__dsgViewer.real = real; realNote(''); return true; } catch (e) { console.warn('Realistic:', e.message); return false; }
+  })());
+  const setReal = (on) => { real.set(on); refreshFinishes(); real.attachAll(); batcher.setSources(batcher.sources); light.invalidate(); light.requestRender(400); };
+  /** The baked light belongs to the house as designed, with its roof on: a floor opened from above is drawn in High, whose light suits an open box. With pieces moved, rooms emptied, less furniture or a headset on, High takes over until that is undone. */
+  const realFits = () => realWanted && !!real && !dollhouse && !stagesCtl?.on && !vrCtl?.active && furn.suppressedCount() === 0 && !furn.root.userData.empty && (!real.index.furniture || (choices.furniture ?? null) === real.index.furniture);
+  const realSync = (now = false) => { const t = performance.now(); if (!real || (!now && t - realSeen < 300)) return; realSeen = t; const on = realFits(); if (on !== real.on) { setReal(on); if (!on && realWanted && !dollhouse) realNote('High Quality is shown while the furniture is changed'); } };
+  floorOpened = () => realSync(true);
   // ---- design controls (visual preview options from the design data)
+  if (defs.realistic && !touch) for (const o of options) if (Object.keys(o.target || {})[0] === 'quality' && !o.choices.includes('realistic')) o.choices = [...o.choices, 'realistic'];
   const setChoice = async (opt, value) => {
     const kind = Object.keys(opt.target || {})[0];
     choices[opt.id] = value;
-    if (kind === 'furniture') { await furn.setMode(value || 'off'); light.invalidate(); }
+    if (kind === 'furniture') { await furn.setMode(value || 'off'); strips?.setShown(furn.groups.furnished.visible); light.invalidate(); }
     else if (kind === 'quality') {   // lighting and texture variants switch in place; selections are kept
-      await light.setQuality(value || 'mobile');
+      const wantsReal = value === 'realistic'; if (wantsReal && !(await loadReal())) { choices[opt.id] = value = 'desktop'; realNote('Realistic is not available here, so High Quality is on'); }
+      realWanted = value === 'realistic'; if (!realWanted && real?.on) setReal(false);
+      if (realWanted && light.quality === 'desktop') { realSync(true); light.requestRender(400); return; }
+      await light.setQuality(realWanted ? 'desktop' : value || 'mobile');
       leds?.setTier(light.tier);
       mats.setMobile(light.quality === 'mobile');
       rebuildExterior();
-      await furn.setMobile(light.quality === 'mobile');
+      await furn.setMobile(light.quality === 'mobile'); realSync(true);
     }
     else if (kind === 'solar') solarCtl?.set(value || 'none');
     else if (kind === 'site') {
@@ -1051,13 +1088,24 @@ async function main() {
       exterior.root.traverse((o) => { if (o.userData.siteTarget === opt.target.site) { was = o.userData.finish; o.material = s.material; o.userData.finish = s.finish; } });
       if (mats.mobile && was && was !== s.finish && !meshes.some((o) => o.userData.finish === was)) mats.release(was);      // trying every style must not fill a phone's memory
       light.invalidate();
-    } else refreshFinishes();
+    } else if (kind === 'recolour') { mats.setRecolour(Object.assign({}, ...options.filter((o) => o.colors && choices[o.id]).map((o) => o.colors[choices[o.id]]))); light.invalidate(); }
+    else refreshFinishes();
+    if (real?.on) real.attachAll();                                    // a finish that was not on the house before is a new material: it needs the Realistic light too
     light.requestRender(400);
   };
   const designBody = $('design-body');
+  // ---- style packs (ADR 0086): a named set of the choices below, picked in one tap; furniture amount and quality stay as they are
+  const styles = m.visual?.styles ?? [];
+  let decideCtl = null;                            // decisions checklist (ADR 0091)
+  const packs = { styles, now: () => styleOf(options, styles, choices, defs.choices), apply: async (id) => {
+    const want = styleChoices(options, styles, id, defs.choices);
+    for (const opt of options) if (opt.id in want && (choices[opt.id] ?? null) !== want[opt.id]) await setChoice(opt, want[opt.id]);
+    showDesign(); decideCtl?.chose(); for (const f of packs.listeners) f(id);
+  }, listeners: [] };
+  const showDesign = () => { const at = document.activeElement?.dataset, s = at?.style ? `[data-style="${at.style}"]` : at?.option ? `[data-option="${at.option}"]` : null; renderDesignPanel(designBody, options, mats, choices, async (o, v) => { await setChoice(o, v); showDesign(); decideCtl?.chose(); }, packs); if (s) designBody.querySelector(s)?.focus(); };
   const designPanel = $('design');
   if (options.length) {
-    renderDesignPanel(designBody, options, mats, choices, setChoice);
+    showDesign();
     $('design-toggle').onclick = () => { designPanel.hidden = !designPanel.hidden; };
     // the property's owner-preferred finishes (data), then review deep links: ?finish=<floor choice> (compat) and ?design=<option>:<choice>,...
     for (const [id, v] of Object.entries(defs.choices ?? {})) {
@@ -1069,9 +1117,9 @@ async function main() {
     for (const [id, v] of pre) {
       const opt = options.find((o) => o.id === id);
       const kind = Object.keys(opt?.target || {})[0];
-      if (opt && (v === null ? !['furniture', 'quality', 'site', 'solar'].includes(kind) : opt.choices.includes(v))) await setChoice(opt, v);
+      if (opt && v !== 'realistic' && (v === null ? !['furniture', 'quality', 'site', 'solar'].includes(kind) : opt.choices.includes(v))) await setChoice(opt, v);
     }
-    renderDesignPanel(designBody, options, mats, choices, setChoice);
+    showDesign();
     if (q.get('panel') === '1') designPanel.hidden = false;
   } else $('design-toggle').hidden = true;
   // Reset Design: back to THIS property's defaults (finishes, furniture, quality, lighting scene, render scale); never the
@@ -1089,7 +1137,7 @@ async function main() {
     setScale(scaleKey(defs.render_scale) ?? deviceDefault);
     if (parts) { parts.reset(); partSync(); }
     if (leafIds.size) setInternalDoorsHidden(doorsDefaultHidden);
-    renderDesignPanel(designBody, options, mats, choices, setChoice);
+    showDesign(); decideCtl?.refresh();
     light.invalidate?.();
   };
   const resetBtn = $('design-reset');
@@ -1144,7 +1192,7 @@ async function main() {
   for (const o of meshes) { batchSources.push(o); if (o.userData.back) batchSources.push(o.userData.back); }
   const batcher = new RenderBatcher(scene, batchSources);
   // merged furniture and the garden room's shell and furniture are drawn as batches too (ADR 0057): rebuilt whenever a furniture layer rebuilds
-  const extraSources = () => [...furn.mergedMeshes(), ...(leds?.trimMeshes ?? []), ...(obs?.items ?? []).flatMap((i) => [...i.group.children.filter((c) => c.isMesh && !c.isInstancedMesh && c.userData.site), ...i.furn.mergedMeshes()])];
+  const extraSources = () => [...(stagesCtl?.sources() ?? []), ...furn.mergedMeshes(), ...(leds?.trimMeshes ?? []), ...(obs?.items ?? []).flatMap((i) => [...i.group.children.filter((c) => c.isMesh && !c.isInstancedMesh && c.userData.site), ...i.furn.mergedMeshes()])];
   const refreshSources = () => batcher.setSources([...batchSources, ...extraSources()]);
   furn.setOnBuilt(refreshSources);
   for (const i of obs?.items ?? []) i.furn.setOnBuilt(refreshSources);
@@ -1215,7 +1263,7 @@ async function main() {
         const v = saved[opt.id] ?? null;
         if (v !== (choices[opt.id] ?? null) && (v === null || opt.choices.includes(v))) await setChoice(opt, v);
       }
-      renderDesignPanel(designBody, options, mats, choices, setChoice);
+      showDesign();
     },
     getLightingScene: () => leds?.sceneName ?? null,
     setLightingScene: (n) => { const s = $('lighting-scene'); if (leds && s && m.lighting.scenes[n] && s.value !== n) { s.value = n; s.onchange(); } },   // the same preset keeps the sliders
@@ -1237,7 +1285,7 @@ async function main() {
       const d = o.userData.dsg;
       if (d?.kind !== 'glazing' || d.ghost || !d.level) continue;
       box.setFromObject(o);
-      windows.push({ level: d.level, x0: box.min.x, z0: box.min.z, x1: box.max.x, z1: box.max.z });
+      windows.push({ level: d.level, x0: box.min.x, z0: box.min.z, x1: box.max.x, z1: box.max.z, y0: box.min.y, y1: box.max.y });
     }
     return windows;
   };
@@ -1265,9 +1313,30 @@ async function main() {
     THREE, scene, camera, canvas, orbit, manifest: m, furn, mats, getMode: () => mode, setToolActive: (v) => { toolActive = v; },
     requestRender: (ms) => light.requestRender(ms), invalidate: () => light.invalidate(), getCutLevel: () => (cut !== null ? levelById[cut] : null),
   });
+  // ---- socket and lighting planner (ADR 0088)
+  elCtl = setupElectrics({
+    THREE, scene, camera, canvas, orbit, manifest: m, windows: () => planWindows(), furniture: (l) => layoutCtl?.footprints(l) ?? [], getMode: () => mode, getCutLevel: () => (cut !== null ? m.levels.find((l) => l.order === cut).id : null),
+    openFloor: (id) => setCut(m.levels.find((l) => l.id === id).order, { dollhouse: true }), cutHeight: () => (dollhouse ? DOLL.cutM : 9), setToolActive: (v) => { toolActive = v; }, requestRender: (ms) => { light.invalidate(); light.requestRender(ms); }, nowIso: () => new Date().toISOString(),
+    surfaces: () => meshes.filter((o) => ['ceiling', 'roof', 'dormer_roof', 'slab', 'floor'].includes(o.userData.dsg?.kind) && !o.userData.dsg.ghost),
+    pickables: () => meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)),
+  });
   // ---- Empty rooms (ADR 0072): one tap hides the loose furniture and writes each room's size on its floor; fixed fittings stay
   emptyCtl = setupEmptyRooms({ THREE, scene, manifest: m, furn, requestRender: (ms) => { light.invalidate(); light.requestRender(ms); } });
   if (emptyCtl) { emptyCtl.showLevels(cut === null ? null : m.levels.filter((l) => l.order === cut).map((l) => l.id)); if (q.get('empty') === '1') emptyCtl.set(true); }
+  // ---- Space check (ADR 0095): walking gaps, doors and the 1.5 m circle, floor by floor in the open floor view
+  spaceCtl = setupSpaceCheck({ scene, manifest: m, meshes, solids: (l) => layoutCtl?.solids(l) ?? [], openFloor: (id) => { if (mode !== 'orbit') setMode('orbit'); setCut(m.levels.find((l) => l.id === id).order, { dollhouse: true }); }, leave: () => { if (mode === 'orbit' && dollhouse) setCut(null); },
+    look: (p) => { const to = new THREE.Vector3(...p), d = camera.position.clone().sub(orbit.target).normalize().multiplyScalar(camera.aspect < 1 ? 7 : 5.5); tweenCamera(to.clone().add(d), to, 0.9); }, closePanels: () => panelsCtl?.closeAll(), requestRender: (ms) => { light.invalidate(); light.requestRender(ms); } });
+  // ---- Build stages (ADR 0093): offered when the house has its existing model too; furniture, lights and panels wait for the finishes
+  let stageSolar = null, stageScene = null;
+  const lightNow = (id) => { const ls = $('lighting-scene'); if (ls && id && ls.value !== id) { ls.value = id; ls.onchange(); } };
+  stagesCtl = setupStages({ THREE, scene, manifest: m, base: url, meshes, index: elementIndex, dress, finish: applyFinish, cutShows, toast: (t) => toast(t), closePanels: () => panelsCtl?.closeAll(), loadModel: async (u) => (await (await modelLoader(renderer)).loadAsync(u)).scene,
+    requestRender: (ms) => { light.invalidate(); light.requestRender(ms); },
+    look: (side) => { setCut(null); const [x, z] = side ?? [1, 1], far = diag * (camera.aspect < 1 ? 1.45 : 1); tweenCamera(new THREE.Vector3(centre.x + x * far * 0.5, centre.y + far * 0.42, centre.z + z * far * 0.68), centre.clone(), 1.4); },      // from the side with most of the new work
+    onChange: (on, stage) => {
+      const sc = m.lighting?.scenes ?? {}, day = Object.keys(sc).sort((a, b) => (sc[b].daylight ?? 1) - (sc[a].daylight ?? 1))[0];      // work is looked at in daylight; the visitor's own light comes back afterwards
+      if (on && stageScene === null) { stageScene = $('lighting-scene')?.value ?? ''; if ((sc[stageScene]?.daylight ?? 1) < 0.9) lightNow(day); } else if (!on && stageScene !== null) { lightNow(stageScene); stageScene = null; } const opt = options.find((o) => o.target?.solar), done = stage === LAST_STAGE; if (on && mode !== 'orbit') setMode('orbit'); if (opt) { if (!done && stageSolar === null) { stageSolar = choices[opt.id] ?? 'none'; solarCtl?.set('none'); } else if (done && stageSolar !== null) { solarCtl?.set(choices[opt.id] ?? 'none'); stageSolar = null; } } },
+    refresh: () => { realSync(true); refreshFinishes(); applyVisibility(); refreshSources(); } });
+  if (stagesCtl) { let had = false; stagesCtl.after = () => { if (!stagesCtl.on && !had) return; had = stagesCtl.on; const work = stagesCtl.on && stagesCtl.stage !== LAST_STAGE; furn.root.visible = !work; strips?.setShown(!work && furn.groups.furnished.visible); if (work) leds?.showLevels([]); if (stagesCtl.on) stagesCtl.paint(); }; }
   const fps = new FpsCounter({ host: hud, button: $('fps-toggle') });
   const levelById = Object.fromEntries(m.levels.map((l) => [l.order, l.id]));
   ledLevelOf = (p) => (cut !== null ? levelById[cut] : levelAt(m.levels, p.y - 1.0).id);
@@ -1314,6 +1383,7 @@ async function main() {
 
   // ---- render on demand (ADR 0036): draw when the camera moved, content changed or loaded, or the user did something
   THREE.DefaultLoadingManager.onProgress = () => light.requestRender(600);
+  for (const type of ['pointerdown', 'pointermove', 'wheel', 'touchmove', 'keydown', 'click']) window.addEventListener(type, () => light.wake(), { capture: true, passive: true });      // clouds and leaves move while someone is here
   for (const type of ['click', 'change', 'input', 'keydown', 'pointerup']) {
     // a brightness slider changes intensities only: drawing again is enough (no shadow refresh on every move)
     window.addEventListener(type, (e) => { if (e.target?.closest?.('#lighting-body input[type=range]') && type !== 'change') light.redrawOnly(); else light.requestRender(250); }, true);
@@ -1331,28 +1401,41 @@ async function main() {
     return moved;
   };
   let renders = 0;
+  // damp paving at night (ADR 0082): the lit house is photographed once from the front and the rear, and the paving mirrors that picture; again when its lights change
+  let faceFor = '';
+  const dampGround = (inRoom) => {
+    const u = exterior.site, on = nightOn && light.tier === 'high' && exterior.root.visible && cut === null;
+    if (!on) { if (u.uWet.value) { u.uWet.value = 0; light.redrawOnly(); } return; }
+    const mm = leds?.master, key = [exterior.tier, mm?.led.toFixed(2), mm?.room.toFixed(2), choices.exterior, choices.frames, loading.done].join('|');
+    if (u.uWet.value && key === faceFor || inRoom) return;
+    faceFor = key; u.uWet.value = 1;
+    captureFaces(renderer, scene, u, box, exterior.front, [exterior.root, ground, light.sky.dome, ...(obs?.items ?? []).map((i) => i.group)]);
+    light.redrawOnly();
+  };
 
   // ---- safety net (ADR 0059): High Quality everywhere; under 40 FPS for 5 s drops to Performance, with a note and a way back
   const autoPerf = new AutoPerf();
+  const autoReal = new AutoPerf({ limitFps: 45 });      // Realistic has its own guard: under 45 FPS it steps down to High, never further by itself
   const perfNote = $('perf-note');
   const autoPerfOn = q.get('autoperf') !== '0' && !q.get('selftest') && !qualityParam && q.get('ui') !== '0';
-  let perfLast = 0, perfNoteTimer = 0;
+  let perfLast = 0, perfNoteTimer = 0, perfBack = 'desktop';
   const switchQuality = async (id) => {
     const opt = options.find((x) => Object.keys(x.target || {})[0] === 'quality');
-    if (opt) { await setChoice(opt, id); renderDesignPanel(designBody, options, mats, choices, setChoice); } else await light.setQuality(id);
-    autoPerf.restart(performance.now()); light.requestRender(400);
+    if (opt) { await setChoice(opt, id); showDesign(); } else await light.setQuality(id);
+    autoPerf.restart(performance.now()); autoReal.restart(performance.now()); light.requestRender(400);
   };
   const perfTick = (now) => {
     const dt = perfLast ? now - perfLast : 0; perfLast = now;
     if (!autoPerfOn || document.hidden || vrCtl?.active || light.quality !== 'desktop') return;
+    if (real?.on) { if (autoReal.push(now, dt)) { perfBack = 'realistic'; switchQuality('desktop').then(() => realNote('Switched to High Quality for smoother movement', true)); } return; }
     if (autoPerf.push(now, dt)) {
       switchQuality('mobile').then(() => {
         if (!perfNote) return;
-        perfNote.hidden = false; clearTimeout(perfNoteTimer); perfNoteTimer = setTimeout(() => { perfNote.hidden = true; }, 20000);
+        perfBack = 'desktop'; perfNote.querySelector('span').textContent = 'Switched to Performance for smoother movement'; $('perf-back').hidden = false; perfNote.hidden = false; clearTimeout(perfNoteTimer); perfNoteTimer = setTimeout(() => { perfNote.hidden = true; }, 20000);
       });
     }
   };
-  if (perfNote) $('perf-back').onclick = async () => { perfNote.hidden = true; autoPerf.disarm(); await switchQuality('desktop'); };
+  if (perfNote) $('perf-back').onclick = async () => { perfNote.hidden = true; (perfBack === 'realistic' ? autoReal : autoPerf).disarm(); await switchQuality(perfBack); };
 
   let tour = null;                               // the guided tour owns the camera while it runs (ADR 0051)
   let stateTick = null;                         // the New work tint follows the floor cut (ADR 0049)
@@ -1368,14 +1451,21 @@ async function main() {
     else if (fly) fly.update(dt);
     else if (mode === 'walk') walk.update(dt);
     else if (!updateTween(dt)) orbit.update();
-    const inRoom = nightOn && indoorsAt(camera.position);
+    const within = indoorsAt(camera.position), inRoom = nightOn && within;
+    light.outsideInView = !within && !dollhouse && exterior.root.visible;
     if (nightOn) light.setInside(dollhouse || inRoom, camera.position);       // ADR 0043: lit rooms vs the garden, both tiers
     else if (tour?.active) light.setInside(tour.inside, camera.position);     // the tour is inside only while it dwells in a room (ADR 0051)
     else light.setInside(!!held || (mode === 'walk' && !fly), camera.position);
     if (scenery?.update(nightOn, inRoom, cut !== null)) light.requestRender();
+    dampGround(inRoom);
     if (batcher.update()) light.requestRender(100);
     if (leds?.update(camera.position)) light.requestRender();
+    if (real) realSync();
+    if (real?.update()) light.invalidate();
+    if (real?.expose(camera, dt, dollhouse || cut !== null)) light.redrawOnly();
+    light.covered = !!startMenu?.open && loading.done;               // nothing is drawn behind the start menu
     const frame = light.wantsFrame(cameraMoved());
+    if (frame) real?.mirror(camera);
     if (frame) { light.render(frame.moving); renders++; }
     else if (vrCtl?.active) { light.render(true); renders++; }       // a headset needs a frame every refresh (ADR 0055)
     minimap?.update();
@@ -1383,6 +1473,7 @@ async function main() {
     measure.update();
     stateTick?.();
     layoutCtl?.update();
+    elCtl?.update();
     commentsCtl?.update();
     hotspotsCtl?.update();
     neighboursCtl?.update(); sunGarden?.update(); solarCtl?.update();
@@ -1390,14 +1481,17 @@ async function main() {
     frontLabel?.update();
   });
   window.__dsgViewer = {
-    getRenders: () => renders, autoPerf, switchQuality, tourPose, perfTick,
+    get stages() { return stagesCtl; }, get space() { return spaceCtl; },
+    packs,    getRenders: () => renders, autoPerf, switchQuality, tourPose, perfTick,
     manifest: m, dollFraming, camera, walk, setMode, setCut, goToRoom, goToStart, flyToRoom, droneClick, meshes, ground,
     walkFovDefault, getWalkFov: () => walkFov, setWalkFov, getMode: () => mode, getCut: () => cut,
     getFly: () => fly, isDollhouse: () => dollhouse, orbit, camCfg, canvas, reset: () => $('reset').onclick(),
     mats, floorMeshes, renderer, scene, setChoice, getExterior: () => exterior, localModels, getChoices: () => ({ ...choices }), furn, light,
     measure, floorPlanPdf, readyMs, loading, get startTextureBytes() { return startTextureBytes; }, get startDrawCalls() { return startCalls(); }, batcher, applyCamera, getHeld: () => held, resetDesign, defaults: defs, getLightingScene: () => leds?.sceneName ?? null, bake, roomPhotos: pv, photoView,
-    emptyRooms: emptyCtl, minimap, fps, mapState, leds, outbuildings: obs, partitions: parts, setInternalDoorsHidden, getInternalDoorsHidden: () => leavesHidden, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
+    emptyRooms: emptyCtl, strips, minimap, fps, mapState, leds, outbuildings: obs, partitions: parts, setInternalDoorsHidden, getInternalDoorsHidden: () => leavesHidden, setScale, getScale: () => scaleChoice, deviceDefaultScale: deviceDefault,
   };
+
+  if (wantReal) await switchQuality('realistic');
 
   // Deep links: ?mode=walk&room=<id>&level=<id>&yaw=<deg>, ?touch=1, and ?selftest=1.
   if (q.get('mode') === 'walk') {
@@ -1445,11 +1539,13 @@ async function main() {
     }
     const own = layoutCtl?.ownList() ?? [];                 // the visitor's own items (ADR 0079)
     if (own.length) st.own = own;
+    if (elCtl?.items.length) st.el = elCtl.encoded();
     return st;
   };
   const shareUrl = () => `${location.origin}${location.pathname}?${encodeView(viewState(), location.search)}`;
   const applyShare = (sv) => {
     if (sv.own && layoutCtl) layoutCtl.setOwn(sv.own);
+    if (sv.el && elCtl) elCtl.load(sv.el);
     if (sv.scene && leds && m.lighting.scenes[sv.scene]) { const s = $('lighting-scene'); if (s && s.value !== sv.scene) { s.value = sv.scene; s.onchange(); } }
     if (leds) { slider('lt-led', sv.led); slider('lt-room', sv.room); }
     const lvl = m.levels.find((l) => l.id === sv.level);
@@ -1480,6 +1576,25 @@ async function main() {
     }
   };
   window.__dsgViewer.share = { url: shareUrl, state: viewState, apply: applyShare };
+  // ---- Send my choices (ADR 0089): the design in plain words, for the visitor's own app
+  const choiceLabel = (o, v) => (v == null ? 'As designed' : o.labels?.[v] ?? (Object.keys(o.target)[0] === 'solar' ? (v === 'none' ? 'None' : `${v} panels`) : mats.finish(v).label));
+  const designRows = () => options.filter((o) => styled(o) || o.target?.solar).map((o) => {
+    const first = o.target?.site || o.target?.solar ? o.choices[0] : null, d = defs.choices?.[o.id], own = d && o.choices.includes(d) ? d : first; return { id: o.id, label: o.label, value: choiceLabel(o, choices[o.id] ?? first), designed: choiceLabel(o, own) };
+  });
+  const sendCtl = setupSend({ house: m.start?.title ?? m.property.name, shareUrl, toast, closePanels: () => panelsCtl?.closeAll(), summary: () => {
+    const n = layoutCtl?.ownList().length ?? 0, k = elCtl?.items.length ?? 0, extras = [...(k ? [`Sockets and lighting plan: ${k} item${k > 1 ? 's' : ''}`] : []), ...(n ? [`My own furniture: ${n} item${n > 1 ? 's' : ''}`] : [])];
+    const id = packs.now(); return { style: id === 'designed' ? 'As designed' : packs.styles.find((s) => s.id === id)?.label ?? null, rows: designRows(), extras };
+  } });
+  if (sendCtl) window.__dsgViewer.send = sendCtl;
+  // ---- decisions checklist (ADR 0091): tapping one flies there with that choice open
+  decideCtl = setupDecide({ options, manifest: m, rows: designRows, choices: () => choices, keep: q.get('kiosk') !== '1' && q.get('selftest') !== '1' && q.get('ui') !== '0', closePanels: () => panelsCtl?.closeAll(), send: () => sendCtl?.toggle(true), visit: (place, room, id) => {
+    if (room) { if (mode === 'walk') goToRoom(room); else flyToRoom(room); roomSel.value = room; } else { if (mode !== 'orbit') setMode('orbit'); setCut(null); resetDrone(); }
+    $('design').hidden = false; const sel = $('design-body').querySelector(`[data-option="${id}"]`), row = sel?.closest('.design-row'); row?.scrollIntoView({ block: 'center' }); sel?.focus({ preventScroll: true }); row?.classList.add('asked'); setTimeout(() => row?.classList.remove('asked'), 4000);
+  } });
+  if (decideCtl) {
+    window.__dsgViewer.decide = decideCtl; decideCtl.listeners.push((p) => startMenu?.decisions(p)); startMenu?.decisions(decideCtl.progress());
+    if (decideCtl.kept && !q.get('design') && !q.get('finish')) { for (const [id, v] of Object.entries(decideCtl.kept.chosen)) { const o = options.find((x) => x.id === id); if (o) await setChoice(o, v); } showDesign(); decideCtl.refresh(); }      // back on this device: the choices made before
+  }
   // ---- snapshot camera (ADR 0073): this view as a large labelled PNG; Share on phones that can share files
   const snapCtl = setupSnapshot({ renderer, camera, light, manifest: m, touch, toast });
   if (snapCtl) window.__dsgViewer.snapshot = snapCtl;
@@ -1490,7 +1605,7 @@ async function main() {
   vrCtl = setupVR({
     THREE, renderer, scene, camera, walk, light, eyeHeight: camCfg.eye_height_m, setMode, getMode: () => mode, setCut,
     meshes: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ground],     // what a controller ray can land on
-    setQuality: async (q) => { const opt = options.find((x) => Object.keys(x.target || {})[0] === 'quality'); if (opt) { await setChoice(opt, q); renderDesignPanel(designBody, options, mats, choices, setChoice); } else await light.setQuality(q); },
+    setQuality: async (q) => { const opt = options.find((x) => Object.keys(x.target || {})[0] === 'quality'); if (opt) { await setChoice(opt, q); showDesign(); } else await light.setQuality(q); },
     nextPreset: () => { const s = $('lighting-scene'); if (s && s.options.length > 1) { s.selectedIndex = (s.selectedIndex + 1) % s.options.length; s.onchange?.(); } },
   });
   if (vrCtl) window.__dsgViewer.vr = vrCtl;
@@ -1500,7 +1615,7 @@ async function main() {
     THREE, camera, canvas, manifest: m, getMode: () => mode, getCut: () => cut, levelOrder: Object.fromEntries(m.levels.map((l) => [l.id, l.order])),
     pickables: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ...furn.shown()],
     clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null),
-    getView: () => viewState(), applyView: (v) => applyShare(v), setToolActive: (v) => { toolActive = v; }, requestRender: (ms) => light.requestRender(ms),
+    getView: () => viewState(), applyView: (v) => applyShare({ ...v, el: undefined }), setToolActive: (v) => { toolActive = v; }, requestRender: (ms) => light.requestRender(ms),
   });
   if (commentsCtl) window.__dsgViewer.comments = commentsCtl;
 
@@ -1528,7 +1643,7 @@ async function main() {
   setupCosts({
     manifest: m, meshes, options, getChoices: () => ({ ...choices }), defaultFinish: costDefault,
     finishLabel: (id) => m.visual?.finishes?.[id]?.label ?? id,
-    setChoice: async (opt, v) => { await setChoice(opt, v); renderDesignPanel(designBody, options, mats, choices, setChoice); },
+    setChoice: async (opt, v) => { await setChoice(opt, v); showDesign(); },
   }).then((c) => { if (c) window.__dsgViewer.costs = c; });
 
   // ---- guided tour (ADR 0051): rooms in the property's gallery order, then floor by floor; Play / Pause / Next / Previous; MP4 / WebM recording
@@ -1561,6 +1676,8 @@ async function main() {
   const handoffCtl = setupHandoff({ shareUrl });
   const kioskCtl = setupKiosk({ tour, handoff: handoffCtl, closePanels: () => { panelsCtl?.closeAll(); $('more-menu').hidden = true; } });
   window.__dsgViewer.handoff = handoffCtl;
+  // ---- augmented reality on a phone (ADR 0085): only where the house has the models and the device can open them
+  if (defs.ar) window.__dsgViewer.ar = setupAr({ base: new URL('ar/', url), modelSha: m.model.sha256, note: toast });
   // ---- brochure PDF (ADR 0075): cover, floor plans, six tour-stop pictures and the design choices, made in the browser
   const MODE_NAMES = { off: 'Off', essential: 'Essential', furnished: 'Furnished', styled: 'Styled' };
   const brochureCtl = setupBrochure({
@@ -1570,7 +1687,7 @@ async function main() {
     toStart: () => { if (mode !== 'orbit') setMode('orbit'); setCut(null); resetDrone(); light.invalidate(); },
     designRows: () => options.filter((o) => Object.keys(o.target || {})[0] !== 'quality').map((o) => {
       const kind = Object.keys(o.target || {})[0], c = choices[o.id] ?? null;
-      const value = kind === 'furniture' ? (MODE_NAMES[c ?? 'off'] ?? c) : kind === 'site' ? mats.finish(c ?? o.choices[0]).label : kind === 'solar' ? solarLabel(c ?? 'none', m.solar) : c ? mats.finish(c).label : 'As designed';
+      const value = kind === 'furniture' ? (MODE_NAMES[c ?? 'off'] ?? c) : kind === 'site' ? mats.finish(c ?? o.choices[0]).label : kind === 'solar' ? solarLabel(c ?? 'none', m.solar) : c ? (o.labels?.[c] ?? mats.finish(c).label) : 'As designed';
       return { label: o.label ?? o.id, value };
     }),
     lighting: () => (leds?.sceneName ? (m.lighting?.scenes?.[leds.sceneName]?.label ?? leds.sceneName) : null),
@@ -1580,6 +1697,7 @@ async function main() {
   const toolbarCtl = setupToolbar({ isAuto: () => mode === 'walk' || !!tour?.active, isTour: () => !!tour?.active, onChange: syncHud });      // collapse tab + fade in Walk / on the tour (ADR 0058)
   window.__dsgViewer.toolbar = toolbarCtl;
   if (layoutCtl) window.__dsgViewer.layout = layoutCtl;
+  if (elCtl) window.__dsgViewer.electrics = elCtl;
 
   // ---- help card, keyboard shortcuts and screen readers (ADR 0063). A shortcut presses the button it stands for, so both always do the same.
   const press = (b) => { if (!b || b.hidden) return false; b.click(); return true; };
@@ -1600,7 +1718,33 @@ async function main() {
     const s = mapState();
     return { mode, floor: cut === null ? null : m.levels.find((l) => l.order === cut)?.name ?? null, room: mode === 'walk' && m.minimap ? roomName.get(roomAt(m.minimap, s.levelId, s.x, s.z)) ?? null : null };
   } });
-  if (helpCtl) { window.__dsgViewer.help = helpCtl; helpCtl.first(); }
+  // ---- What's new (ADR 0092): for somebody who comes back after an update; "Go and see" uses the same buttons as everybody else
+  const seeBtn = { design: null, checklist: 'decide-btn', send: 'send-btn', planner: 'el-btn', sun: 'sun-btn', tour: 'tour-btn', ar: 'ar-btn', stages: 'stages-btn', space: 'space-btn' }, qualityOpt = options.find((o) => Object.keys(o.target || {})[0] === 'quality');
+  const newsCtl = setupNews({ manifest: m, base: url, been: !!helpCtl?.been, plain: q.get('ui') !== '0' && q.get('selftest') !== '1' && q.get('kiosk') !== '1', closePanels: () => panelsCtl?.closeAll(),
+    can: (see) => (see.startsWith('room:') ? spawnRooms.some((r) => r.id === see.slice(5)) : see === 'realistic' ? !!qualityOpt?.choices.includes('realistic') : see === 'photos' ? !!pv : see === 'start' ? !$('home-btn').hidden : see === 'design' ? options.length > 0 : see === 'outside' || (!!$(seeBtn[see]) && !$(seeBtn[see]).hidden)),
+    go: async (see) => {
+      if (see.startsWith('room:')) { if (mode === 'walk') goToRoom(see.slice(5)); else flyToRoom(see.slice(5)); roomSel.value = see.slice(5); } else if (see === 'realistic') { await setChoice(qualityOpt, 'realistic'); showDesign(); }
+      else if (see === 'photos') pv.open(pv.views[0].id); else if (see === 'start') $('home-btn').click(); else if (see === 'design') $('design').hidden = false; else if (see === 'outside') { if (mode !== 'orbit') setMode('orbit'); setCut(null); resetDrone(); } else $(seeBtn[see]).click();
+    } });
+  if (newsCtl) { window.__dsgViewer.news = newsCtl; if (!startMenu?.showed || !(await startMenu.available())) newsCtl.first(); }
+  if (helpCtl) { window.__dsgViewer.help = helpCtl; if (!startMenu?.showed || !(await startMenu.available())) helpCtl.first(); }       // with a start menu: on first entering Drone or Walk
+  // ---- start menu (ADR 0087)
+  if (startMenu && await startMenu.available()) {
+    window.__dsgViewer.start = startMenu;
+    const home = $('home-btn'); home.hidden = false; home.onclick = () => { panelsCtl?.closeAll(); if (tour?.active) tour.end(); startMenu.home(); };
+    document.addEventListener('dsg-start', (e) => { if (!e.detail.open) { light.invalidate(); light.requestRender(600); } });
+    startMenu.ready({
+      applyStyle: (id) => packs.apply(id), styleNow: () => packs.now(), help: () => { helpCtl?.first(); newsCtl?.first(); },
+      go: async (where) => {
+        if (where === 'walk') { if (mode !== 'walk') setMode('walk'); goToStart(); return; }
+        if (mode !== 'orbit') setMode('orbit'); setCut(null); resetDrone();
+        if (where === 'design') $('design').hidden = false;
+        if (where === 'decide') decideCtl?.toggle(true);
+        if (where === 'tour') $('tour-btn').click();
+        if (where === 'photos') { if (pv) pv.open((pv.views.find((v) => v.room === 'SITE') ?? pv.views[0]).id); else toast('There are no photos of this house here'); }
+      },
+    });
+  }
 
   // ---- sun path (ADR 0050)
   const sunPanel = setupSunPanel({ light, manifest: m, closeOthers: () => { const lc = $('lt-card'); if (lc && !lc.hidden) { lc.hidden = true; $('lights-btn')?.classList.remove('active'); } } });
@@ -1610,6 +1754,9 @@ async function main() {
     isExteriorShown: () => exterior.root.visible, setSunDay: (date) => sunPanel?.set({ date }),
     requestRender: () => { light.invalidate(); light.requestRender(200); } });
   if (sunGarden) window.__dsgViewer.sunGarden = sunGarden;
+  // ---- sun in each room (ADR 0094): the same shade as the garden's, asked from the glass of every window
+  const roomSun = sunGarden && setupRoomSun({ manifest: m, meshes, shade: () => sunGarden.triangles(), closePanels: () => panelsCtl?.closeAll() });
+  if (roomSun) window.__dsgViewer.roomSun = roomSun;
   if (solarCtl) window.__dsgViewer.solar = solarCtl;
   if (sunPanel) {
     onSceneChanged = ((prev) => () => { prev(); sunPanel.refresh(); })(onSceneChanged);      // the Night preset has the moon, not the sun

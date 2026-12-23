@@ -68,6 +68,7 @@
   ]
  ],
  "defaults": {
+  "ar": false,
   "choices": {
    "exterior": "render_light_grey",
    "floor_finish": "epoxy_white_grey_marble",
@@ -78,6 +79,7 @@
   "furniture": "styled",
   "lighting_scene": "warm_evening",
   "quality": "desktop",
+  "realistic": false,
   "render_scale": "native"
  },
  "elements": {
@@ -1151,6 +1153,22 @@
      "tv_wall": 0.3
     }
    },
+   "golden": {
+    "daylight": 0.6,
+    "golden": true,
+    "label": "Golden hour",
+    "levels": {
+     "accent": 0.4,
+     "bed_wall": 0.45,
+     "downlights": 0.375,
+     "entrance": 0.5,
+     "facade": 0.5,
+     "hall": 0.425,
+     "perimeter": 0.425,
+     "stair": 0.475,
+     "tv_wall": 0.45
+    }
+   },
    "night": {
     "daylight": 0,
     "label": "Night",
@@ -1272,13 +1290,13 @@
    },
    {
     "code": "empty_group",
-    "id": "@group:accent",
+    "id": "@group:facade",
     "message": "group has no LEDs",
     "severity": "warning"
    },
    {
     "code": "empty_group",
-    "id": "@group:entrance",
+    "id": "@group:downlights",
     "message": "group has no LEDs",
     "severity": "warning"
    },
@@ -1290,19 +1308,19 @@
    },
    {
     "code": "empty_group",
-    "id": "@group:facade",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
     "id": "@group:perimeter",
     "message": "group has no LEDs",
     "severity": "warning"
    },
    {
     "code": "empty_group",
-    "id": "@group:downlights",
+    "id": "@group:accent",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:entrance",
     "message": "group has no LEDs",
     "severity": "warning"
    }
@@ -3425,7 +3443,7 @@
  "model": {
   "file": "model.glb",
   "mapping": "glTF (x, y, z) = plan (X, Z, -Y)",
-  "sha256": "231d95b87e9d565cbe3781ee7ae9a2ef1c91552eb2605af3aafd2a224c667afb",
+  "sha256": "94f7f3006aa972cd6eda20f640050397619463da5340ba6a8908a5e7adf14053",
   "units": "m",
   "up_axis": "Y"
  },
@@ -8715,6 +8733,19 @@
   "status": "PROVISIONAL (L2): not a survey"
  },
  "stairs": [],
+ "start": {
+  "alt": "The front of the house at night with warm light in the windows and along the roof edges",
+  "phone": [
+   0.66,
+   0.5
+  ],
+  "style_view": "pv-lr1-window",
+  "title": "Option C",
+  "wide": [
+   0.5,
+   0.42
+  ]
+ },
  "state": "existing",
  "state_label": "As existing (reconstructed from the Option C handover)",
  "visual": {
@@ -10006,6 +10037,39 @@
     "label": "Pale Sage",
     "roughness": 0.92
    },
+   "paint_smoke_grey": {
+    "color": "#bab7b1",
+    "external": {
+     "asset": "acg_plaster001",
+     "available": true,
+     "maps": {
+      "color": "assets/materials/acg_plaster001/color.jpg",
+      "normal": "assets/materials/acg_plaster001/normal.ktx2",
+      "roughness": "assets/materials/acg_plaster001/roughness.ktx2"
+     },
+     "maps_mobile": {
+      "color": "assets/materials/acg_plaster001/color_512.jpg",
+      "normal": "assets/materials/acg_plaster001/normal_512.ktx2",
+      "roughness": "assets/materials/acg_plaster001/roughness_512.jpg"
+     },
+     "normal": 0.12,
+     "recolour": true,
+     "role": "render.white.01",
+     "size_m": [
+      3,
+      3
+     ],
+     "size_note": "plaster map spread to 3 m so its cloudy variation never reads as a repeat on room walls",
+     "size_source": [
+      2,
+      2
+     ],
+     "size_status": "fitted"
+    },
+    "family": "paint",
+    "label": "Smoke Grey",
+    "roughness": 0.92
+   },
    "paint_soft_greige": {
     "color": "#ddd5c8",
     "external": {
@@ -10263,6 +10327,7 @@
       250,
       210
      ],
+     "true_colour": true,
      "type": "slate",
      "variation": 0.06
     },
@@ -16643,416 +16708,6 @@
    ],
    "issues": [
     {
-     "asset": "wall_light_reading",
-     "issue": "room LF-R01 is not in this state",
-     "item": 3
-    },
-    {
-     "asset": "wall_light_reading",
-     "issue": "room LF-R01 is not in this state",
-     "item": 4
-    },
-    {
-     "asset": "dining_table",
-     "issue": "room GF-R01 is not in this state",
-     "item": 5
-    },
-    {
-     "asset": "dining_chair",
-     "issue": "room GF-R01 is not in this state",
-     "item": 6
-    },
-    {
-     "asset": "dining_chair",
-     "issue": "room GF-R01 is not in this state",
-     "item": 7
-    },
-    {
-     "asset": "dining_chair",
-     "issue": "room GF-R01 is not in this state",
-     "item": 8
-    },
-    {
-     "asset": "dining_chair",
-     "issue": "room GF-R01 is not in this state",
-     "item": 9
-    },
-    {
-     "asset": "dining_chair",
-     "issue": "room GF-R01 is not in this state",
-     "item": 10
-    },
-    {
-     "asset": "dining_chair",
-     "issue": "room GF-R01 is not in this state",
-     "item": 11
-    },
-    {
-     "asset": "pendant_light",
-     "issue": "room GF-R01 is not in this state",
-     "item": 12
-    },
-    {
-     "asset": "media_unit_low",
-     "issue": "room GF-R05 is not in this state",
-     "item": 14
-    },
-    {
-     "asset": "tv_65",
-     "issue": "room GF-R05 is not in this state",
-     "item": 15
-    },
-    {
-     "asset": "sofa_3_seat_upholstered",
-     "issue": "room GF-R05 is not in this state",
-     "item": 16
-    },
-    {
-     "asset": "sofa_3_seat_upholstered",
-     "issue": "room GF-R05 is not in this state",
-     "item": 17
-    },
-    {
-     "asset": "sofa_2_seat_upholstered",
-     "issue": "room GF-R05 is not in this state",
-     "item": 18
-    },
-    {
-     "asset": "coffee_table",
-     "issue": "room GF-R05 is not in this state",
-     "item": 19
-    },
-    {
-     "asset": "pendant_light",
-     "issue": "room GF-R05 is not in this state",
-     "item": 20
-    },
-    {
-     "asset": "rug_large",
-     "issue": "room GF-R05 is not in this state",
-     "item": 21
-    },
-    {
-     "asset": "cushions_sofa_3",
-     "issue": "room GF-R05 is not in this state",
-     "item": 22
-    },
-    {
-     "asset": "cushions_sofa_3_plain",
-     "issue": "room GF-R05 is not in this state",
-     "item": 23
-    },
-    {
-     "asset": "cushions_sofa_2",
-     "issue": "room GF-R05 is not in this state",
-     "item": 24
-    },
-    {
-     "asset": "floor_lamp",
-     "issue": "room GF-R05 is not in this state",
-     "item": 25
-    },
-    {
-     "asset": "planter_floor",
-     "issue": "room GF-R05 is not in this state",
-     "item": 26
-    },
-    {
-     "asset": "foliage_fallback",
-     "issue": "room GF-R05 is not in this state",
-     "item": 27
-    },
-    {
-     "asset": "planter_floor",
-     "issue": "room GF-R05 is not in this state",
-     "item": 28
-    },
-    {
-     "asset": "foliage_fallback",
-     "issue": "room GF-R05 is not in this state",
-     "item": 29
-    },
-    {
-     "asset": "artwork_large",
-     "issue": "room GF-R05 is not in this state",
-     "item": 30
-    },
-    {
-     "asset": "artwork_small",
-     "issue": "room GF-R05 is not in this state",
-     "item": 31
-    },
-    {
-     "asset": "curtain_pair",
-     "issue": "room GF-R05 is not in this state",
-     "item": 32
-    },
-    {
-     "asset": "decor_coffee_table",
-     "issue": "room GF-R05 is not in this state",
-     "item": 33
-    },
-    {
-     "asset": "decor_books",
-     "issue": "room GF-R05 is not in this state",
-     "item": 34
-    },
-    {
-     "asset": "pot_plant_small",
-     "issue": "room GF-R05 is not in this state",
-     "item": 35
-    },
-    {
-     "asset": "sofa_3_seat",
-     "issue": "room GF-R06 is not in this state",
-     "item": 36
-    },
-    {
-     "asset": "media_unit",
-     "issue": "room GF-R06 is not in this state",
-     "item": 37
-    },
-    {
-     "asset": "coffee_table",
-     "issue": "room GF-R06 is not in this state",
-     "item": 38
-    },
-    {
-     "asset": "pendant_light",
-     "issue": "room GF-R06 is not in this state",
-     "item": 39
-    },
-    {
-     "asset": "bed_double_upholstered_clay",
-     "issue": "room LF-R01 is not in this state",
-     "item": 63
-    },
-    {
-     "asset": "bedside_table",
-     "issue": "room LF-R01 is not in this state",
-     "item": 64
-    },
-    {
-     "asset": "bedside_table",
-     "issue": "room LF-R01 is not in this state",
-     "item": 65
-    },
-    {
-     "asset": "chest_drawers",
-     "issue": "room LF-R01 is not in this state",
-     "item": 66
-    },
-    {
-     "asset": "shower_enclosure",
-     "issue": "room LF-R02 is not in this state",
-     "item": 67
-    },
-    {
-     "asset": "toilet",
-     "issue": "room LF-R02 is not in this state",
-     "item": 68
-    },
-    {
-     "asset": "vanity_basin",
-     "issue": "room LF-R02 is not in this state",
-     "item": 69
-    },
-    {
-     "asset": "kitchen_end_panel",
-     "issue": "room GF-R01 is not in this state",
-     "item": 73
-    },
-    {
-     "asset": "kitchen_base_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 74
-    },
-    {
-     "asset": "kitchen_dishwasher_integrated",
-     "issue": "room GF-R01 is not in this state",
-     "item": 75
-    },
-    {
-     "asset": "kitchen_filler_panel",
-     "issue": "room GF-R01 is not in this state",
-     "item": 76
-    },
-    {
-     "asset": "kitchen_sink_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 77
-    },
-    {
-     "asset": "kitchen_sink_inset",
-     "issue": "room GF-R01 is not in this state",
-     "item": 78
-    },
-    {
-     "asset": "kitchen_corner_base",
-     "issue": "room GF-R01 is not in this state",
-     "item": 79
-    },
-    {
-     "asset": "kitchen_worktop",
-     "issue": "room GF-R01 is not in this state",
-     "item": 80
-    },
-    {
-     "asset": "kitchen_upstand",
-     "issue": "room GF-R01 is not in this state",
-     "item": 81
-    },
-    {
-     "asset": "kitchen_filler_panel",
-     "issue": "room GF-R01 is not in this state",
-     "item": 82
-    },
-    {
-     "asset": "kitchen_base_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 83
-    },
-    {
-     "asset": "kitchen_drawer_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 84
-    },
-    {
-     "asset": "kitchen_hob_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 85
-    },
-    {
-     "asset": "kitchen_hob_induction",
-     "issue": "room GF-R01 is not in this state",
-     "item": 86
-    },
-    {
-     "asset": "kitchen_splashback_glass",
-     "issue": "room GF-R01 is not in this state",
-     "item": 87
-    },
-    {
-     "asset": "cooker_hood",
-     "issue": "room GF-R01 is not in this state",
-     "item": 88
-    },
-    {
-     "asset": "kitchen_drawer_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 89
-    },
-    {
-     "asset": "kitchen_base_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 90
-    },
-    {
-     "asset": "kitchen_filler_panel",
-     "issue": "room GF-R01 is not in this state",
-     "item": 91
-    },
-    {
-     "asset": "kitchen_worktop",
-     "issue": "room GF-R01 is not in this state",
-     "item": 92
-    },
-    {
-     "asset": "kitchen_upstand",
-     "issue": "room GF-R01 is not in this state",
-     "item": 93
-    },
-    {
-     "asset": "kitchen_wall_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 94
-    },
-    {
-     "asset": "kitchen_led_strip",
-     "issue": "room GF-R01 is not in this state",
-     "item": 95
-    },
-    {
-     "asset": "kitchen_wall_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 96
-    },
-    {
-     "asset": "kitchen_led_strip",
-     "issue": "room GF-R01 is not in this state",
-     "item": 97
-    },
-    {
-     "asset": "kitchen_wall_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 98
-    },
-    {
-     "asset": "kitchen_led_strip",
-     "issue": "room GF-R01 is not in this state",
-     "item": 99
-    },
-    {
-     "asset": "kitchen_corner_base",
-     "issue": "room GF-R01 is not in this state",
-     "item": 100
-    },
-    {
-     "asset": "kitchen_drawer_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 101
-    },
-    {
-     "asset": "kitchen_filler_panel",
-     "issue": "room GF-R01 is not in this state",
-     "item": 102
-    },
-    {
-     "asset": "kitchen_oven_tower",
-     "issue": "room GF-R01 is not in this state",
-     "item": 103
-    },
-    {
-     "asset": "kitchen_appliance_space",
-     "issue": "room GF-R01 is not in this state",
-     "item": 104
-    },
-    {
-     "asset": "fridge_freezer_american",
-     "issue": "room GF-R01 is not in this state",
-     "item": 105
-    },
-    {
-     "asset": "kitchen_worktop",
-     "issue": "room GF-R01 is not in this state",
-     "item": 106
-    },
-    {
-     "asset": "kitchen_upstand",
-     "issue": "room GF-R01 is not in this state",
-     "item": 107
-    },
-    {
-     "asset": "kitchen_wall_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 108
-    },
-    {
-     "asset": "kitchen_led_strip",
-     "issue": "room GF-R01 is not in this state",
-     "item": 109
-    },
-    {
-     "asset": "kitchen_wall_cabinet",
-     "issue": "room GF-R01 is not in this state",
-     "item": 110
-    },
-    {
-     "asset": "kitchen_led_strip",
-     "issue": "room GF-R01 is not in this state",
-     "item": 111
-    },
-    {
      "asset": "bedside_table",
      "issue": "blocks door FF-D06",
      "item": 56,
@@ -17691,7 +17346,8 @@
      "paint_neutral_white",
      "paint_soft_greige",
      "paint_pale_sage",
-     "paint_light_warm_grey"
+     "paint_light_warm_grey",
+     "paint_smoke_grey"
     ],
     "id": "wall_colour",
     "label": "Interior walls",
@@ -17742,6 +17398,71 @@
    },
    {
     "choices": [
+     "fabrics_warm",
+     "fabrics_scandi",
+     "fabrics_dark",
+     "fabrics_classic"
+    ],
+    "colors": {
+     "fabrics_classic": {
+      "fabric_cushion_sage": "#5f7259",
+      "fabric_light_grey": "#bdb6a8",
+      "fabric_oatmeal": "#d9cdb5",
+      "linen_curtain": "#e3d6bd",
+      "linen_natural": "#d3c3a3",
+      "linen_white": "#f3eee2",
+      "timber_oak_furniture": "#9a6a3f",
+      "wool_throw_clay": "#8e4a44",
+      "wool_throw_oat": "#cbb894"
+     },
+     "fabrics_dark": {
+      "fabric_cushion_sage": "#56625c",
+      "fabric_light_grey": "#96979a",
+      "fabric_oatmeal": "#8b857b",
+      "linen_curtain": "#b3ada4",
+      "linen_natural": "#97907f",
+      "linen_white": "#dedbd4",
+      "timber_oak_furniture": "#85603f",
+      "wool_throw_clay": "#8a5c40",
+      "wool_throw_oat": "#8d8474"
+     },
+     "fabrics_scandi": {
+      "fabric_cushion_sage": "#a9b8ae",
+      "fabric_light_grey": "#d3d5d4",
+      "fabric_oatmeal": "#dcd8ce",
+      "linen_curtain": "#f1f0ec",
+      "linen_natural": "#e0dcd2",
+      "linen_white": "#f6f6f3",
+      "timber_oak_furniture": "#d0b184",
+      "wool_throw_clay": "#a9b9c0",
+      "wool_throw_oat": "#d9d4c8"
+     },
+     "fabrics_warm": {
+      "fabric_cushion_sage": "#8a8a62",
+      "fabric_light_grey": "#c3b7a5",
+      "fabric_oatmeal": "#d3c2a6",
+      "linen_curtain": "#e6dccb",
+      "linen_natural": "#d6c4a6",
+      "linen_white": "#f2ece0",
+      "timber_oak_furniture": "#b98e5c",
+      "wool_throw_clay": "#c98f6c",
+      "wool_throw_oat": "#cdb893"
+     }
+    },
+    "id": "fabrics",
+    "label": "Fabrics and furniture",
+    "labels": {
+     "fabrics_classic": "Classic",
+     "fabrics_dark": "Modern dark",
+     "fabrics_scandi": "Scandi light",
+     "fabrics_warm": "Warm natural"
+    },
+    "target": {
+     "recolour": "fabrics"
+    }
+   },
+   {
+    "choices": [
      "none",
      "4",
      "6"
@@ -17783,6 +17504,64 @@
   },
   "skirting": true,
   "status": "PRELIMINARY visualisation defaults: presentation choices, not owner-approved finishes or interior design, and not architectural facts",
+  "styles": [
+   {
+    "choices": {
+     "driveway": "drive_flagstone_sandstone",
+     "exterior": "render_warm_off_white",
+     "fabrics": "fabrics_warm",
+     "floor_finish": "oak_herringbone",
+     "frames": "frame_anthracite",
+     "wall_colour": "paint_soft_greige",
+     "wet_floor_finish": "tile_greige_porcelain_600x1200"
+    },
+    "id": "warm_natural",
+    "label": "Warm natural",
+    "summary": "Oak, linen and clay"
+   },
+   {
+    "choices": {
+     "driveway": "drive_brushed_concrete",
+     "exterior": "render_white",
+     "fabrics": "fabrics_scandi",
+     "floor_finish": "oak_natural",
+     "frames": "frame_white",
+     "wall_colour": "paint_neutral_white",
+     "wet_floor_finish": "tile_light_porcelain_600"
+    },
+    "id": "scandi_light",
+    "label": "Scandi light",
+    "summary": "White walls, pale wood, soft blues"
+   },
+   {
+    "choices": {
+     "driveway": "drive_flagstone_charcoal",
+     "exterior": "render_light_grey",
+     "fabrics": "fabrics_dark",
+     "floor_finish": "tile_concrete_effect_600",
+     "frames": "frame_anthracite",
+     "wall_colour": "paint_smoke_grey",
+     "wet_floor_finish": "tile_charcoal_porcelain_600"
+    },
+    "id": "modern_dark",
+    "label": "Modern dark",
+    "summary": "Greys, walnut and leather tones"
+   },
+   {
+    "choices": {
+     "driveway": "drive_herringbone_brick",
+     "exterior": "brick_original_red",
+     "fabrics": "fabrics_classic",
+     "floor_finish": "oak_herringbone",
+     "frames": "frame_white",
+     "wall_colour": "paint_pale_sage",
+     "wet_floor_finish": "tile_patterned_bathroom"
+    },
+    "id": "classic",
+    "label": "Classic",
+    "summary": "Brick, parquet, navy and claret"
+   }
+  ],
   "surfaces": {
    "ceiling": "ceiling_white",
    "exterior_wall": "brick_original_red",

@@ -16,6 +16,7 @@ export const NOT_FOR_PHONE = ['kiosk', 'idle', 'selftest', 'ui', 'autoperf', 'qu
 export function phoneLink(url) {
   const u = new URL(url);
   for (const k of NOT_FOR_PHONE) u.searchParams.delete(k);
+  if (u.href.length > 900) u.searchParams.delete('el');         // a long socket plan would make the code too fine to scan
   return u.origin + u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString().replace(/%2C/g, ',').replace(/%3A/g, ':') : '');
 }
 

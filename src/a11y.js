@@ -19,7 +19,7 @@ export function setupMotion(onChange = () => {}) {
 
 /** card -> the button that opens it. These say "expanded / collapsed"; every other button that can light up says "pressed / not pressed". */
 export const OPENERS = { 'lt-card': 'lights-btn', 'about-card': 'about-btn', 'cost-card': 'cost-btn', 'sun-card': 'sun-btn', 'comment-card': 'comment-btn', design: 'design-toggle', 'layout-card': 'layout-btn',
-  'measure-card': 'measure-btn', 'help-card': 'help-btn' };
+  'measure-card': 'measure-btn', 'help-card': 'help-btn', 'ar-card': 'ar-btn', 'el-card': 'el-btn', 'send-card': 'send-btn', 'decide-card': 'decide-btn', 'news-card': 'news-btn', 'stages-card': 'stages-btn', 'rs-card': 'sun-btn', 'space-card': 'space-btn' };
 /** Buttons whose light only says "busy" or that open something else: no pressed state. */
 const PLAIN = new Set([...Object.values(OPENERS), 'more-btn', 'panel-toggle', 'pvw-close']);
 

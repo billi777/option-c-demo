@@ -83,18 +83,25 @@ function drawPattern(f, S, detail = 1, fill = null) {
   } else if (p.type === 'slate') {
     const [w, h] = p.slate_mm;
     const cols = Math.round(Wm * 1000 / w), rows = Math.round(Hm * 1000 / h);
-    const cw = S / cols, rh = S / rows;
+    const cw = S / cols, rh = S / rows, gap = Math.max(1.5, S / 340), tail = Math.max(1.5, S / 260);
     for (let y = 0; y < rows; y++) {
       for (let x = 0; x < cols; x++) {
-        const x0 = x * cw + (y % 2 ? cw / 2 : 0);
-        A.fillStyle = css(vary(base, r, v)); rect(A, x0, y * rh, cw, rh);
-        const g = Hc.createLinearGradient(0, y * rh, 0, (y + 1) * rh);   // thicker at the tail (lower edge)
-        g.addColorStop(0, 'rgb(150,150,150)'); g.addColorStop(1, 'rgb(250,250,250)');
-        Hc.fillStyle = g; rect(Hc, x0, y * rh, cw, rh);
-        A.fillStyle = css(joint.map((c) => c * 0.7)); rect(A, x0, y * rh, Math.max(1, S / 512), rh);
-        Hc.fillStyle = 'rgb(60,60,60)'; rect(Hc, x0, y * rh, Math.max(1, S / 512), rh);
+        const x0 = x * cw + (y % 2 ? cw / 2 : 0), c = vary(base, r, v), k = 0.86 + r() * 0.26, drop = (r() - 0.5) * tail * 0.7;      // each slate its own shade, hung very slightly unevenly
+        const shade = (m) => css([c[0] * k * m, c[1] * k * m, c[2] * k * m * (1 + (r() - 0.5) * 0.03)]);
+        for (const dx of [0, -S]) {
+          const X = x0 + dx, Y = y * rh, a = A.createLinearGradient(0, Y, 0, Y + rh);
+          a.addColorStop(0, shade(0.62)); a.addColorStop(0.16, shade(0.94)); a.addColorStop(1, shade(1.08));      // in the shade of the course above at its head
+          A.fillStyle = a; A.fillRect(X, Y, cw, rh);
+          const g = Hc.createLinearGradient(0, Y, 0, Y + rh);          // thicker at the tail (lower edge)
+          g.addColorStop(0, 'rgb(120,120,120)'); g.addColorStop(1, 'rgb(250,250,250)');
+          Hc.fillStyle = g; Hc.fillRect(X, Y, cw, rh);
+          A.strokeStyle = shade(1.16); A.globalAlpha = 0.25; A.lineWidth = 1;                                       // cleft lines
+          for (let q = 0; q < 4; q++) { const u = X + r() * cw; A.beginPath(); A.moveTo(u, Y + r() * rh * 0.5); A.lineTo(u + (r() - 0.5) * cw * 0.2, Y + rh * (0.5 + r() * 0.5)); A.stroke(); }
+          A.globalAlpha = 1;
+          A.fillStyle = css(joint.map((q) => q * 0.34)); A.fillRect(X, Y, gap, rh); A.fillRect(X, Y + rh - tail + drop, cw, tail);
+          Hc.fillStyle = 'rgb(40,40,40)'; Hc.fillRect(X, Y, gap, rh); Hc.fillRect(X, Y + rh - tail + drop, cw, tail);
+        }
       }
-      A.fillStyle = css(base.map((c) => c * 0.72)); rect(A, 0, (y + 1) * rh - Math.max(1, S / 400), S, Math.max(1, S / 400));
     }
     noiseAmt = 0.05; heightNoise = 0.06;
   } else if (p.type === 'planks') {
@@ -284,12 +291,12 @@ function texture(canvas, color) {
  *  objects, so external maps or a room's tile origin can change them without recompiling. */
 function worldMapped(material, tile, origin = [0, 0]) {
   const u = { uTile: { value: new THREE.Vector2(tile[0], tile[1]) }, uOrigin: { value: new THREE.Vector2(origin[0], origin[1]) },
-    uSwap: { value: 0 } };
+    uSwap: { value: 0 }, uGrainU: { value: 1 } };
   material.userData.wm = u;
   material.onBeforeCompile = (shader) => {
     shader.uniforms.uTile = u.uTile;
     shader.uniforms.uOrigin = u.uOrigin;
-    shader.uniforms.uSwap = u.uSwap;
+    shader.uniforms.uSwap = u.uSwap; shader.uniforms.uGrainU = u.uGrainU;
     const pick = `
       vec3 wfn = normalize(cross(dFdx(vWPos), dFdy(vWPos)));
       wfn = normalize(floor(wfn * 64. + 0.5) / 64.);      // quantised: a 45 degree roof slope must not flip its mapping plane per pixel
@@ -301,13 +308,30 @@ function worldMapped(material, tile, origin = [0, 0]) {
       }
       else if (afn.x >= afn.z) { tuv = vWPos.zy; tT = vec3(0., 0., 1.); tB = vec3(0., 1., 0.); tN = vec3(sign(wfn.x), 0., 0.); }
       else { tuv = vWPos.xy; tT = vec3(1., 0., 0.); tB = vec3(0., 1., 0.); tN = vec3(0., 0., sign(wfn.z)); }
+      float tone = 1.0;
+      #ifdef USE_GRAIN
+        if (dot(vGr.xyz, vGr.xyz) > 0.25) {                // furniture boards: the grain runs along the board, and no two boards show the same piece of it
+          bool along = abs(dot(vGr.xyz, tT)) >= abs(dot(vGr.xyz, tB));
+          if (along != (uGrainU > 0.5)) { tuv = tuv.yx; vec3 q = tT; tT = tB; tB = q; }
+          tuv += vec2(vGr.w * 3.7, vGr.w * 1.9); tone = 1.0 + vGr.w * 0.09;
+        }
+      #endif
       tuv /= uTile;`;
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\n#ifdef USE_GRAIN\nattribute vec4 aGr; varying vec4 vGr;\n#endif')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        #ifdef USE_GRAIN
+          #ifdef USE_INSTANCING
+            vWPos = (modelMatrix * instanceMatrix * vec4(transformed, 1.0)).xyz; vGr = vec4(mat3(modelMatrix) * mat3(instanceMatrix) * aGr.xyz, aGr.w);
+          #else
+            vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz; vGr = vec4(mat3(modelMatrix) * aGr.xyz, aGr.w);
+          #endif
+        #else
+          vWPos = (modelMatrix * vec4(transformed, 1.0)).xyz;
+        #endif`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform vec2 uTile;\nuniform vec2 uOrigin;\nuniform float uSwap;')
-      .replace('#include <map_fragment>', `${pick}\n#ifdef USE_MAP\n diffuseColor *= texture2D(map, tuv);\n#endif`)
+      .replace('#include <common>', '#include <common>\nvarying vec3 vWPos;\nuniform vec2 uTile;\nuniform vec2 uOrigin;\nuniform float uSwap;\n#ifdef USE_GRAIN\nuniform float uGrainU; varying vec4 vGr;\n#endif')
+      .replace('#include <map_fragment>', `${pick}\n#ifdef USE_MAP\n diffuseColor *= texture2D(map, tuv);\n#endif\ndiffuseColor.rgb *= tone;`)
       .replace('#include <roughnessmap_fragment>', `float roughnessFactor = roughness;
         #ifdef USE_ROUGHNESSMAP
           roughnessFactor *= texture2D(roughnessMap, tuv).g;
@@ -325,7 +349,7 @@ function worldMapped(material, tile, origin = [0, 0]) {
 }
 
 /** Average linear colour of a loaded image (8 x 8 downsample): used to recolour neutral photographic maps. */
-function meanLinear(image) {
+export function meanLinear(image) {
   const c = document.createElement('canvas');
   c.width = c.height = 8;
   const x = c.getContext('2d', { willReadFrequently: true });
@@ -364,6 +388,8 @@ export class MaterialSystem {
     this.renderer = renderer;         // compressed textures (KTX2) ask it which formats the graphics card reads
     this.useOf = new Map();           // role or finish id -> { first: needed by the opening view, levels: Set } (main.js)
     this.settled = !plan;             // while the house is still loading, patterns are drawn in the browser's spare time; afterwards at once
+    this.means = new WeakMap();       // drawn pattern -> its average colour
+    this.recolour = new Map();        // finish id -> '#rrggbb' chosen instead of its own colour (ADR 0086)
     this.glow = new Map();            // finish id -> { color, intensity }: lit fittings (look.lamp_glow, ADR 0041)
     this.smoothPaint = smoothPaint;   // look.smooth_paint (ADR 0041): painted walls/ceilings are plain smooth plaster, no photographic grain
     this.visual = visual || { finishes: {}, surfaces: {}, floors: {}, underside: {}, options: [] };
@@ -506,6 +532,7 @@ export class MaterialSystem {
     if (bake && !glass) bakeMaterial(m, bake);     // baked room: lightmap irradiance, live finish colour (ADR 0013)
     const gl = this.glow.get(m.userData.finish);
     if (gl) { m.emissive = new THREE.Color(gl.color); m.emissiveIntensity = gl.intensity; }
+    if (!glass) this.patch?.(m);                   // light worked out per pixel for every finish (under-cabinet strips, ADR 0083)
     this.cache.set(key, m);
     return m;
   }
@@ -514,6 +541,25 @@ export class MaterialSystem {
   setGlow(id, color, intensity) {
     this.glow.set(id, { color, intensity });
     for (const m of this.cache.values()) if (m.userData.finish === id) { m.emissive = new THREE.Color(color); m.emissiveIntensity = intensity; }
+  }
+
+  /** The colour of a material: `base` as the finish says, or moved to the chosen recolouring (ADR 0086). `mean`: the photograph's own average, where the finish
+   *  shows a photograph as it is; otherwise the finish's colour is what is seen. */
+  paint(m, id, base = m.userData.base, mean = base === m.userData.base ? m.userData.baseMean : null) {
+    if (!base) return;
+    m.userData.base = base; m.userData.baseMean = mean; m.color = base.clone();
+    const to = this.recolour.get(id); m.userData.recoloured = to ?? null;
+    if (!to) return;
+    if (!mean && m.map?.image?.width > 1 && !m.map.isCompressedTexture && !m.map.isDataTexture) { if (!this.means.has(m.map)) this.means.set(m.map, meanLinear(m.map.image)); mean = this.means.get(m.map); }      // a drawn pattern: its real average
+    const want = new THREE.Color(to), was = mean ? { r: mean.r * base.r, g: mean.g * base.g, b: mean.b * base.b } : new THREE.Color(this.finish(id).color);
+    for (const k of ['r', 'g', 'b']) m.color[k] = base[k] * Math.min(14, want[k] / Math.max(was[k], 0.01));
+  }
+
+  /** {finish id: '#rrggbb'}: show these finishes in other colours (kitchen fronts, fabrics). An empty object puts everything back. */
+  setRecolour(colors) {
+    const ids = new Set([...this.recolour.keys(), ...Object.keys(colors)]);
+    this.recolour = new Map(Object.entries(colors));
+    for (const m of this.cache.values()) if (ids.has(m.userData.finish)) this.paint(m, m.userData.finish);
   }
 
   /** (Re)apply textures for the current quality: external photographic maps when available (procedural pattern
@@ -527,7 +573,7 @@ export class MaterialSystem {
       const tex = patterned ? this.maps(id, f) : null;
       setMaps(m, { map: tex?.map, normalMap: tex?.normalMap });
       if (tex?.normalMap) m.normalScale = new THREE.Vector2(f.normal, f.normal);
-      m.color = new THREE.Color(tex ? 0xffffff : f.color);
+      this.paint(m, id, new THREE.Color(tex ? 0xffffff : f.color));
       if (m.userData.wm && f.pattern) {
         m.userData.wm.uTile.value.set(...f.pattern.scale_m);
         m.userData.wm.uSwap.value = f.pattern.type === 'planks' ? grainSwap('v') : 0;
@@ -538,7 +584,7 @@ export class MaterialSystem {
     const procedural = () => {
       if (this.settled || !patterned || this.drawn(id, f)) { proceduralNow(); return Promise.resolve(); }
       setMaps(m, { map: BLANK.map, normalMap: f.normal ? BLANK.normalMap : null });      // flat colour until the pattern is drawn
-      m.color = new THREE.Color(f.color);
+      this.paint(m, id, new THREE.Color(f.color));
       const use = () => this.useOf.get(id), run = async () => { await spare(); if (m.userData.turn === turn) proceduralNow(); };
       const p = this.plan.add({ name: `pattern ${id}`, weight: 1, stage: () => (use()?.first ? 0 : 1), levels: () => [...(use()?.levels ?? [])], run });
       this.pending.push(p);
@@ -554,7 +600,7 @@ export class MaterialSystem {
         const tex = this.maps(id, f, { image: maps.map.image, size_mm: ext.size_m[0] * 1000 });
         if (!tex) return;
         setMaps(m, { map: tex.map, normalMap: m.normalMap });
-        m.color = new THREE.Color(0xffffff);
+        this.paint(m, id, new THREE.Color(0xffffff));
         m.userData.external = ext.role;
       });
       this.pending.push(filled);
@@ -563,20 +609,20 @@ export class MaterialSystem {
     // photographic maps; show the flat finish colour until they arrive, the procedural pattern if they fail
     const urls = (this.mobile ? ext.maps_mobile : ext.maps) || ext.maps;
     setMaps(m, { map: BLANK.map, normalMap: urls.normal ? BLANK.normalMap : null, roughnessMap: urls.roughness ? BLANK.roughnessMap : null });
-    m.color = new THREE.Color(f.color);
+    this.paint(m, id, new THREE.Color(f.color));
     this.externalMaps(ext).then((maps) => {
       if (m.userData.turn !== turn) return;            // quality switched meanwhile: a newer dress() applies
       if (!maps?.map) { procedural(); return; }
-      setMaps(m, maps);
+      setMaps(m, maps); m.userData.mapMean = maps.mean ?? null;
       m.normalScale = new THREE.Vector2(ext.normal ?? 1, ext.normal ?? 1);
       // recolour: keep the finish's own colour on a neutral photographic map (e.g. one plaster, five renders)
       if (ext.recolour && maps.mean) {
         const want = new THREE.Color(f.color);
-        m.color = new THREE.Color(want.r / Math.max(maps.mean.r, 0.02), want.g / Math.max(maps.mean.g, 0.02),
-          want.b / Math.max(maps.mean.b, 0.02));
-      } else m.color = new THREE.Color(ext.tint || 0xffffff);
+        this.paint(m, id, new THREE.Color(want.r / Math.max(maps.mean.r, 0.02), want.g / Math.max(maps.mean.g, 0.02),
+          want.b / Math.max(maps.mean.b, 0.02)));
+      } else this.paint(m, id, new THREE.Color(ext.tint || 0xffffff), maps.mean);
       m.userData.wm.uTile.value.set(...ext.size_m);
-      m.userData.wm.uSwap.value = grainSwap(ext.grain);
+      m.userData.wm.uSwap.value = grainSwap(ext.grain); if (f.family === 'furniture_timber') { m.userData.wm.uGrainU.value = ext.grain === 'v' ? 0 : 1; m.defines = { ...m.defines, USE_GRAIN: '' }; }
       m.userData.external = ext.role;
     });
   }

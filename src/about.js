@@ -25,7 +25,7 @@ export function setupAbout({ manifest, preliminary = true, closeOthers = () => {
   if (manifest.neighbours) {                       // the neighbours' outlines and the roads (ADR 0076): ODbL
     const p = document.createElement('p');
     p.className = 'credit';
-    p.append('Neighbouring buildings and roads: ', link(manifest.neighbours.credit, 'https://www.openstreetmap.org/copyright'), ' (', link('ODbL', 'https://opendatacommons.org/licenses/odbl/'), '), approximate, heights assumed');
+    p.append('Neighbouring buildings and roads: ', ...(/OpenStreetMap/.test(manifest.neighbours.credit) ? [link(manifest.neighbours.credit, 'https://www.openstreetmap.org/copyright'), ' (', link('ODbL', 'https://opendatacommons.org/licenses/odbl/'), '), approximate, heights assumed'] : [manifest.neighbours.credit]));
     if (!rows.length) list.textContent = '';
     list.append(p);
   }

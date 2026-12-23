@@ -29,7 +29,7 @@ function levelExtent(manifest, level) {
 }
 
 /** One floor's rooms, walls, stairs, doors, windows and room labels on a page; P(x, z) maps viewer metres to page points, S = points per metre. */
-export function drawLevel(pg, { manifest, level, P, S, windows = [], minLabel = 4.6 }) {
+export function drawLevel(pg, { manifest, level, P, S, windows = [], minLabel = 4.6, labels = true }) {
   const lv = { id: level }, mm = manifest.minimap.levels[level];
   // ---- rooms
   const info = Object.fromEntries((manifest.rooms ?? []).map((r) => [r.id, r]));
@@ -59,7 +59,7 @@ export function drawLevel(pg, { manifest, level, P, S, windows = [], minLabel = 
     pg.line(...c(-hl, 0), ...c(hl, 0), { width: 0.35, color: INK });
   }
   // ---- room names, areas, main dimensions (fitted to the room; the smallest rooms get the name and area only)
-  for (const r of mm.rooms) {
+  for (const r of labels ? mm.rooms : []) {
     const ri = info[r.id]; if (!ri) continue;
     const dims = roomDims(r.polys), [cx, cy] = P(r.label[0], r.label[1]);
     // width available to horizontal text: the room's extent across the page, kept inside it

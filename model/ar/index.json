@@ -1,0 +1,75 @@
+{
+ "format": "dsg-ar/1",
+ "model": "4a30d745bfb9bc9058e261409fe1a44fbc4b91698b84ea5222da3158575b86fe",
+ "scale": 50,
+ "items": [
+  {
+   "id": "house",
+   "name": "Whole house",
+   "glb": "house.glb",
+   "usdz": "house.usdz",
+   "picture": "house.webp",
+   "size_cm": [
+    17.7,
+    16,
+    25
+   ],
+   "triangles": 8134,
+   "bytes": {
+    "glb": 409188,
+    "usdz": 550655
+   }
+  },
+  {
+   "id": "gf",
+   "name": "Ground floor",
+   "glb": "gf.glb",
+   "usdz": "gf.usdz",
+   "picture": "gf.webp",
+   "size_cm": [
+    16.9,
+    2.3,
+    25
+   ],
+   "triangles": 17247,
+   "bytes": {
+    "glb": 834780,
+    "usdz": 1299988
+   }
+  },
+  {
+   "id": "ff",
+   "name": "First floor",
+   "glb": "ff.glb",
+   "usdz": "ff.usdz",
+   "picture": "ff.webp",
+   "size_cm": [
+    16.9,
+    2.8,
+    23.1
+   ],
+   "triangles": 7911,
+   "bytes": {
+    "glb": 381152,
+    "usdz": 566244
+   }
+  },
+  {
+   "id": "lf",
+   "name": "Loft",
+   "glb": "lf.glb",
+   "usdz": "lf.usdz",
+   "picture": "lf.webp",
+   "size_cm": [
+    16.6,
+    2.7,
+    12.9
+   ],
+   "triangles": 3645,
+   "bytes": {
+    "glb": 177172,
+    "usdz": 263173
+   }
+  }
+ ]
+}

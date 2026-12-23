@@ -12,7 +12,7 @@ const $ = (id) => document.getElementById(id);
 /** Address of the other state's page with the current view: pure, so it is Node-testable. */
 export function otherStateUrl({ origin, pathname, search, state, view, highlight = false, otherManifest = 'model-existing/viewer.json' }) {
   const p = new URLSearchParams(encodeView(view, search));
-  p.delete('hl');
+  p.delete('hl'); p.delete('el');                                                        // a socket plan belongs to one model
   if (state === 'proposed') { p.set('manifest', otherManifest); p.set('pv', '0'); }       // the other model: no photos that belong to this one
   else { p.delete('manifest'); p.delete('pv'); if (highlight) p.set('hl', '1'); }
   return `${origin}${pathname}?${p.toString().replace(/%2C/g, ',').replace(/%2F/g, '/')}`;

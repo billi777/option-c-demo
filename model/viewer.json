@@ -108,6 +108,7 @@
   ]
  ],
  "defaults": {
+  "ar": true,
   "choices": {
    "exterior": "render_light_grey",
    "floor_finish": "epoxy_white_grey_marble",
@@ -118,6 +119,7 @@
   "furniture": "styled",
   "lighting_scene": "warm_evening",
   "quality": "desktop",
+  "realistic": true,
   "render_scale": "native"
  },
  "elements": {
@@ -4190,6 +4192,22 @@
      "tv_wall": 0.3
     }
    },
+   "golden": {
+    "daylight": 0.6,
+    "golden": true,
+    "label": "Golden hour",
+    "levels": {
+     "accent": 0.4,
+     "bed_wall": 0.45,
+     "downlights": 0.375,
+     "entrance": 0.5,
+     "facade": 0.5,
+     "hall": 0.425,
+     "perimeter": 0.425,
+     "stair": 0.475,
+     "tv_wall": 0.45
+    }
+   },
    "night": {
     "daylight": 0,
     "label": "Night",
@@ -7625,7 +7643,7 @@
  "model": {
   "file": "model.glb",
   "mapping": "glTF (x, y, z) = plan (X, Z, -Y)",
-  "sha256": "f436484b0b8f468a3e2e591a089fdbc2ff996c92c6a0d8a9b4110f1fa3c2375e",
+  "sha256": "4a30d745bfb9bc9058e261409fe1a44fbc4b91698b84ea5222da3158575b86fe",
   "units": "m",
   "up_axis": "Y"
  },
@@ -13970,6 +13988,19 @@
    "to_level": "LF"
   }
  ],
+ "start": {
+  "alt": "The front of the house at night with warm light in the windows and along the roof edges",
+  "phone": [
+   0.66,
+   0.5
+  ],
+  "style_view": "pv-lr1-window",
+  "title": "Option C",
+  "wide": [
+   0.5,
+   0.42
+  ]
+ },
  "state": "proposed",
  "state_label": "House Renovation Option C",
  "visual": {
@@ -15745,6 +15776,39 @@
     "label": "Pale Sage",
     "roughness": 0.92
    },
+   "paint_smoke_grey": {
+    "color": "#bab7b1",
+    "external": {
+     "asset": "acg_plaster001",
+     "available": true,
+     "maps": {
+      "color": "assets/materials/acg_plaster001/color.jpg",
+      "normal": "assets/materials/acg_plaster001/normal.ktx2",
+      "roughness": "assets/materials/acg_plaster001/roughness.ktx2"
+     },
+     "maps_mobile": {
+      "color": "assets/materials/acg_plaster001/color_512.jpg",
+      "normal": "assets/materials/acg_plaster001/normal_512.ktx2",
+      "roughness": "assets/materials/acg_plaster001/roughness_512.jpg"
+     },
+     "normal": 0.12,
+     "recolour": true,
+     "role": "render.white.01",
+     "size_m": [
+      3,
+      3
+     ],
+     "size_note": "plaster map spread to 3 m so its cloudy variation never reads as a repeat on room walls",
+     "size_source": [
+      2,
+      2
+     ],
+     "size_status": "fitted"
+    },
+    "family": "paint",
+    "label": "Smoke Grey",
+    "roughness": 0.92
+   },
    "paint_soft_greige": {
     "color": "#ddd5c8",
     "external": {
@@ -16002,6 +16066,7 @@
       250,
       210
      ],
+     "true_colour": true,
      "type": "slate",
      "variation": 0.06
     },
@@ -35069,7 +35134,8 @@
      "paint_neutral_white",
      "paint_soft_greige",
      "paint_pale_sage",
-     "paint_light_warm_grey"
+     "paint_light_warm_grey",
+     "paint_smoke_grey"
     ],
     "id": "wall_colour",
     "label": "Interior walls",
@@ -35120,6 +35186,128 @@
    },
    {
     "choices": [
+     "kitchen_white",
+     "kitchen_cashmere",
+     "kitchen_charcoal",
+     "kitchen_navy"
+    ],
+    "colors": {
+     "kitchen_cashmere": {
+      "cabinet_sage_matt": "#cbbca9"
+     },
+     "kitchen_charcoal": {
+      "cabinet_sage_matt": "#3d4044"
+     },
+     "kitchen_navy": {
+      "cabinet_sage_matt": "#33425a"
+     },
+     "kitchen_white": {
+      "cabinet_sage_matt": "#ecebe6"
+     }
+    },
+    "id": "kitchen",
+    "label": "Kitchen fronts",
+    "labels": {
+     "kitchen_cashmere": "Cashmere matt",
+     "kitchen_charcoal": "Charcoal matt",
+     "kitchen_navy": "Navy matt",
+     "kitchen_white": "White matt"
+    },
+    "target": {
+     "recolour": "kitchen"
+    }
+   },
+   {
+    "choices": [
+     "fabrics_warm",
+     "fabrics_scandi",
+     "fabrics_dark",
+     "fabrics_classic"
+    ],
+    "colors": {
+     "fabrics_classic": {
+      "art_ochre": "#c0a050",
+      "art_slate": "#3f5066",
+      "art_terracotta": "#8e3b35",
+      "fabric_cushion_rust": "#8e3b35",
+      "fabric_cushion_sage": "#5f7259",
+      "fabric_light_grey": "#bdb6a8",
+      "fabric_oatmeal": "#d9cdb5",
+      "fabric_sofa_stone": "#a9a08f",
+      "linen_curtain": "#e3d6bd",
+      "linen_natural": "#d3c3a3",
+      "linen_white": "#f3eee2",
+      "rug_wool_natural": "#b59f86",
+      "timber_oak_furniture": "#9a6a3f",
+      "wool_throw_clay": "#8e4a44",
+      "wool_throw_oat": "#cbb894"
+     },
+     "fabrics_dark": {
+      "art_ochre": "#a9803f",
+      "art_slate": "#30373c",
+      "art_terracotta": "#96603f",
+      "fabric_cushion_rust": "#a0683a",
+      "fabric_cushion_sage": "#56625c",
+      "fabric_light_grey": "#96979a",
+      "fabric_oatmeal": "#8b857b",
+      "fabric_sofa_stone": "#87868a",
+      "linen_curtain": "#b3ada4",
+      "linen_natural": "#97907f",
+      "linen_white": "#dedbd4",
+      "rug_wool_natural": "#99958f",
+      "timber_oak_furniture": "#85603f",
+      "wool_throw_clay": "#8a5c40",
+      "wool_throw_oat": "#8d8474"
+     },
+     "fabrics_scandi": {
+      "art_ochre": "#d8c38f",
+      "art_slate": "#5f7480",
+      "art_terracotta": "#8fa6b0",
+      "fabric_cushion_rust": "#7f97a3",
+      "fabric_cushion_sage": "#a9b8ae",
+      "fabric_light_grey": "#d3d5d4",
+      "fabric_oatmeal": "#dcd8ce",
+      "fabric_sofa_stone": "#c9cac6",
+      "linen_curtain": "#f1f0ec",
+      "linen_natural": "#e0dcd2",
+      "linen_white": "#f6f6f3",
+      "rug_wool_natural": "#dcd9d1",
+      "timber_oak_furniture": "#d0b184",
+      "wool_throw_clay": "#a9b9c0",
+      "wool_throw_oat": "#d9d4c8"
+     },
+     "fabrics_warm": {
+      "art_ochre": "#c1924c",
+      "art_slate": "#7a6a58",
+      "art_terracotta": "#b9623f",
+      "fabric_cushion_rust": "#b0643f",
+      "fabric_cushion_sage": "#8a8a62",
+      "fabric_light_grey": "#c3b7a5",
+      "fabric_oatmeal": "#d3c2a6",
+      "fabric_sofa_stone": "#b3a48f",
+      "linen_curtain": "#e6dccb",
+      "linen_natural": "#d6c4a6",
+      "linen_white": "#f2ece0",
+      "rug_wool_natural": "#c8b598",
+      "timber_oak_furniture": "#b98e5c",
+      "wool_throw_clay": "#c98f6c",
+      "wool_throw_oat": "#cdb893"
+     }
+    },
+    "id": "fabrics",
+    "label": "Fabrics and furniture",
+    "labels": {
+     "fabrics_classic": "Classic",
+     "fabrics_dark": "Modern dark",
+     "fabrics_scandi": "Scandi light",
+     "fabrics_warm": "Warm natural"
+    },
+    "target": {
+     "recolour": "fabrics"
+    }
+   },
+   {
+    "choices": [
      "none",
      "4",
      "6"
@@ -35161,6 +35349,68 @@
   },
   "skirting": true,
   "status": "PRELIMINARY visualisation defaults: presentation choices, not owner-approved finishes or interior design, and not architectural facts",
+  "styles": [
+   {
+    "choices": {
+     "driveway": "drive_flagstone_sandstone",
+     "exterior": "render_warm_off_white",
+     "fabrics": "fabrics_warm",
+     "floor_finish": "oak_herringbone",
+     "frames": "frame_anthracite",
+     "kitchen": "kitchen_cashmere",
+     "wall_colour": "paint_soft_greige",
+     "wet_floor_finish": "tile_greige_porcelain_600x1200"
+    },
+    "id": "warm_natural",
+    "label": "Warm natural",
+    "summary": "Oak, linen and clay"
+   },
+   {
+    "choices": {
+     "driveway": "drive_brushed_concrete",
+     "exterior": "render_white",
+     "fabrics": "fabrics_scandi",
+     "floor_finish": "oak_natural",
+     "frames": "frame_white",
+     "kitchen": "kitchen_white",
+     "wall_colour": "paint_neutral_white",
+     "wet_floor_finish": "tile_light_porcelain_600"
+    },
+    "id": "scandi_light",
+    "label": "Scandi light",
+    "summary": "White walls, pale wood, soft blues"
+   },
+   {
+    "choices": {
+     "driveway": "drive_flagstone_charcoal",
+     "exterior": "render_light_grey",
+     "fabrics": "fabrics_dark",
+     "floor_finish": "tile_concrete_effect_600",
+     "frames": "frame_anthracite",
+     "kitchen": "kitchen_charcoal",
+     "wall_colour": "paint_smoke_grey",
+     "wet_floor_finish": "tile_charcoal_porcelain_600"
+    },
+    "id": "modern_dark",
+    "label": "Modern dark",
+    "summary": "Greys, walnut and leather tones"
+   },
+   {
+    "choices": {
+     "driveway": "drive_herringbone_brick",
+     "exterior": "brick_original_red",
+     "fabrics": "fabrics_classic",
+     "floor_finish": "oak_herringbone",
+     "frames": "frame_white",
+     "kitchen": "kitchen_navy",
+     "wall_colour": "paint_pale_sage",
+     "wet_floor_finish": "tile_patterned_bathroom"
+    },
+    "id": "classic",
+    "label": "Classic",
+    "summary": "Brick, parquet, navy and claret"
+   }
+  ],
   "surfaces": {
    "ceiling": "ceiling_white",
    "exterior_wall": "brick_original_red",
@@ -35203,6 +35453,68 @@
    3.28
   ],
   "source": "config"
+ },
+ "whats_new": {
+  "items": [
+   {
+    "after": "whats-new/outside-now.webp",
+    "before": "whats-new/outside-before.webp",
+    "date": "2026-12-22",
+    "see": "outside",
+    "text": "The outside looks more natural: real skies, fuller trees and proper grass."
+   },
+   {
+    "after": "whats-new/night-now.webp",
+    "before": "whats-new/night-before.webp",
+    "date": "2026-12-22",
+    "text": "At night the driveway now glows with the lights of the house."
+   },
+   {
+    "date": "2026-12-22",
+    "see": "room:GF-R01",
+    "text": "Warm lights under the kitchen wall cupboards."
+   },
+   {
+    "date": "2026-12-22",
+    "see": "stages",
+    "text": "Watch the job step by step, from the house today to the finished one."
+   },
+   {
+    "date": "2026-12-22",
+    "see": "sun",
+    "text": "See how many hours of sun each room gets, month by month."
+   },
+   {
+    "date": "2026-12-22",
+    "see": "space",
+    "text": "A space check shows where it is tight to walk and where a door touches something."
+   },
+   {
+    "date": "2026-12-22",
+    "see": "design",
+    "text": "Five ready-made styles: try a whole look in one tap, then change anything you like."
+   },
+   {
+    "date": "2026-12-22",
+    "see": "checklist",
+    "text": "A checklist of what there is to decide, part by part. When you are done, send your choices in a message."
+   },
+   {
+    "date": "2026-12-22",
+    "see": "planner",
+    "text": "Plan your sockets, switches and lights, and take the plan to your electrician."
+   },
+   {
+    "date": "2026-12-22",
+    "see": "ar",
+    "text": "Stand a small model of the house on your own table with your phone's camera."
+   },
+   {
+    "date": "2026-12-22",
+    "see": "realistic",
+    "text": "On a computer there is a new Realistic setting, with softer, truer light indoors."
+   }
+  ]
  },
  "load": {
   "meshopt": true,

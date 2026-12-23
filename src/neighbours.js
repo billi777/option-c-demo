@@ -52,7 +52,7 @@ export function setupNeighbours(deps) {
   const nb = deps.manifest.neighbours, btn = $('nb-toggle'), credit = $('nb-credit');
   if (!nb || !btn) return null;
   btn.hidden = false;
-  if (credit && !credit.querySelector('a')) {                  // the licence link (made here: the page itself names no outside address)
+  if (credit && !credit.querySelector('a') && /OpenStreetMap/.test(nb.credit)) {                  // the licence link (made here: the page itself names no outside address)
     const a = document.createElement('a');
     a.href = 'https://www.openstreetmap.org/copyright'; a.target = '_blank'; a.rel = 'noopener noreferrer'; a.textContent = 'Licence';
     credit.append(a);
@@ -80,6 +80,6 @@ export function setupNeighbours(deps) {
     deps.requestRender();
   };
   btn.onclick = () => set(!on);
-  set(new URLSearchParams(location.search).get('nb') === '1');
+  const asked = new URLSearchParams(location.search).get('nb'); set(asked !== null ? asked === '1' : deps.manifest.defaults?.neighbours === true);      // a house may show them from the start (ADR 0097)
   return { set, update: sync, get on() { return on; }, get group() { return group; }, count: nb.buildings.length };
 }

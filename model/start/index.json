@@ -1,0 +1,45 @@
+{
+ "format": "dsg-start/1",
+ "label": "PRELIMINARY — not measured/approved",
+ "model": "4a30d745bfb9bc9058e261409fe1a44fbc4b91698b84ea5222da3158575b86fe",
+ "photos": true,
+ "picture": {
+  "ai": true,
+  "alt": "The front of the house at night with warm light in the windows and along the roof edges",
+  "phone": "phone.webp",
+  "wide": "wide.webp"
+ },
+ "styles": [
+  {
+   "id": "designed",
+   "label": "As designed",
+   "picture": "style_designed.webp",
+   "summary": "The approved design"
+  },
+  {
+   "id": "warm_natural",
+   "label": "Warm natural",
+   "picture": "style_warm_natural.webp",
+   "summary": "Oak, linen and clay"
+  },
+  {
+   "id": "scandi_light",
+   "label": "Scandi light",
+   "picture": "style_scandi_light.webp",
+   "summary": "White walls, pale wood, soft blues"
+  },
+  {
+   "id": "modern_dark",
+   "label": "Modern dark",
+   "picture": "style_modern_dark.webp",
+   "summary": "Greys, walnut and leather tones"
+  },
+  {
+   "id": "classic",
+   "label": "Classic",
+   "picture": "style_classic.webp",
+   "summary": "Brick, parquet, navy and claret"
+  }
+ ],
+ "title": "Option C"
+}

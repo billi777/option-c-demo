@@ -70,7 +70,7 @@ export class RenderBatcher {
       s.updateWorldMatrix(true, false);
       let g = s.geometry.clone();                          // indices kept: cheaper to merge and draw
       // position + normal, and lightmap UVs where a room is baked (ADR 0013)
-      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv1', 'aLm'].includes(name)) g.deleteAttribute(name);
+      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv1', 'aLm', 'aRl', 'aGr'].includes(name)) g.deleteAttribute(name);
       if (!g.attributes.normal) g.computeVertexNormals();
       g.applyMatrix4(s.matrixWorld);
       if (clip && clip.kinds.has(s.userData.dsg?.kind)) {   // dollhouse: draw copy cut at the plane; the source stays whole
@@ -81,7 +81,7 @@ export class RenderBatcher {
         g = r.geometry;
       }
       const extra = !s.userData.dsg || s.userData.dsg.kind === 'outbuilding';                    // furniture, LED trim, outbuilding parts: drawn whole, never part of the building cut (ADR 0057)
-      const key = `${extra ? 'x' : 'b'}|${s.material.id}|${s.castShadow ? 1 : 0}${s.receiveShadow ? 1 : 0}|${g.index ? 'i' : 'n'}${g.attributes.uv1 ? 'l' : ''}${g.attributes.aLm ? 's' : ''}`;
+      const key = `${extra ? 'x' : 'b'}|${s.material.id}|${s.castShadow ? 1 : 0}${s.receiveShadow ? 1 : 0}|${g.index ? 'i' : 'n'}${g.attributes.uv1 ? 'l' : ''}${g.attributes.aLm ? 's' : ''}${g.attributes.aRl ? 'r' : ''}${g.attributes.aGr ? 'g' : ''}`;
       if (!buckets.has(key)) buckets.set(key, { extra, material: s.material, cast: s.castShadow, receive: s.receiveShadow, geoms: [] });
       buckets.get(key).geoms.push(g);
     }

@@ -45,7 +45,7 @@ export function orderRooms(rooms, levelOrder, galleryRoomIds = [], start = null,
  * opts: topY (the building's top, metres), dwell (s), minS/maxS (fly duration limits), sway (radians of the slow pan while in a room).
  * Returns { stops, segments:[{kind:'dwell'|'fly', t0, t1, stop|from,to}], duration, starts:[t of each stop's dwell] }.
  */
-export function buildTimeline(stops, { topY = 8, dwell = 3.5, minS = 3.5, maxS = 8, sway = 0.32 } = {}) {
+export function buildTimeline(stops, { topY = 8, dwell = 3.5, minS = 3.5, maxS = 8, sway = 0.32, flights = true } = {}) {
   const segments = [], starts = [];
   let t = 0;
   stops.forEach((s, i) => {
@@ -58,10 +58,24 @@ export function buildTimeline(stops, { topY = 8, dwell = 3.5, minS = 3.5, maxS =
       t += dur;
     }
     starts.push(t);
-    segments.push({ kind: 'dwell', t0: t, t1: t + dwell, stop: i });
-    t += dwell;
+    const lead = flights && s.flight ? s.flight.seconds : 0;                 // a stop with its own slow arrival (the front of the house) takes that much longer
+    segments.push({ kind: 'dwell', t0: t, t1: t + lead + dwell, stop: i, ...(lead ? { lead } : {}) });
+    t += lead + dwell;
   });
   return { stops, segments, starts, duration: t, sway };
+}
+
+/** The slow arrival (ADR 0082): from beside the front, a little above head height, round to the arrival point. `eye` and `yaw` are the stop's own; the flight ends there. */
+export function arrivalFlight(eye, yaw, { side = 6.5, up = 2.4, back = 3.5, look = 7, seconds = 9 } = {}) {
+  const f = yawDir(yaw), right = [-f[2], 0, f[0]], at = (r, u, b) => [eye[0] + right[0] * r - f[0] * b, eye[1] + u, eye[2] + right[2] * r - f[2] * b];
+  return { seconds, from: at(side, up, back * 0.4), c1: at(side * 0.55, up * 1.05, back * 1.5), c2: at(side * 0.05, up * 0.55, back * 1.2), target: [eye[0] + f[0] * look, eye[1] + 1.1, eye[2] + f[2] * look] };
+}
+
+/** The endless slow drift in front of the house behind the start menu: a gentle swing from side to side, always looking at the house. t in seconds. */
+export function frontDrift(t, { eye, yaw, look = 7, side = 4.2, period = 64 }) {
+  const f = yawDir(yaw), right = [-f[2], 0, f[0]], a = (t / period) * Math.PI * 2, r = Math.sin(a) * side, b = 2.6 + 0.9 * Math.cos(a * 0.5), u = 0.75 + 0.55 * Math.sin(a * 0.5 + 0.6);
+  const pos = [eye[0] + right[0] * r - f[0] * b, eye[1] + u, eye[2] + right[2] * r - f[2] * b], tgt = [eye[0] + f[0] * look, eye[1] + 1.2, eye[2] + f[2] * look];
+  return { pos, dir: norm(v3.sub(tgt, pos)) };
 }
 
 const bez = (p0, p1, p2, p3, k) => {
@@ -75,7 +89,11 @@ export function sampleTimeline(tl, t) {
   const tt = clamp(t, 0, tl.duration);
   const seg = tl.segments.find((s) => tt >= s.t0 && tt <= s.t1) ?? tl.segments[tl.segments.length - 1];
   if (seg.kind === 'dwell') {
-    const s = tl.stops[seg.stop], k = (tt - seg.t0) / (seg.t1 - seg.t0);
+    const s = tl.stops[seg.stop], lead = seg.lead ?? 0, k = Math.max(0, (tt - seg.t0 - lead) / (seg.t1 - seg.t0 - lead));
+    if (tt - seg.t0 < lead) {
+      const q = smooth((tt - seg.t0) / lead), pos = bez(s.flight.from, s.flight.c1, s.flight.c2, s.eye, q);
+      return { phase: 'dwell', stop: seg.stop, pos, dir: blendDir(norm(v3.sub(s.flight.target, pos)), yawDir(s.yaw - tl.sway), smoothstep(0.55, 1, q)), cutLevel: null, inside: false };
+    }
     const yaw = s.yaw + tl.sway * Math.sin((k - 0.5) * Math.PI);               // a slow pan, centred on the room's own viewing direction
     return { phase: 'dwell', stop: seg.stop, pos: s.eye, dir: yawDir(yaw), cutLevel: null, inside: s.level !== null };
   }

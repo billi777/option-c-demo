@@ -30,5 +30,5 @@ export function setupHelp({ plain, touch, closeOthers = () => {}, levels = [] })
   for (const id of ['help-close', 'help-go']) $(id).addEventListener('click', () => toggle(false));
   let seen = true;
   try { seen = localStorage.getItem(SEEN_KEY) === '1'; } catch { /* treat as seen: never a card on every single visit */ }
-  return { toggle, get open() { return !card.hidden; }, first: () => { if (opensByItself({ seen, plain })) toggle(true); } };
+  return { toggle, been: seen, get open() { return !card.hidden; }, first: () => { if (opensByItself({ seen, plain })) toggle(true); } };
 }
