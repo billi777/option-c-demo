@@ -1058,7 +1058,7 @@ async function main() {
   const realNote = (text, back = false) => { const n = $('perf-note'); if (!n) return; n.querySelector('span').textContent = text; $('perf-back').hidden = !back; n.hidden = !text; clearTimeout(realNote.t); if (text) realNote.t = setTimeout(() => { n.hidden = true; }, 12000); };
   const loadReal = () => (realBusy ??= (async () => {
     if (!defs.realistic || touch) return false; realNote('Preparing the Realistic light...'); await bake?.ready; await new Promise((r) => setTimeout(r, 30));
-    try { const { createRealistic } = await import('./realistic.js'); real = await createRealistic({ url: new URL('realistic/index.json', url), renderer, scene, meshes, outbuildings: obs, manifest: m, light, leds, strips, mats, furn, outside: () => [scene.getObjectByName('exterior'), scene.getObjectByName('neighbours'), ground], roots: () => [furn.root, ...(obs?.items ?? []).map((i) => i.group)] }); light.real = real; window.__dsgViewer.real = real; realNote(''); return true; } catch (e) { console.warn('Realistic:', e.message); return false; }
+    try { const { createRealistic } = await import('./realistic.js'); real = await createRealistic({ url: new URL('realistic/index.json', url), renderer, scene, meshes, outbuildings: obs, manifest: m, light, leds, strips, mats, furn, outside: () => [scene.getObjectByName('exterior'), scene.getObjectByName('neighbours'), ground], roots: () => [furn.root, ...(obs?.items ?? []).map((i) => i.group)] }); light.real = real; window.__dsgViewer.real = real; if (q.get('still') !== '0') real.startStill(camera); realNote(''); return true; } catch (e) { console.warn('Realistic:', e.message); return false; }
   })());
   const setReal = (on) => { real.set(on); refreshFinishes(); real.attachAll(); batcher.setSources(batcher.sources); light.invalidate(); light.requestRender(400); };
   /** The baked light belongs to the house as designed, with its roof on: a floor opened from above is drawn in High, whose light suits an open box. With pieces moved, rooms emptied, less furniture or a headset on, High takes over until that is undone. */
@@ -1456,7 +1456,7 @@ async function main() {
     if (nightOn) light.setInside(dollhouse || inRoom, camera.position);       // ADR 0043: lit rooms vs the garden, both tiers
     else if (tour?.active) light.setInside(tour.inside, camera.position);     // the tour is inside only while it dwells in a room (ADR 0051)
     else light.setInside(!!held || (mode === 'walk' && !fly), camera.position);
-    if (scenery?.update(nightOn, inRoom, cut !== null)) light.requestRender();
+    if (scenery?.update(nightOn, inRoom, cut !== null, !!light.real?.on)) light.requestRender();
     dampGround(inRoom);
     if (batcher.update()) light.requestRender(100);
     if (leds?.update(camera.position)) light.requestRender();
@@ -1468,6 +1468,7 @@ async function main() {
     if (frame) real?.mirror(camera);
     if (frame) { light.render(frame.moving); renders++; }
     else if (vrCtl?.active) { light.render(true); renders++; }       // a headset needs a frame every refresh (ADR 0055)
+    if (real?.still?.tick(camera, !!frame && !frame.ambient, tour?.active || dollhouse || cut !== null ? null : real.state.inside ? 'in' : 'out')) { light.render(false); renders++; }      // standing still: the picture turns into a photograph (ADR 0101)
     minimap?.update();
     tour?.afterRender();
     measure.update();

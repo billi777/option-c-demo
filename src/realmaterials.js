@@ -24,19 +24,20 @@ function grainy(S, base, oct, seed, amp, toneAmp) { const a = tilingNoise(S, bas
 // kind: which picture, its size in metres, how deep, how much its tone shows, and the sheen of cloth at a grazing angle
 const KINDS = {
   sofa: { map: 'coarse', size: 0.26, bump: 1.6, tone: 1, sheen: 0.35 }, cloth: { map: 'fine', size: 0.11, bump: 1.0, tone: 0.8, sheen: 0.30 }, linen: { map: 'fine', size: 0.15, bump: 1.2, tone: 1, sheen: 0.12 }, shade: { map: 'fine', size: 0.12, bump: 0.6, tone: 0.9, sheen: 0 },
-  wool: { map: 'wool', size: 0.22, bump: 2.2, tone: 1, sheen: 0.25 }, paint: { map: 'paint', size: 0.55, bump: 0.10, tone: 0.10, sheen: 0 }, plain: { map: 'paint', size: 0.4, bump: 0.035, tone: 0.06, sheen: 0 }, render: null,
+  wool: { map: 'wool', size: 0.22, bump: 2.2, tone: 1, sheen: 0.25 }, paint: { map: 'paint', size: 0.55, bump: 0.10, tone: 0.10, sheen: 0 }, plain: { map: 'paint', size: 0.4, bump: 0.035, tone: 0.06, sheen: 0 }, render: { map: 'sand', size: 0.42, bump: 0.7, tone: 0.16, sheen: 0 },
 };
 export function detailKind(id, f) {
   if (!f) return null;
   if (/lamp_shade/.test(id)) return 'shade'; if (/sofa|headboard|upholster|charcoal|cushion_sage|cushion_rust/.test(id)) return 'sofa'; if (/linen|curtain/.test(id)) return 'linen'; if (/rug|wool|carpet/.test(id)) return 'wool';
+  if (f.family === 'render') return 'render';
   if (f.family === 'fabric') return 'cloth'; if (f.family === 'paint') return /trim|door/.test(id) ? 'plain' : 'paint'; if (f.family === 'door' || f.family === 'cabinet') return 'plain';
   return null;
 }
 let maps = null;
 export function detailFor(id, f) {
   const kind = detailKind(id, f), k = KINDS[kind]; if (!k) return null;
-  maps ??= { coarse: weave(1024, 96, 11, 1), fine: weave(512, 72, 12, 0.5), wool: grainy(256, 40, 2, 13, 1.6, 0.7), paint: grainy(512, 60, 3, 14, 1.2, 0.5) };
-  return { kind, tint: new THREE.Color(f.color), flat: f.family === 'paint', uniforms: { uRdMap: { value: maps[k.map] }, uRd: { value: new THREE.Vector4(1 / k.size, k.bump, k.tone, k.sheen) } } };
+  maps ??= { coarse: weave(1024, 96, 11, 1), fine: weave(512, 72, 12, 0.5), wool: grainy(256, 40, 2, 13, 1.6, 0.7), paint: grainy(512, 60, 3, 14, 1.2, 0.5), sand: grainy(512, 84, 3, 15, 2.0, 0.6) };
+  return { kind, tint: new THREE.Color(f.color), flat: f.family === 'paint' || f.family === 'render', uniforms: { uRdMap: { value: maps[k.map] }, uRd: { value: new THREE.Vector4(1 / k.size, k.bump, k.tone, k.sheen) } } };
 }
 export const DETAIL_PARS = `
 uniform sampler2D uRdMap; uniform vec4 uRd;

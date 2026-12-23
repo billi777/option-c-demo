@@ -22,7 +22,7 @@ function pushQuad(pos, nor, a, b, c, d, n) {
 }
 
 /** Strip: trim (a frame 4 mm wider than the diffuser) and a diffuser quad; surface mounts also get shallow sides. */
-function stripGeometry(el) {
+export function stripGeometry(el) {
   const p0 = v3(el.p0), p1 = v3(el.p1), n = v3(el.n).normalize();
   const d = p1.clone().sub(p0);
   const L = d.length();
@@ -67,7 +67,7 @@ function discGeometry(el, segments = 20) {
   return { trim, glow };
 }
 
-function toGeometry(parts) {
+export function toGeometry(parts) {
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.Float32BufferAttribute(parts.pos, 3));
   g.setAttribute('normal', new THREE.Float32BufferAttribute(parts.nor, 3));

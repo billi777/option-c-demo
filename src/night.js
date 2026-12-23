@@ -268,13 +268,13 @@ export function createNightScenery(scene, meshes, elements, entrance = null) {
     return { root, glow, wash };
   };
   return {
-    update(on, indoors, floorCut) {
+    update(on, indoors, floorCut, real = false) {
       if (!on && !built) return false;
       built ??= build();
-      const show = on && !floorCut, windows = show && !indoors;
-      const changed = built.root.visible !== show || (!!built.glow && built.glow.visible !== windows);
+      const show = on && !floorCut, windows = show && !indoors, wash = !(real && indoors);      // Realistic: the painted wash hangs before the window like a sunset when seen from the room behind it
+      const changed = built.root.visible !== show || (!!built.glow && built.glow.visible !== windows) || (!!built.wash && built.wash.visible !== wash);
       built.root.visible = show;
-      if (built.glow) built.glow.visible = windows;
+      if (built.glow) built.glow.visible = windows; if (built.wash) built.wash.visible = wash;
       return changed;
     },
   };

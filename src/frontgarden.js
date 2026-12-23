@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 
 const SURFACE = { concrete: 0x877c6b, gravel: 0xffffff, grey: 0x7a7873, pavement: 0x5d5b57, kerb: 0x8f8b82, road: 0x474644, stamped: 0x877c6b, border: 0x4a4947 };
-const PART = { brick: 0xffffff, black: 0x1d1f21, red: 0x8f1420, green: 0x2f5a35, blue: 0x27466f, brown: 0x5a4030, white: 0xe9e9e6 };
+export const PART = { brick: 0xffffff, black: 0x1d1f21, red: 0x8f1420, green: 0x2f5a35, blue: 0x27466f, brown: 0x5a4030, white: 0xe9e9e6 };
 
 // tarmac and concrete seen close: packed stone chips in a darker binder. Light enough for the surface's own colour to carry it.
 const speckle = (g, S, r) => {
@@ -61,6 +61,16 @@ export const onFrontGarden = (fg, x, z, margin = 0) => {
   return (fg?.surfaces ?? []).some((s) => at.some(([dx, dz]) => inside(x + dx, z + dz, s.polygon)));
 };
 
+/** One flat surface as a thin slab, coloured by its kind. */
+export function surfaceShape(s, gy) {
+  const shape = new THREE.Shape(s.polygon.map((p) => new THREE.Vector2(p[0], -p[2])));
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: s.top_m, bevelEnabled: false });       // the texture follows the plan in metres
+  geo.rotateX(-Math.PI / 2); geo.translate(0, gy, 0);
+  const uv = geo.attributes.uv;
+  for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.6, uv.getY(i) / 1.6);
+  return tint(geo, SURFACE[s.kind] ?? SURFACE.grey);
+}
+
 /** deps: the exterior's seeded random source and texture maker; `siteMaterial('driveway')` = { finish, material } of the property's Driveway choice, or
  *  null when it has none (a stamped surface is then plain concrete). Adds the meshes to `root`. */
 export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep, siteMaterial = null, weather = (m) => m }) {
@@ -75,14 +85,7 @@ export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep,
     root.add(mesh);
     return mesh;
   };
-  const surface = (s) => {
-    const shape = new THREE.Shape(s.polygon.map((p) => new THREE.Vector2(p[0], -p[2])));
-    const geo = new THREE.ExtrudeGeometry(shape, { depth: s.top_m, bevelEnabled: false });       // the texture follows the plan in metres
-    geo.rotateX(-Math.PI / 2); geo.translate(0, gy, 0);
-    const uv = geo.attributes.uv;
-    for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) / 1.6, uv.getY(i) / 1.6);
-    return tint(geo, SURFACE[s.kind] ?? SURFACE.grey);
-  };
+  const surface = (s) => surfaceShape(s, gy);
   const style = siteMaterial?.('driveway') ?? null, styled = (s) => style && s.kind === 'stamped';
   add(fg.surfaces.filter((s) => s.kind !== 'gravel' && !styled(s)).map(surface), weather(material(speckle, 71)), false);
   const gravel = fg.surfaces.filter((s) => s.kind === 'gravel');

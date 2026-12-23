@@ -294,7 +294,7 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high', sit
     stats.trees = standing.length;
     if (cfg.backdrop !== false) root.add(keepOutOfAO(treeline({ high, keep, centre, groundY: gy })));
   }
-  siteMap.finish();
+  siteMap.finish(); root.userData.site = u;
   if (high) root.add(keepOutOfAO(grassBlades(u, { count: touch ? 6000 : 26000, radius: touch ? 5.5 : 8.5, groundY: gy, keep })));
   frame.traverse((o) => { o.matrixAutoUpdate = true; });
   root.updateMatrixWorld(true);

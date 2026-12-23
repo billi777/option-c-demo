@@ -306,11 +306,11 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
       return { sky: t.map((x) => x + (grey - x) * 0.35), day: w.map((x) => x * (1 - low)), low: w.map((x) => x * low) };
     },
     /** The sky as a light for what stands outside (ADR 0097): [its picture, its strength]. */
-    outdoorLight: () => (night ? [envNeutral, 0.015] : [envTex, SETTINGS[tier].sky]),
+    outdoorLight: () => (night ? [envNeutral, 0.05] : [envTex, SETTINGS[tier].sky]),
     /** Another part takes over how reflections, exposure and shade are worked out while the Realistic setting is on. */
     real: null,
     /** Realistic has its corners shaded already: the screen-space shading keeps only the smallest gaps, without dark rims round lamps and curtains. */
-    realLook(on) { if (!aoPass) return; const mt = ctl.real?.meter; if (mt) { if (!composer.passes.includes(mt)) composer.insertPass(mt, composer.passes.indexOf(bloomPass)); mt.enabled = on; } aoPass.updateGtaoMaterial(on ? { radius: 0.14, distanceExponent: 1.4, thickness: 0.35, scale: 1.0, samples: AO_SAMPLES } : { radius: 0.5, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: AO_SAMPLES }); aoPass.blendIntensity = on ? 0.45 : TUNE.ao ?? LOOK.ao ?? 0.9; if (!on) { renderer.toneMappingExposure = exposure(); ctl.setBloom(bloomStrength); probe.dirty = true; if (night || tier === 'performance' || !probe.env || !probe.inside) useSky(); else applyProbe(); } },
+    realLook(on) { if (!aoPass) return; const mt = ctl.real?.meter; if (mt) { if (!composer.passes.includes(mt)) composer.insertPass(mt, composer.passes.indexOf(bloomPass)); mt.enabled = on; } const sp = ctl.real?.still?.pass; if (sp && !composer.passes.includes(sp)) composer.insertPass(sp, composer.passes.indexOf(bloomPass)); aoPass.updateGtaoMaterial(on ? { radius: 0.14, distanceExponent: 1.4, thickness: 0.35, scale: 1.0, samples: AO_SAMPLES } : { radius: 0.5, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: AO_SAMPLES }); aoPass.blendIntensity = on ? 0.45 : TUNE.ao ?? LOOK.ao ?? 0.9; if (!on) { renderer.toneMappingExposure = exposure(); ctl.setBloom(bloomStrength); probe.dirty = true; if (night || tier === 'performance' || !probe.env || !probe.inside) useSky(); else applyProbe(); } },
     outsideExposure() { return night ? 1.0 : SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight)) * skyNow().out * dusk() * (skyNow() === EVENING_SKY ? 1.35 : 1); },
     sun, hemi, probe,
     get quality() { return quality; },          // legacy id: 'mobile' | 'desktop'
@@ -418,9 +418,9 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
       if (moved) touchedAt = now;
       const live = ambient(now, moved || settling || frames > 0 || owed);
       if (!(moved || settling || frames > 0 || owed || live)) return null;
-      if (frames > 0) frames--;
+      const had = frames > 0; if (had) frames--;
       if (rested) atRest = true;
-      return { moving: !rested };
+      return { moving: !rested, ambient: !(moved || settling || had || owed) };
     },
     /** Tell the lighting whether the camera is inside the building (walk / held room view) and where it is. */
     setInside(inside, pos) {

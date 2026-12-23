@@ -66,13 +66,15 @@ float underCabinet(vec3 p, vec3 nrm) {
     m.customProgramCacheKey = () => `${key ? key() : ''}|uc${n}`;
     return m;
   };
-  const state = { level: 0, shown: true };
-  const apply = () => { const v = state.shown ? state.level : 0; u.uUcLight.value.set(colour.r, colour.g, colour.b).multiplyScalar(v * 1.15); return v; };
+  const state = { level: 0, shown: true, gain: 1 };
+  const apply = () => { const v = state.shown ? state.level : 0; u.uUcLight.value.set(colour.r, colour.g, colour.b).multiplyScalar(v * 1.15 * state.gain); return v; };
   return {
     runs, attach, uniforms: u,
     get level() { return state.shown ? state.level : 0; },
     /** 0..1, the LED slider's own value: off with the LEDs, dimmed with them. */
     setLevel(v) { state.level = Math.max(0, Math.min(1, v)); return apply(); },
+    /** How strong against the room's other light: 1, but less in the Realistic setting, where the other lamps have their true strength (ADR 0101). */
+    setGain(k) { state.gain = k; return apply(); },
     /** The strips themselves are furniture: hidden furniture gives no light. */
     setShown(on) { state.shown = !!on; return apply(); },
   };

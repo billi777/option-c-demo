@@ -138,7 +138,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
           const g = turnGrain(partsGeometry(mb.parts, mobile ? 0 : 1), pose(mb.it)).applyMatrix4(m4);
           g.computeBoundingBox();
           geoms.push(g);
-          members.push({ asset: mb.asset, id: mb.it.id, box: g.boundingBox.clone() });
+          members.push({ asset: mb.asset, id: mb.it.id, box: g.boundingBox.clone(), corners: g.index.count });
         }
         if (!geoms.length) continue;
         const geom = geoms.length === 1 ? geoms[0] : mergeGeometries(geoms, false);
