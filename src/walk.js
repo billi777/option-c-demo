@@ -27,6 +27,8 @@ export class WalkControls {
     this.pitch = 0;
     this.vy = 0;
     this.enabled = false;
+    this.mouseFree = () => false;      // a tool that needs the pointer says true: a click then never locks it, a drag still looks round
+    this.carrying = false;             // something is being dragged along: the view stays still
     this.keys = new Set();
     this.stick = { x: 0, y: 0 };
     this.ray = new THREE.Raycaster();
@@ -53,13 +55,13 @@ export class WalkControls {
     };
     // Desktop: pointer lock when available, else drag to look.
     this.dom.addEventListener('click', () => {
-      if (this.enabled && !this.isTouch && this.dom.requestPointerLock) this.dom.requestPointerLock();
+      if (this.enabled && !this.isTouch && !this.mouseFree() && this.dom.requestPointerLock) this.dom.requestPointerLock()?.catch?.(() => { /* refused by the browser: dragging still looks round */ });
     });
     let drag = null;
     this.dom.addEventListener('mousedown', (e) => { if (this.enabled) drag = { x: e.clientX, y: e.clientY }; });
     window.addEventListener('mouseup', () => { drag = null; });
     window.addEventListener('mousemove', (e) => {
-      if (!this.enabled) return;
+      if (!this.enabled || this.carrying) return;
       if (document.pointerLockElement === this.dom) look(e.movementX, e.movementY, 0.0022);
       else if (drag) { look(e.clientX - drag.x, e.clientY - drag.y, 0.005); drag = { x: e.clientX, y: e.clientY }; }
     });
@@ -93,7 +95,7 @@ export class WalkControls {
     }, { passive: false });
     const lookTouches = () => [...this.touches.values()].filter((v) => v.kind === 'look');
     this.dom.addEventListener('touchmove', (e) => {
-      if (!this.enabled) return;
+      if (!this.enabled || this.carrying) return;
       // Two look fingers = pinch (field of view); one look finger = look around.
       for (const t of e.changedTouches) {
         const s = this.touches.get(t.identifier);

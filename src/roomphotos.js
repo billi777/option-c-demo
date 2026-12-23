@@ -5,6 +5,7 @@
 // The photographs are SAVED visualisations: they never change with the live finishes, and say so.
 // Nothing here knows about any particular property: rooms, titles, cameras and the design configuration come from
 // the index file.
+import { orderPhotos } from './photo-order.js';
 import { entryPose, findWalkableSpot } from './walkspot.js';
 const PREFIX = '/room-photos/';
 const $el = (tag, cls, text) => {
@@ -66,14 +67,12 @@ export function configMismatch(saved, live) {
 export function setupRoomPhotos(deps, data) {
   const { THREE, camera, orbit, walk, canvas, getMode, setMode, setCut, levelOrder, getRoomId, getChoices, hold, release,
     manifest = null, setWalkFov = () => {}, walkFovRange = [55, 90], walkFovDefault = null, goToRoom = () => {}, goToStart = () => {},
-    roomName: houseRoomName, levelName = (id) => id, showOutbuildings = () => {} } = deps;
+    levelName = (id) => id, showOutbuildings = () => {} } = deps;
   const { idx, url } = data;
-  // the display order is the index order (the property's own ordering): exterior first, then floors from the ground up
-  const views = [...data.views];
-  const roomName = (id) => views.find((v) => v.room === id)?.room_name ?? houseRoomName(id);
+  // one walk round the house (photo-order.js): the arrows, the list, the counter and the start page all follow it
+  const { views, groups } = orderPhotos(data.views, manifest ?? {});
+  const groupOf = (v) => groups.find((g) => g.views.includes(v)), nameOf = (v) => groupOf(v).name;
   const q = new URLSearchParams(location.search);
-  const byRoom = new Map();
-  for (const v of views) byRoom.set(v.room, [...(byRoom.get(v.room) ?? []), v]);
 
   let activeId = null;
   let lastEntry = null;         // what the last Back to Explore did (position, direction, any adjustment)
@@ -151,39 +150,35 @@ export function setupRoomPhotos(deps, data) {
   // floor cut and Back to Explore always use where the camera is (`camera_room` / `camera_level`); the list and caption use the shown room.
   const camRoom = (v) => v.camera_room ?? v.room;
   const camLevel = (v) => v.camera_level ?? v.level;
-  const currentRoom = () => (activeId ? views.find((v) => v.id === activeId).room : (byRoom.has(getRoomId()) ? getRoomId() : null));
-  const levelKey = (v) => v.level;
-  const levelsInOrder = () => { const seen = []; for (const v of views) if (!seen.includes(levelKey(v))) seen.push(levelKey(v)); return seen; };
+  const currentGroup = () => (activeId ? groupOf(views.find((v) => v.id === activeId)) : groups.find((g) => g.key === getRoomId())) ?? null;
+  const heading = (g) => (g.key === 'front' ? 'Outside' : g.level === 'Exterior' ? 'Garden' : levelName(g.level));
   const fillThumbs = (el) => el.querySelectorAll('img[data-src]').forEach((t) => { t.src = t.dataset.src; t.removeAttribute('data-src'); });
   const render = () => {
-    const room = currentRoom();
+    const now = currentGroup();
     head.textContent = '';
-    head.append($el('b', '', room ? roomName(room) : 'Room photos'),
-      $el('div', 'muted', `${views.length} saved photographs, grouped by floor and room`));
+    head.append($el('b', '', now ? now.name : 'Room photos'),
+      $el('div', 'muted', `${views.length} saved photographs, a walk round the house`));
     list.textContent = '';
-    for (const lv of levelsInOrder()) {
-      const lvViews = views.filter((v) => levelKey(v) === lv);
-      list.appendChild($el('h4', '', levelName(lv)));
-      const rooms = [...new Set(lvViews.map((v) => v.room))];
-      for (const r of rooms) {
-        const g = $el('details', 'pv-room'); g.dataset.room = r;
-        g.open = r === room;
-        const sm = $el('summary', '', `${roomName(r)} (${byRoom.get(r).length})`);
-        g.appendChild(sm);
-        for (const v of byRoom.get(r)) {
-          const b = $el('button', 'pv-item'); b.dataset.view = v.id;
-          b.classList.toggle('active', v.id === activeId);
-          const t = $el('img'); t.alt = ''; t.width = 96; t.height = 54;   // no loading=lazy: a room's thumbnails are already fetched only when that room is open, and the browser's own deferral left an opened room below the fold unloaded
-          t.dataset.src = url(v.image.thumb);
-          const label = $el('span', '', v.title);
-          b.append(t, label);
-          b.onclick = () => open(v.id);
-          g.appendChild(b);
-        }
-        g.addEventListener('toggle', () => { if (g.open && thumbsLoaded.done) fillThumbs(g); });   // lazy: by room
-        list.appendChild(g);
-        if (g.open && thumbsLoaded.done) fillThumbs(g);
+    let head4 = null;
+    for (const gr of groups) {
+      if (heading(gr) !== head4) list.appendChild($el('h4', '', head4 = heading(gr)));
+      const g = $el('details', 'pv-room'); g.dataset.room = gr.key;
+      g.open = gr === now;
+      const sm = $el('summary', '', `${gr.name} (${gr.views.length})`);
+      g.appendChild(sm);
+      for (const v of gr.views) {
+        const b = $el('button', 'pv-item'); b.dataset.view = v.id;
+        b.classList.toggle('active', v.id === activeId);
+        const t = $el('img'); t.alt = ''; t.width = 96; t.height = 54;   // no loading=lazy: a room's thumbnails are already fetched only when that room is open, and the browser's own deferral left an opened room below the fold unloaded
+        t.dataset.src = url(v.image.thumb);
+        const label = $el('span', '', v.title);
+        b.append(t, label);
+        b.onclick = () => open(v.id);
+        g.appendChild(b);
       }
+      g.addEventListener('toggle', () => { if (g.open && thumbsLoaded.done) fillThumbs(g); });   // lazy: by room
+      list.appendChild(g);
+      if (g.open && thumbsLoaded.done) fillThumbs(g);
     }
     if (!list.querySelector('details.pv-room[open]')) {   // never an all-closed list: open the first room (its thumbnails load lazily)
       const first = list.querySelector('details.pv-room');
@@ -216,7 +211,7 @@ export function setupRoomPhotos(deps, data) {
   // ---------------------------------------------------------------- caption / image
   const showCaption = (v) => {
     const r = v.render ?? {};
-    capTitle.textContent = v.title.toLowerCase().startsWith(roomName(v.room).toLowerCase()) ? v.title : `${roomName(v.room)} · ${v.title}`;   // never repeat the room name
+    capTitle.textContent = v.title.toLowerCase().startsWith(nameOf(v).toLowerCase()) ? v.title : `${nameOf(v)} · ${v.title}`;   // never repeat the room name
     if (v.imported) {            // an image that is NOT a render of this model: say so, and never compare it with the live settings
       capSaved.textContent = `${v.imported.label} · ${v.imported.disclaimer}`;
       capSaved.title = v.imported.note ?? '';
@@ -279,7 +274,7 @@ export function setupRoomPhotos(deps, data) {
     tween = {
       t: 0,
       update(dt) {
-        this.t = Math.min(ms / 1000, this.t + dt);
+        this.t = Math.min(ms / 1000, this.t + Math.min(dt, 0.1));      // a hitch slows the flight, it never skips it
         const k = this.t / (ms / 1000);
         const e = k < 0.5 ? 4 * k * k * k : 1 - (-2 * k + 2) ** 3 / 2;
         camera.position.lerpVectors(p0, aim.position, e);
@@ -445,7 +440,7 @@ export function setupRoomPhotos(deps, data) {
   render();
   ready = true;
   const api = {
-    views, idx, open, close, ready: () => ready, update: (dt) => { if (tween) tween.update(dt); },
+    views, groups, idx, open, close, ready: () => ready, update: (dt) => { if (tween) tween.update(dt); },
     isActive: () => activeId, lastEntry: () => lastEntry, enterWalk, isMoving: () => !!tween, stage, img, caption, drawer, sidebar, box, showList, zoom: Z, zoomBy, resetZoom,
     imageShown: () => img.classList.contains('shown'), configMismatch: (saved) => configMismatch(saved, getChoices()),
     render,

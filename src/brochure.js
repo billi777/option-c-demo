@@ -7,6 +7,7 @@
 import { Pdf, textWidth, wrapText } from './pdf.js';
 import { drawAllFloors } from './floorplan.js';
 import { fmtArea, APPROX_NOTE } from './measure-math.js';
+import { counts, designLights, howMany } from './electrics-math.js';
 
 export const PAGE = { w: 841.89, h: 595.28 };
 const M = 30, INK = [0.12, 0.13, 0.15], MUTED = [0.4, 0.42, 0.45], ACCENT = [0.86, 0.5, 0.05], PAPER = [0.975, 0.97, 0.955];
@@ -63,7 +64,7 @@ const picture = (pdf, pg, img, x, y, w, h) => {
  *          windows (as for the floor plans), lighting: preset name | null }
  * Returns { bytes, pages }.
  */
-export function buildBrochurePdf({ manifest, date, cover = null, shots = [], design = [], windows = [], lighting = null }) {
+export function buildBrochurePdf({ manifest, date, cover = null, shots = [], design = [], windows = [], lighting = null, fixed = '' }) {
   const name = manifest.property?.name ?? 'House';
   const pdf = new Pdf({ title: `${name}: brochure (PRELIMINARY)`, date: `D:${date.replace(/-/g, '')}` });
   const N = 4, state = manifest.state_label ?? '';
@@ -121,12 +122,18 @@ export function buildBrochurePdf({ manifest, date, cover = null, shots = [], des
     const v = wrapText(r.value ?? 'As designed', colW - 175, 8.5, true)[0] ?? '';
     pg.text(v, x + 165, y, { size: 8.5, bold: true, color: INK });
   });
-  const noteY = tableTop - 26 - perCol * rowH;
+  if (fixed) pg.text(fixed, M, tableTop - 24 - perCol * rowH, { size: 8.5, color: INK });
+  const noteY = tableTop - 26 - perCol * rowH - (fixed ? 14 : 0);
   for (const [i, line] of wrapText('These are preview options in the 3D model, not a specification. Colours on screen and in print differ from real materials. ' +
     'The rooms are shown as modelled from preliminary drawings; check every size on site.', PAGE.w - 2 * M, 7.5).entries()) pg.text(line, M, noteY - i * 10, { size: 7.5, color: MUTED });
   footer(pg, { n: 4, of: N, date });
 
   return { bytes: pdf.save(), pages: N };
+}
+
+/** One line about the lights the design has built in: 'Built-in lights: 4 step lights, 2 TV backlights, 28 spotlights (10 in suggested places).' */
+export function lightsLine(manifest) {
+  const all = designLights(manifest.lighting, {}), n = counts(all), s = all.filter((l) => l.suggested).length, list = ['step_light', 'tv_light', 'spot'].filter((t) => n[t]).map((t) => howMany(t, n[t])); return list.length ? `Built-in lights: ${list.join(', ')}${s ? ` (${s} in suggested places)` : ''}.` : '';
 }
 
 const toJpeg = (canvas) => new Promise((res, rej) => canvas.toBlob((b) => (b ? b.arrayBuffer().then((a) => res(new Uint8Array(a)), rej) : rej(new Error('no picture'))), 'image/jpeg', 0.86));
@@ -165,7 +172,7 @@ export function setupBrochure(deps) {
       deps.setView(view);
       deps.toast('Making the brochure: 8 of 8');
       const date = new Date().toISOString().slice(0, 10);
-      const out = buildBrochurePdf({ manifest: deps.manifest, date, cover, shots, design: deps.designRows(), windows: deps.windows(), lighting: deps.lighting() });
+      const out = buildBrochurePdf({ manifest: deps.manifest, date, cover, shots, design: deps.designRows(), windows: deps.windows(), lighting: deps.lighting(), fixed: lightsLine(deps.manifest) });
       last = { bytes: out.bytes, shots: shots.length, name: `${deps.manifest.property?.id ?? 'house'}-brochure-${date}.pdf` };
       if (download) {
         const url = URL.createObjectURL(new Blob([out.bytes], { type: 'application/pdf' }));

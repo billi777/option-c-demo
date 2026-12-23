@@ -145,7 +145,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   let lastMode = null;
   const updateVisibility = () => {
     const m = getMode();
-    if (m !== lastMode) { lastMode = m; btn.disabled = m !== 'orbit'; btn.title = m === 'orbit' ? 'Move, rotate, swap or remove furniture as a separate Option 2' : 'Edit layout works in the Drone view'; if (m !== 'orbit' && editing) setEditing(false); }         // the furniture mode and the floor cut apply to Option 2's items exactly as to the approved ones
+    if (m !== lastMode) { lastMode = m; btn.disabled = q$('#lo-edit').disabled = m !== 'orbit'; btn.title = m === 'orbit' ? 'Move, rotate, swap or remove furniture as a separate Option 2' : 'Edit layout works in the Drone view'; if (m !== 'orbit' && editing) setEditing(false); }         // the furniture mode and the floor cut apply to Option 2's items exactly as to the approved ones
     const mode = furn.root.userData.mode ?? 'off', lv = furn.getLevels(), empty = !!furn.root.userData.empty, k = `${mode}|${lv?.join()}|${view}|${objs.size}|${empty}`;
     const deps = `${mode}|${view}|${empty}`;
     if (deps !== ownDeps) { ownDeps = deps; syncOwn(); }          // own items: what they can hit changed (the furniture shown)

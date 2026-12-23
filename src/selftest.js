@@ -41,6 +41,9 @@ function simulate(walk, seconds, onStep) {
 
 const yawOf = (dx, dz) => Math.atan2(-dx, -dz);   // walk.js: forward = (-sin yaw, 0, -cos yaw)
 
+/** Does a flight that leaves this opening's level run through it: along its normal, inside its width, starting on one side and ending on the other? Pure. */
+export const flightThrough = (o, stairs) => (stairs ?? []).some((t) => { if (t.from_level !== o.level) return false; const [nx, , nz] = o.normal, at = (p) => [(p[0] - o.center[0]) * nx + (p[2] - o.center[2]) * nz, Math.abs((p[0] - o.center[0]) * -nz + (p[2] - o.center[2]) * nx)], a = at(t.start), b = at(t.end); return a[0] * b[0] < 0 && Math.max(a[1], b[1]) < o.width_m / 2; });
+
 export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walkFov, eyeHeight }) {
   const solid = new Set(['wall', 'gable', 'dormer_cheek', 'glazing']);
   const walls = meshes.filter((o) => solid.has(o.userData.dsg?.kind) && !o.userData.dsg.ghost);
@@ -119,15 +122,19 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
     const c = new THREE.Vector3(...o.center);
     const n = new THREE.Vector3(...o.normal).normalize();
     const axis = new THREE.Vector3(-n.z, 0, n.x);
+    // a leaf of this door that stands parked in its own opening is looked past, frame as well as glass: the floor must still be under it. A flight of stairs that runs through the opening
+    // (from this level, along its normal) has its treads for a floor there; anywhere else a stair in a doorway is a fault
+    const flight = flightThrough(o, manifest.stairs), own = (m) => m.userData.dsg?.kind === 'window_frame' && m.name.startsWith(o.id);
     // threshold: every sample across the wall thickness and the clear width is slab at this level
     for (let a = -o.width_m / 2 + 0.08; a <= o.width_m / 2 - 0.08 + 1e-9; a += (o.width_m - 0.16) / 4) {
       for (let s = -o.thickness_m / 2 + 0.01; s <= o.thickness_m / 2 - 0.01 + 1e-9; s += (o.thickness_m - 0.02) / 4) {
         const p = c.clone().addScaledVector(axis, a).addScaledVector(n, s);
         ray.set(new THREE.Vector3(p.x, p.y + 1.0, p.z), DOWN);
         ray.far = 50;
-        const first = ray.intersectObjects(meshes.filter((m) => m.visible && m.userData.dsg?.kind !== 'glazing'), false)[0];
+        const first = ray.intersectObjects(meshes.filter((m) => m.visible && m.userData.dsg?.kind !== 'glazing' && !own(m)), false)[0];
         thresholds++;
         const k = first?.object.userData.dsg?.kind;
+        if (flight && k === 'stair' && first.point.y > p.y - 0.02 && first.point.y < p.y + 1.0) continue;
         if (!first || !['slab', 'floor'].includes(k) || Math.abs(first.point.y - p.y) > 0.02) {
           fail(`door ${o.id}: threshold at (${p.x.toFixed(2)}, ${p.z.toFixed(2)}) shows ${first ? k : 'nothing'} FAIL`);
         }
@@ -140,6 +147,7 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
       const to = c.clone().addScaledVector(n, -side * back);
       const toHit = groundHit(to.x, to.z, to.y + 0.45);
       if (!slabUnder(from, null) || !toHit) { results.push('-'); continue; }
+      if (flight) { const step = groundHit(from.x, from.z, from.y + 1.6); if (step && step.point.y > from.y) from.y = step.point.y; }      // on the stair's side one stands on a tread, not in it
       walk.setPose(from, yawOf(-side * n.x, -side * n.z));
       // walk through and stop just past the far face (beyond it may be an open stairwell)
       let minY = walk.feet.y;

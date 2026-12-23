@@ -5,13 +5,13 @@ import * as THREE from 'three';
 import { unwrap } from './lightuv.js';
 import { meanLinear } from './materials.js';
 import { detailFor, DETAIL_PARS } from './realmaterials.js';
-import { accents, treads } from './accents.js';
-import { stripGeometry, toGeometry } from './leds.js';
+import { treads } from './treads.js';
 import { dressed, readPieces } from './softpieces.js';
 import { partsGeometry } from './partmesh.js';
 import { levers } from './levers.js';
 import { realFront } from './realfront.js';
-import { around, closeYards } from './realaround.js';
+import { createOutlook, streetTrees, unseen } from './outlook.js';
+import { around } from './realaround.js';
 import { PART, onFrontGarden } from './frontgarden.js';
 import { createStill } from './still.js';
 import { weathered } from './lawn.js';
@@ -69,6 +69,12 @@ export function litMeshes(meshes, outbuildings, furn = null, assets = null) {
   return out;
 }
 
+/** Where rain runs off: every sill outside as [middle x, middle z, underside, half its length], the length negative for one that lies along z. */
+export function sillsOf(meshes) {
+  const out = [], b = new THREE.Box3(); for (const o of meshes) if (/sill/.test(`${o.userData.surface} ${o.userData.dsg?.kind}`) && out.length < 16) { b.setFromObject(o); const x = b.max.x - b.min.x, z = b.max.z - b.min.z; if (Math.max(x, z) > 0.2) out.push(new THREE.Vector4((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2, b.min.y, x > z ? x / 2 : -z / 2)); }
+  while (out.length < 16) out.push(new THREE.Vector4()); return out;
+}
+
 const PARS = `
 varying vec4 vRl; varying vec3 vRw; varying float vOc; varying float vPg;
 uniform sampler2D uRlMap; uniform highp sampler3D uRlR, uRlG, uRlB; uniform vec3 uRlMin, uRlDim, uRlBoxLo, uRlBoxHi, uRlEye; uniform float uRlMode, uRlGlow, uRlCell, uRlRoomE, uRlBox; uniform vec3 uRlShade, uRlTint; uniform vec4 uRlBulb[16]; uniform sampler2D uRlMir, uRlMirD; uniform mat4 uRlMirM, uRlMirInv; uniform float uRlPlane, uRlMirOn; uniform vec2 uRlMirPx;
@@ -123,8 +129,8 @@ export async function createRealistic({ url, renderer, scene, meshes, outbuildin
   const L0 = new Float32Array(n * D), dirs = new Float32Array(n * D * 3);
   for (let c = 0; c < D; c++) for (let i = 0; i < n; i++) { const v = probes[c * 4 * n + i] / 255, L = v * v * v * v * index.probes.max[c]; L0[c * n + i] = L; for (let k = 0; k < 3; k++) dirs[(c * n + i) * 3 + k] = (probes[(c * 4 + 1 + k) * n + i] - 127.5) / 127.5 * L * 1.7321; }
 
-  const u = { uRlMap: { value: target.texture }, uRlR: { value: vols[0] }, uRlG: { value: vols[1] }, uRlB: { value: vols[2] }, uRlMin: { value: new THREE.Vector3(...index.grid.min) }, uRlDim: { value: new THREE.Vector3(nx, ny, nz) }, uRlCell: { value: index.grid.cell }, uRlRoomE: { value: 0.1 }, uRlBox: { value: 0 }, uRlBoxLo: { value: new THREE.Vector3() }, uRlBoxHi: { value: new THREE.Vector3() }, uRlEye: { value: new THREE.Vector3() }, uRlShade: { value: new THREE.Vector3() }, uRlBulb: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, -99, 0, 1)) }, uRlMir: { value: null }, uRlMirD: { value: null }, uRlMirM: { value: new THREE.Matrix4() }, uRlMirInv: { value: new THREE.Matrix4() }, uRlPlane: { value: 0 }, uRlGlow: { value: 2 }, uRlMode: { value: 0 }, uRlMirOn: { value: 0 }, uRlMirPx: { value: new THREE.Vector2(1, 1) } };
-  const state = { on: false, dirty: true, last: 0, exposure: 1, want: 1, key: '', least: 0.04, most: 2.4 };      // the meter may move the exposure this far from what the light in the room asks for: glowing lamps are drawn against the exposure, so without limits the two could chase each other
+  const u = { uRlMap: { value: target.texture }, uRlR: { value: vols[0] }, uRlG: { value: vols[1] }, uRlB: { value: vols[2] }, uRlMin: { value: new THREE.Vector3(...index.grid.min) }, uRlDim: { value: new THREE.Vector3(nx, ny, nz) }, uRlCell: { value: index.grid.cell }, uRlRoomE: { value: 0.1 }, uRlSill: { value: sillsOf(meshes) }, uRlBox: { value: 0 }, uRlBoxLo: { value: new THREE.Vector3() }, uRlBoxHi: { value: new THREE.Vector3() }, uRlEye: { value: new THREE.Vector3() }, uRlShade: { value: new THREE.Vector3() }, uRlBulb: { value: Array.from({ length: 16 }, () => new THREE.Vector4(0, -99, 0, 1)) }, uRlMir: { value: null }, uRlMirD: { value: null }, uRlMirM: { value: new THREE.Matrix4() }, uRlMirInv: { value: new THREE.Matrix4() }, uRlPlane: { value: 0 }, uRlGlow: { value: 2 }, uRlMode: { value: 0 }, uRlMirOn: { value: 0 }, uRlMirPx: { value: new THREE.Vector2(1, 1) } };
+  const state = { on: false, dirty: true, last: 0, exposure: 1, want: 1, key: '', show: 0, least: 0.04, most: 2.4 };      // the meter may move the exposure this far from what the light in the room asks for: glowing lamps are drawn against the exposure, so without limits the two could chase each other
 
   // ---- the faces' places on the light map
   let placed = false; const joints = new Map(), faces = new Map();
@@ -168,13 +174,15 @@ export async function createRealistic({ url, renderer, scene, meshes, outbuildin
         #endif
         vRw = (modelMatrix * q).xyz; vRl = aRl; vOc = aOc; vPg = aPg; }`);
       if (d) {
-        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${DETAIL_PARS} uniform vec3 uRdTint;`);
+        s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>${DETAIL_PARS} uniform vec3 uRdTint; uniform vec4 uRlSill[16];`);
         if (d.flat) s.fragmentShader = s.fragmentShader.replace('diffuseColor *= texture2D(map, tuv);', 'diffuseColor.rgb = uRdTint;').replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * 0.10;').replace('roughnessFactor *= texture2D(roughnessMap, tuv).g;', '');
         s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', `
           { vec3 rdN = normalize((vec4(normal, 0.0) * viewMatrix).xyz), rdB; float rdFar = clamp(1.6 - length(vViewPosition) * 0.13, 0.25, 1.0); vec4 rdT = rdAt(vRw, normalize((vec4(nonPerturbedNormal, 0.0) * viewMatrix).xyz), rdB);
             rdB -= rdN * dot(rdB, rdN); normal = normalize((viewMatrix * vec4(normalize(rdN + rdB * uRd.y * rdFar * (uRlMode > 0.5 ? mix(0.12, 0.7, smoothstep(0.35, 0.8, roughnessFactor)) : 1.0)), 0.0)).xyz); diffuseColor.rgb *= mix(1.0, rdT.b * 2.0, uRd.z);
 ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x + vRw.z, vRw.y) * 0.11).b * 2.0, run = texture2D(uRdMap, vec2((vRw.x + vRw.z) * 0.55, vRw.y * 0.035)).b * 2.0, foot = smoothstep(0.55, 0.0, vRw.y);      // weather: a little uneven, faint runs down the wall, splashed at its foot
-              diffuseColor.rgb *= (1.0 + (old - 1.0) * 0.13) * (1.0 - 0.10 * max(0.0, run - 1.0)) * mix(vec3(1.0), vec3(0.80, 0.78, 0.73), foot * clamp(0.55 + (old - 1.0) * 1.6, 0.0, 1.0)); }\n` : ''}            float rdV = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(1.0), diffuseColor.rgb * 1.7 + 0.04), rdV * uRd.w); }
+              diffuseColor.rgb *= (1.0 + (old - 1.0) * 0.13) * (1.0 - 0.10 * max(0.0, run - 1.0)) * mix(vec3(1.0), vec3(0.74, 0.71, 0.65), foot * clamp(0.62 + (old - 1.0) * 1.6, 0.0, 1.0));
+              for (int i = 0; i < 16; i++) { vec4 sl = uRlSill[i]; if (sl.w == 0.0) break; float q = sl.w > 0.0 ? vRw.x - sl.x : vRw.z - sl.y, o = sl.w > 0.0 ? vRw.z - sl.y : vRw.x - sl.x, hw = abs(sl.w), dn = sl.z - vRw.y; if (abs(o) > 0.35 || dn < 0.0 || dn > 1.3 || abs(q) > hw + 0.05) continue;      // rain off a sill: faint runs, most at its two ends
+                float dr = smoothstep(0.42, 0.62, texture2D(uRdMap, vec2(q * 1.7 + sl.x, dn * 0.022)).b) * 0.6 + 0.9 * exp(-pow((hw - abs(q)) / 0.045, 2.0)); diffuseColor.rgb *= 1.0 - vec3(0.15, 0.16, 0.18) * dr * exp(-dn * 2.4) * smoothstep(0.0, 0.03, dn); } }\n` : ''}            float rdV = pow(1.0 - clamp(dot(normal, normalize(vViewPosition)), 0.0, 1.0), 3.0); diffuseColor.rgb = mix(diffuseColor.rgb, min(vec3(1.0), diffuseColor.rgb * 1.7 + 0.04), rdV * uRd.w); }
           #include <lights_physical_fragment>`);
       }
       if (m.userData.ceilingLift) s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vec3(0.0);');
@@ -209,12 +217,8 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     m.customProgramCacheKey = () => `${key ? key() : ''}|${state.on ? `real${d?.kind ?? ''}${shade ? 's' : ''}${thin ? 't' : ''}${oak ? 'o' : ''}${glow ? 'g' : ''}${m.userData.ceilingLift ? 'c' : ''}` : ''}`;
     return m;
   };
-  // ---- step lights and the halo of a television: light of their own, and a slim lit line where a fitting would be seen
-  const extra = accents(manifest, meshes), lines = [];
-  for (const e of extra.filter((x) => !x.hidden)) { const g = stripGeometry(e).glow, mesh = new THREE.Mesh(toGeometry(g), new THREE.MeshStandardMaterial({ color: 0xd9d6cf, roughness: 0.6, emissive: new THREE.Color(...e.rgb), polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 })); mesh.name = `accent:${e.id}`; mesh.userData = { led: true, noCollide: true, group: e.group, level: e.level }; mesh.visible = false; scene.add(mesh); lines.push(mesh); }
-  const showLines = () => { for (const l of lines) { l.visible = state.on; l.material.emissiveIntensity = 3 * (leds?.level(l.userData.group) ?? 0); } };
   const bulbs = () => { const b = new THREE.Box3(), m4 = new THREE.Matrix4(), c = new THREE.Vector3(), s = new THREE.Vector3(); let n = 0; const add = (bx) => { if (n > 15) return; bx.getCenter(c); bx.getSize(s); u.uRlBulb.value[n++].set(c.x, c.y - s.y * 0.06, c.z, Math.max(0.05, Math.min(s.x, s.z) / 2)); }; for (const r of roots()) r?.traverse((o) => { if (!o.isMesh || !/lamp_shade/.test(o.material?.name ?? '')) return; o.geometry.computeBoundingBox(); if (o.userData.furniture?.members) for (const mb of o.userData.furniture.members) add(mb.box); else if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); add(b.copy(o.geometry.boundingBox).applyMatrix4(m4.premultiply(o.matrixWorld))); } else add(b.copy(o.geometry.boundingBox).applyMatrix4(o.matrixWorld)); }); };
-  const attachAll = () => { if (state.on) replace(); dressSoft(); setWood(); markModels(furn.root, manifest.visual); bulbs(); for (const l of lines) attach(l.material, true); for (const m of mats.cache.values()) if (m.userData.finish && !/^glass/.test(m.name)) attach(m); for (const g of leds?.glowMeshes ?? []) attach(g.material, true); for (const r of roots()) r?.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && !m.transparent) attach(m); }); };
+  const attachAll = () => { if (state.on) replace(); dressSoft(); setWood(); markModels(furn.root, manifest.visual); bulbs(); for (const m of mats.cache.values()) if (m.userData.finish && !/^glass/.test(m.name)) attach(m); for (const g of leds?.glowMeshes ?? []) attach(g.material, true); for (const r of roots()) r?.traverse((o) => { if (o.isMesh) for (const m of Array.isArray(o.material) ? o.material : [o.material]) if (m && !m.transparent) attach(m); }); };
 
   // ---- real wood: one long-grained veneer in place of the small glued boards, along every board, step and slat, a different piece of it for each (ADR 0100)
   const wood = { maps: null, was: new Map() }, WOODS = ['furniture_timber', 'timber'];
@@ -239,12 +243,14 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
   const GAIN = { sky: 1, sun: 1, led: 0.85, outer: 5.5, lamps: 2.0, kitchen: 0.06, strips: 0.22, garden: [1.6, 5], night: [0.055, 0.058, 0.074] }, warm = { lamps: [1, 0.655, 0.36], kitchen: [1, 0.72, 0.44] }, rgb = {};
   for (const g of groups) { const e = (manifest.lighting?.elements ?? []).find((x) => x.group === g); rgb[g] = e?.rgb ?? warm[g] ?? [1, 0.7, 0.44]; }
   const outer = new Set(groups.filter((g) => { const e = (manifest.lighting?.elements ?? []).filter((x) => x.group === g); return e.length && e.every((x) => x.exterior); }));      // light along the outside walls: seen against the evening sky
-  const WHITE = 0.34;      // 0 = lamplight as warm as it is, 1 = corrected to white
+  const NEXT = [[0.4, 0], [-0.4, 0], [0, 0.4], [0, -0.4]], near = new THREE.Vector3();      // a doorway between two rooms belongs to neither, but it is not outdoors
+  const SHOW = 8;      // by day a room seen through its window has its lamps on, as bright beside the daylight as a photographer would make them
+  const WHITE = 0.48;      // 0 = lamplight as warm as it is, 1 = corrected to white
   const adapt = (c) => { const l = c[0] * 0.3 + c[1] * 0.55 + c[2] * 0.15; return c.map((x) => (x + (l - x) * WHITE) / l); };
   // at night the eye outside has got used to the dark: the sky counts for more there than seen from a lit room
   const weights = () => {
     const sk = light.realisticSky(), w = {}; w.sky = light.night && !state.inside ? GAIN.night : sk.sky.map((x) => x * GAIN.sky); w.sun_day = sk.day.map((x) => x * GAIN.sun); w.sun_low = sk.low.map((x) => x * GAIN.sun);
-    for (const g of groups) { const lv = g === 'lamps' ? (leds?.master.room ?? 0) * GAIN.lamps : g === 'kitchen' ? (strips?.level ?? 0) * GAIN.kitchen : g === 'garden' ? GAIN.garden[0] + (GAIN.garden[1] - GAIN.garden[0]) * (light.night ? 1 : 1 - light.daylight) : (leds?.level(g) ?? 0) * (outer.has(g) ? GAIN.outer : GAIN.led); w[g] = adapt(rgb[g]).map((x) => x * lv); }
+    for (const g of groups) { const lv = g === 'lamps' ? Math.max(leds?.master.room ?? 0, state.show * SHOW) * GAIN.lamps : g === 'kitchen' ? (strips?.level ?? 0) * GAIN.kitchen : g === 'garden' ? GAIN.garden[0] + (GAIN.garden[1] - GAIN.garden[0]) * (light.night ? 1 : 1 - light.daylight) : (leds?.level(g) ?? 0) * (outer.has(g) ? GAIN.outer : GAIN.led); w[g] = adapt(rgb[g]).map((x) => x * lv); }
     return w;
   };
   const compose = () => {
@@ -258,6 +264,15 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     if (state.on) { setFront(); setRound(); } const [tex, k] = state.on ? light.outdoorLight() : [null, 0]; if (state.on && tex) for (const g of outside()) g?.traverse((o) => { if (o.isMesh) for (const m of [o.material].flat()) if (m?.isMeshStandardMaterial && !patched.has(m) && !open.has(m)) open.set(m, { map: m.envMap, k: m.envMapIntensity }); });
     for (const [m, was] of open) { if (tex) { if (m.envMap !== tex) { m.envMap = tex; state.redraw = true; } m.envMapIntensity = k; } else { m.envMap = was.map; m.envMapIntensity = was.k; } } if (!tex) open.clear();
   };
+  // ---- what the windows mirror from outside (outlook.js)
+  const outlook = createOutlook({ renderer, scene }), street = { mesh: null, kinds: null }, lookOut = () => {
+    const [ext, near, ground] = outside(), garden = ext?.userData.garden, tree = garden?.greenery.kinds?.tree ?? null; if (!ext) return;
+    if (street.mesh && (street.mesh.parent !== ext || street.tree !== tree)) { street.mesh.removeFromParent(); street.mesh.dispose(); street.mesh = null; }
+    const box = new THREE.Box3(); for (const r of rooms) box.union(r.box); const c = box.getCenter(new THREE.Vector3()), n = garden?.front;
+    if (!street.mesh && tree && n && !near?.visible) { const e = Math.max(...[box.min.x, box.max.x].flatMap((x) => [box.min.z, box.max.z].map((z) => x * n[0] + z * n[1]))); street.tree = tree; street.mesh = unseen(tree.mesh(streetTrees(n, e, [c.x, c.z]), ground.position.y, { size: 1, cast: false, dispose: (x) => x }), outlook, true); street.mesh.name = 'real:street-trees'; ext.add(street.mesh); }
+    if (!state.outdoors || light.night) return; const s = light.sun, d = s.position.clone().sub(s.target.position).normalize();
+    if (outlook.take([d.x.toFixed(2), d.y.toFixed(2), d.z.toFixed(2), s.intensity.toFixed(1), light.daylight.toFixed(1), !!tree, !!near?.visible, front.key, ext.id].join('|'), new THREE.Vector3(c.x, ground.position.y + 2.6, c.z), [ext, near, ground, light.sky.dome])) state.redraw = true;
+  };
   // ---- the front garden, made of what it is made of (realfront.js); the ordinary one waits, hidden, for High
   const front = { group: null, key: '', hid: [] }, setFront = () => {
     const fg = manifest.site?.front_garden, [ext, , ground] = outside(); if (!fg || !ext) return; const mine = ext.children.filter((o) => o.isMesh && o.userData.site === 'front-garden'), drive = mine.find((o) => o.userData.siteTarget === 'driveway'), key = state.on ? `${drive?.userData.finish ?? ''}` : null;
@@ -266,21 +281,17 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     front.group.visible = true; for (const o of mine) if (o.visible) { o.visible = false; front.hid.push(o); }
   };
   // ---- a hedge and trees round the plot (realaround.js); where the real neighbours are shown instead, or the site has its own surroundings, nothing is made up
-  const yard = { of: null, was: null, now: null }, setYard = (ext) => {      // no blades of grass through the floor of a bay
-    const u2 = ext.userData.site; if (!u2?.uSite.value) return; if (yard.of !== u2) { yard.now?.dispose(); Object.assign(yard, { of: u2, was: u2.uSite.value, now: null }); }
-    if (state.on && !yard.now) { const c = yard.was.image, d = document.createElement('canvas'); d.width = c.width; d.height = c.height; const g = d.getContext('2d', { willReadFrequently: true }); g.drawImage(c, 0, 0); const p = g.getImageData(0, 0, d.width, d.height); closeYards(p.data, d.width, d.height, (d.width / u2.uSiteBox.value.z) ** 2); g.putImageData(p, 0, 0); yard.now = new THREE.CanvasTexture(d); yard.now.anisotropy = 4; yard.now.colorSpace = THREE.NoColorSpace; }
-    u2.uSite.value = state.on ? yard.now : yard.was;
-  };
   const ring = { group: null }, setRound = () => {
-    const [ext, near, ground] = outside(); if (!ext) return; setYard(ext); const show = state.on && !near?.visible && manifest.visual?.site?.environment?.planting !== false; if (!show) { if (ring.group) ring.group.visible = false; return; }
-    if (ring.group && ring.group.parent !== ext) { ring.group.userData.dispose(); ring.group = null; }
+    const [ext, near, ground] = outside(); if (!ext) return; ext.userData.garden?.sharpPlants(state.on); const show = state.on && !near?.visible && manifest.visual?.site?.environment?.planting !== false; if (!show) { if (ring.group) ring.group.visible = false; return; }
+    const garden = ext.userData.garden, kinds = garden?.greenery.kinds ?? null;
+    if (ring.group && (ring.group.parent !== ext || ring.kinds !== kinds)) { ring.group.userData.dispose(); ring.group = null; } ring.kinds = kinds;
     if (!ring.group) {
-      let leaves = null, bark = null; ext.traverse((o) => { if (!o.isMesh || o.userData.site !== 'planting') return; if (o.material.userData.leafy) leaves ??= o.material; else bark ??= o.material; }); if (!leaves || !bark) return;
+      let leaves = null, bark = null; ext.traverse((o) => { if (!o.isMesh || o.userData.site !== 'planting') return; if (o.material.userData.leafy) leaves ??= o.material; else bark ??= o.material; }); if (!kinds && (!leaves || !bark)) return;
       const box = new THREE.Box3(), fg = manifest.site?.front_garden, bd = manifest.site?.boundary?.polygon, add = (x, z) => box.expandByPoint(new THREE.Vector3(x, 0, z)); for (const r of rooms) for (const p of r.polys) for (const [x, z] of p) add(x, z); const mid = box.getCenter(new THREE.Vector3()); if (bd) for (const p of bd) add(p[0], p[2]); else box.expandByScalar(8);
       const n = fg?.front?.normal, far = fg ? Math.max(...fg.surfaces.flatMap((s) => s.polygon.map((p) => p[0] * n[0] + p[2] * n[2]))) + 1.4 : null, grow = [6, 7, 6, 7], rect = [box.min.x - grow[0], box.min.z - grow[1], box.max.x + grow[2], box.max.z + grow[3]];
       if (fg) { const ax = Math.abs(n[0]) > 0.5 ? 0 : 1, s = n[ax ? 2 : 0]; rect[ax + (s > 0 ? 2 : 0)] = far * s; }
       const keep = [], c = [mid.x, mid.z]; for (const v of Object.values(manifest.visual?.cameras ?? {})) { const p = v.position; if (!p || roomAt(new THREE.Vector3(...p))) continue; keep.push({ p: [p[0], p[2]], r: 3.5 }, { a: [p[0], p[2]], b: c, r: 2.2 }); }      // saved views from outside stay as they are framed
-      ring.group = around({ rect, keep, off: (x, z) => !!fg && onFrontGarden(fg, x, z, 0.9), gy: ground.position.y, leaves, bark }); ext.add(ring.group);
+      ring.group = around({ rect, keep, off: (x, z) => !!fg && onFrontGarden(fg, x, z, 0.9), gy: ground.position.y, leaves, bark, kinds }); ext.add(ring.group);
     }
     ring.group.visible = true;
   };
@@ -296,11 +307,12 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     }
     for (const o of inner.list) if (o.material !== inner.mat) { inner.was.set(o, o.material); o.material = inner.mat; state.redraw = true; }
   };
+  const MIRROR = 1.6;      // the shader weakens a mirrored picture by how clear the glass is; glass does not
   const setPanes = (keep) => eachPane((m) => {
     if (state.on && !panes.has(m)) { panes.set(m, { color: m.color.clone(), opacity: m.opacity, roughness: m.roughness, env: m.envMapIntensity }); m.color.set(0x000000); m.roughness = 0.03; m.envMapIntensity = 0.4; m.premultipliedAlpha = true; if (!m.userData.rlPane) { m.userData.rlPane = true; const own = m.customProgramCacheKey?.bind(m), was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); if (state.on) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.16); material.specularF90 = 1.0;'); }; m.customProgramCacheKey = () => `${own ? own() : ''}|${state.on ? 'pane' : ''}`; } m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.needsUpdate = true; }
     if (!state.on && panes.has(m)) { const p = panes.get(m); panes.delete(m); m.color.copy(p.color); Object.assign(m, { envMap: null, opacity: p.opacity, roughness: p.roughness, envMapIntensity: p.env, premultipliedAlpha: false, blending: THREE.NormalBlending, needsUpdate: true }); return; }
-    if (state.on) { const [tex, k] = light.outdoorLight(), map = state.inside ? null : tex; if (m.envMap !== map) { m.envMap = map; m.needsUpdate = true; } m.envMapIntensity = state.inside ? 0.4 : k * (1.5 + 2 * light.daylight); }      // from outside a window mirrors the sky; the strength only counts for a picture of the material's own
-    if (state.on) m.opacity = m.userData.finish === 'glass_internal' || m.side === THREE.FrontSide ? 0.05 : 1 - keep;      // one-sided glass belongs to furniture: a shower screen, a cabinet door
+    if (state.on) { const [tex, k] = light.outdoorLight(), seen = light.night || !state.outdoors ? null : outlook.texture, map = state.inside ? null : seen ?? tex; if (m.envMap !== map) { m.envMap = map; m.needsUpdate = true; } m.envMapIntensity = state.inside ? 0.4 : k * (1.5 + 2 * light.daylight); }      // from outside a window mirrors the sky; the strength only counts for a picture of the material's own
+    if (state.on) m.opacity = m.userData.finish === 'glass_internal' || m.side === THREE.FrontSide ? 0.05 : 1 - keep; if (state.on && !state.inside && !light.night && outlook.texture && m.envMap === outlook.texture) m.envMapIntensity = MIRROR / m.opacity;      // one-sided glass belongs to furniture: a shower screen, a cabinet door
   });
   // ---- the polished floor: the house once more, seen from under the floor at half size
   const mir = { cam: new THREE.PerspectiveCamera(), rt: null, blank: new THREE.DataTexture(new Uint8Array(4), 1, 1), size: new THREE.Vector2(), draws: 0 }; mir.blank.needsUpdate = true; u.uRlMir.value = u.uRlMirD.value = mir.blank;
@@ -346,9 +358,9 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     index, mirror, mir, uniforms: u, state, target, attachAll, attach, lightAt, GAIN,
     get on() { return state.on; },
     set(on) {
-      if (on === state.on) return; if (on) place(); swap(on); state.on = on; state.fresh = true; for (const m of mats.cache.values()) if (m.side === THREE.FrontSide) m.shadowSide = on ? THREE.DoubleSide : null;      // a roof is one sheet: it keeps the sun out from both sides
+      if (on === state.on) return; if (on) place(); swap(on); state.on = on; state.fresh = true; for (const m of mats.cache.values()) if (m.side === THREE.FrontSide) m.shadowSide = on || m.userData.sheet ? THREE.DoubleSide : null;      // a roof is one sheet: it keeps the sun out from both sides
       if (on) { state.tone = renderer.toneMapping; renderer.toneMapping = THREE.CineonToneMapping; } else renderer.toneMapping = state.tone; attachAll(); for (const m of patched) m.needsUpdate = true;
-      setFront(); setRound(); setOutside(); showLines(); setInner(); strips?.setGain(on ? GAIN.strips : 1); if (!on) setPanes(1); light.realLook(on); leds?.setPool(!on); for (const i of outbuildings?.items ?? []) i.group.traverse((o) => { if (o.userData.outbuildingLight) o.visible = !on; }); state.dirty = true;
+      setFront(); setRound(); setOutside(); setInner(); strips?.setGain(on ? GAIN.strips : 1); if (!on) setPanes(1); light.realLook(on); leds?.setPool(!on); for (const i of outbuildings?.items ?? []) i.group.traverse((o) => { if (o.userData.outbuildingLight) o.visible = !on; }); state.dirty = true;
     },
     changed() { state.dirty = true; },
     roomAt, captured(p) { const r = roomAt(p); api.setRoom(r?.box ?? null, p); },
@@ -357,20 +369,21 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
       if (!state.on || api.still?.state.on) return false;                 // the photograph being made keeps the exposure it began with
       const r = dollhouse ? null : roomAt(camera.position), L = r ? Math.max(0.004, Math.min(lightAt(camera.position) ?? 0.1, usualLight(r))) : null, out = light.outsideExposure();
       const v = meter.value, d = light.night ? 0 : light.daylight;            // by lamplight a photograph is kept lower and warmer than by day
-      state.inside = !!r; state.want = !r ? out : v?.inside ? Math.min(state.most / L, Math.max(state.least / L, Math.min((0.215 + 0.05 * d) / v.avg, (0.74 + 0.28 * d) / v.high))) : 0.8 / L; const jump = state.fresh || dt > 0.4; state.fresh = false;
+      state.inside = !!r; state.want = !r ? out * (1 + 0.24 * d) : v?.inside ? Math.min(state.most / L, Math.max(state.least / L, Math.min((0.215 + 0.05 * d) / v.avg, (0.74 + 0.28 * d) / v.high))) : 0.8 / L; const jump = state.fresh || dt > 0.4; state.fresh = false;
       const k = jump ? 1 : 1 - Math.exp(-dt * 3.2), was = state.exposure; state.exposure = Math.exp(Math.log(was) + (Math.log(state.want) - Math.log(was)) * k); if (Math.abs(state.exposure / state.want - 1) < 0.004) state.exposure = state.want;
-      renderer.toneMappingExposure = state.exposure; setInner(); setPanes(r ? Math.max(0.02, Math.min(0.94, out * 2.0 / state.exposure)) : 0.9);
-      const g = (leds?.master.room ?? 0); u.uRlShade.value.set(1.0, 0.655, 0.35).multiplyScalar(g * (r ? 1.15 : 1.4) / state.exposure);
+      renderer.toneMappingExposure = state.exposure; setInner(); setPanes(r ? Math.max(0.02, Math.min(0.96, out * 2.7 / state.exposure)) : 0.9);
+      state.outdoors = !r && !NEXT.some(([x, z]) => roomAt(near.set(camera.position.x + x, camera.position.y, camera.position.z + z))); const show = !state.outdoors || light.night ? 0 : light.daylight; state.show = jump ? show : Math.abs(show - state.show) < 0.02 ? show : state.show + (show - state.show) * (1 - Math.exp(-dt * 4)); if (state.show !== show) state.redraw = true;
+      const g = Math.max(leds?.master.room ?? 0, state.show); u.uRlShade.value.set(1.0, 0.71, 0.43).multiplyScalar(g * (r ? 1.15 : 1.4) / state.exposure);
       u.uRlGlow.value = 4.0 / state.exposure; light.setGlowLine(1.8 / state.exposure); return Math.abs(state.exposure - was) > 1e-6;
     },
     /** Called before a frame is drawn: mixes the layers again when something changed. Returns true when it did. */
     update() {
-      if (!state.on) return false; setOutside(); retint(); const key = JSON.stringify(weights()); if (key === state.key && !state.dirty) return false;
-      const now = performance.now(); if (now - state.last < 45) { state.dirty = true; return false; } state.last = now; state.key = key; state.dirty = false; compose(); showLines(); return true;
+      if (!state.on) return false; setOutside(); lookOut(); retint(); const key = JSON.stringify(weights()); if (key === state.key && !state.dirty) return false;
+      const now = performance.now(); if (now - state.last < 45) { state.dirty = true; return false; } state.last = now; state.key = key; state.dirty = false; compose(); return true;
     },
     /** The box of the room the reflections were taken in. */
     setRoom(b, eye) { u.uRlBox.value = b ? 1 : 0; if (b) { u.uRlBoxLo.value.copy(b.min); u.uRlBoxHi.value.copy(b.max); } if (eye) { u.uRlEye.value.copy(eye); const e = lightAt(eye); if (e) u.uRlRoomE.value = e; } },
-    dispose() { target.dispose(); tex.forEach((t) => t.dispose()); vols.forEach((t) => t.dispose()); },
+    outlook, dispose() { outlook.dispose(); target.dispose(); tex.forEach((t) => t.dispose()); vols.forEach((t) => t.dispose()); },
   };
   // ---- stand still and it turns into a photograph (still.js)
   const mean16 = new Map(), meanMap = (m) => { const t = m.map; if (!t?.image) return [1, 1, 1]; if (t.isCompressedTexture) { const c = m.userData.mapMean; return c ? [c.r, c.g, c.b] : [1, 1, 1]; } if (!mean16.has(t)) { let v = [1, 1, 1]; try { const c = meanLinear(t.image); v = [c.r, c.g, c.b]; } catch { /* unreadable: the material's own colour */ } mean16.set(t, v); } return mean16.get(t); };
@@ -378,8 +391,8 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
   const glowOf = (m) => { if (/lamp_shade/.test(m.userData.finish ?? m.name)) return u.uRlShade.value.toArray().map((x) => x * 0.6); const e = m.emissive, i = m.emissiveIntensity ?? 1, v = e ? [e.r * i, e.g * i, e.b * i] : [0, 0, 0], k = Math.min(1, u.uRlGlow.value / Math.max(1e-4, ...v)); return v.map((x) => x * k); };
   const bakedSky = () => { const k = skyColours(46), kc = 0.32, mx = (a, b, q) => a.map((x, i) => x + (b[i] - x) * q), w = weights(), by = (c) => c.map((x, i) => x * w.sky[i]); return { up: by(mx(k.up, k.lit.map((x) => x * 0.8), kc)), low: by(mx(k.low, k.lit.map((x) => x * 0.7), kc * 0.6)), ground: by([0.29, 0.29, 0.25]), sun: [0, 1, 2].map((i) => (w.sun_day[i] + w.sun_low[i]) * 3.4) }; };
   api.startStill = (camera) => {
-    const skip = new Set(outside().filter(Boolean)), roots2 = scene.children.filter((o) => !skip.has(o) && !lines.includes(o) && !o.isLight && !o.isCamera && !/sky|dome|cloud|scenery|label|helper|led-lighting/i.test(o.name));
-    api.still = createStill({ renderer, scene, real: api, mode: u.uRlMode, colourOf, glowOf, sky: bakedSky, sun: () => light.sun.position.clone().sub(light.sun.target.position).normalize(), light, V: { camera, extra, fit: { manifest, furn, strips, outbuildings }, get roots() { return [...roots2, front.group].filter(Boolean); }, get glow() { return [...lines, ...(leds?.glowMeshes ?? [])]; } } }); return api.still;
+    const skip = new Set(outside().filter(Boolean)), roots2 = scene.children.filter((o) => !skip.has(o) && !o.isLight && !o.isCamera && !/sky|dome|cloud|scenery|label|helper|led-lighting/i.test(o.name));
+    api.still = createStill({ renderer, scene, real: api, mode: u.uRlMode, colourOf, glowOf, sky: bakedSky, sun: () => light.sun.position.clone().sub(light.sun.target.position).normalize(), light, V: { camera, fit: { manifest, furn, strips, outbuildings }, get roots() { return [...roots2, front.group].filter(Boolean); }, get glow() { return [...(leds?.glowMeshes ?? [])]; } } }); return api.still;
   };
   return api;
 }

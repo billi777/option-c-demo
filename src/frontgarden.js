@@ -3,9 +3,10 @@
 // the exterior it never collides. Its on-screen label says what it is worth: "Front garden: approximate".
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { outsideRooms } from './lawn.js';
 
 const SURFACE = { concrete: 0x877c6b, gravel: 0xffffff, grey: 0x7a7873, pavement: 0x5d5b57, kerb: 0x8f8b82, road: 0x474644, stamped: 0x877c6b, border: 0x4a4947 };
-export const PART = { brick: 0xffffff, black: 0x1d1f21, red: 0x8f1420, green: 0x2f5a35, blue: 0x27466f, brown: 0x5a4030, white: 0xe9e9e6 };
+export const PART = { brick: 0xffffff, black: 0x1d1f21, red: 0x741019, green: 0x2f5a35, blue: 0x27466f, brown: 0x5a4030, white: 0xe9e9e6 };
 
 // tarmac and concrete seen close: packed stone chips in a darker binder. Light enough for the surface's own colour to carry it.
 const speckle = (g, S, r) => {
@@ -31,7 +32,7 @@ const bricks = (g, S, r, height = false) => {
     const k = 0.80 + r() * 0.34, warm = r(), burnt = r() < 0.12 ? 0.72 : 1, x = i * w + (c % 2 ? w / 2 : 0), marks = Array.from({ length: 3 }, () => [r(), r(), r()]);
     for (const dx of [0, -S]) {
       const X = x + dx + j / 2, Y = c * h + j / 2, W = w - j, H = h - j;
-      g.fillStyle = height ? `rgb(${200 + k * 30},${200 + k * 30},${200 + k * 30})` : `rgb(${(146 + warm * 16) * k * burnt},${(74 + warm * 16) * k * burnt},${(54 + warm * 10) * k * burnt})`;
+      g.fillStyle = height ? `rgb(${200 + k * 30},${200 + k * 30},${200 + k * 30})` : `rgb(${(132 + warm * 22) * k * burnt},${(80 + warm * 20) * k * burnt},${(64 + warm * 18) * k * burnt})`;
       g.beginPath(); g.roundRect(X, Y, W, H, round); g.fill();
       if (!height) { g.save(); g.clip(); for (const [a, b, m] of marks) { g.fillStyle = m > 0.5 ? 'rgba(60,34,30,0.16)' : 'rgba(214,160,128,0.14)'; g.beginPath(); g.ellipse(X + a * W, Y + b * H, W * 0.22, H * 0.4, m * 3, 0, 7); g.fill(); } g.restore(); }
     }
@@ -73,19 +74,24 @@ export function surfaceShape(s, gy) {
 
 /** deps: the exterior's seeded random source and texture maker; `siteMaterial('driveway')` = { finish, material } of the property's Driveway choice, or
  *  null when it has none (a stamped surface is then plain concrete). Adds the meshes to `root`. */
-export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep, siteMaterial = null, weather = (m) => m }) {
+export function buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep, siteMaterial = null, weather = (m) => m, rooms = [] }) {
   const tex = high ? 512 : 256;
   const material = (draw, seed, extra) => keep(new THREE.MeshStandardMaterial({ map: keep(canvasTexture(tex, (g, S) => draw(g, S, rng(seed)), { aniso: 16 })), bumpMap: high ? keep(canvasTexture(tex, (g, S) => draw(g, S, rng(seed), true), { colour: false })) : null, bumpScale: 2, vertexColors: true,
     roughness: 0.92, metalness: 0, envMapIntensity: 0.7, ...extra }));
-  const add = (geos, mat, cast) => {
-    if (!geos.length) return;
+  const add = (all, mat, cast) => {
+    const geos = all.filter(Boolean); if (!geos.length) return;
     const mesh = new THREE.Mesh(mergeGeometries(geos, false), mat);
     geos.forEach((g) => g.dispose());
     mesh.castShadow = cast; mesh.receiveShadow = true; mesh.userData.site = 'front-garden';
     root.add(mesh);
     return mesh;
   };
-  const surface = (s) => surfaceShape(s, gy);
+  // the outline of a drive may run on under the house: only what is outside the rooms is laid (Realistic trims its stones the same way)
+  const flat = (poly) => { const p = poly.map(([x, z]) => new THREE.Vector2(x, z)); return THREE.ShapeUtils.triangulateShape(p, []).map((t) => t.map((i) => [p[i].x, p[i].y])); }, inRooms = rooms.flatMap(flat);
+  const surface = (s) => {
+    const whole = flat(s.polygon.map((p) => [p[0], p[2]])), left = outsideRooms(whole, inRooms); if (left.length === whole.length && left.every((c, i) => c === whole[i])) return surfaceShape(s, gy);
+    return left.length ? mergeGeometries(left.map((c) => surfaceShape({ ...s, polygon: c.map(([x, z]) => [x, 0, z]) }, gy)), false) : null;
+  };
   const style = siteMaterial?.('driveway') ?? null, styled = (s) => style && s.kind === 'stamped';
   add(fg.surfaces.filter((s) => s.kind !== 'gravel' && !styled(s)).map(surface), weather(material(speckle, 71)), false);
   const gravel = fg.surfaces.filter((s) => s.kind === 'gravel');

@@ -2,11 +2,11 @@
 import * as THREE from 'three';
 
 /** The fittings: every LED element, every lit lamp and pendant, and the kitchen strips. Groups in a fixed order. */
-export function fittings(V, extra = []) {
+export function fittings(V) {
   const L = V.manifest.lighting ?? { elements: [], groups: {} }, groups = [...Object.keys(L.groups), 'lamps', 'kitchen', ...(V.outbuildings?.items.some((i) => i.ob.lights?.length) ? ['garden'] : [])], out = [];
   const put = (kind, a, b, g, n, power, radius, lift, bounceOnly) => out.push([...a, kind, ...b, groups.indexOf(g), ...n, power, radius, lift, bounceOnly ? 1 : 0, 0]);
   const wash = (n) => { const v = [n[0] * 0.25, n[1] * 0.25 - 1, n[2] * 0.25], l = Math.hypot(...v); return v.map((x) => x / l); }, off = (e, p) => (e.exterior ? p.map((x, i) => x + e.n[i] * 0.09) : p);      // a line of light along an outside wall washes down it
-  for (const e of [...L.elements, ...extra]) put(e.kind === 'disc' ? 1 : 0, off(e, e.p0), off(e, e.p1), e.group, e.exterior && Math.abs(e.n[1]) < 0.5 ? wash(e.n) : e.n, e.lumens * (e.brightness ?? 1) * (e.on === false ? 0 : 1) / 1000, 0.02, e.accent ? 0.008 : e.exterior ? 0 : e.plane === 'wall' ? 0.06 : 0.015, false);
+  for (const e of L.elements) put(e.kind === 'disc' ? 1 : 0, off(e, e.p0), off(e, e.p1), e.group, e.exterior && Math.abs(e.n[1]) < 0.5 ? wash(e.n) : e.n, e.lumens * (e.brightness ?? 1) * (e.on === false ? 0 : 1) / 1000, 0.02, e.attached ? 0.008 : e.exterior ? 0 : e.plane === 'wall' ? 0.06 : 0.015, false);
   V.furn.root.updateMatrixWorld(true); const box = new THREE.Box3(), b1 = new THREE.Box3(), m4 = new THREE.Matrix4(), c = new THREE.Vector3(), s = new THREE.Vector3(), shades = [];
   V.furn.root.traverse((o) => { if (!o.isMesh || !/lamp_shade/.test(o.material?.name ?? '')) return; o.geometry.computeBoundingBox(); const each = (M) => { b1.copy(o.geometry.boundingBox).applyMatrix4(M); shades.push(b1.clone()); }; if (o.isInstancedMesh) for (let i = 0; i < o.count; i++) { o.getMatrixAt(i, m4); each(m4.premultiply(o.matrixWorld).clone()); } else if (o.userData.furniture?.members) for (const mb of o.userData.furniture.members) shades.push(mb.box.clone()); else each(o.matrixWorld); });
   for (const sh of shades) { sh.getCenter(c); sh.getSize(s); const flat = s.y < 0.13; put(flat ? 1 : 2, flat ? [c.x, sh.min.y - 0.01, c.z] : c.toArray(), flat ? [c.x, sh.min.y - 0.01, c.z] : c.toArray(), 'lamps', [0, -1, 0], flat ? 0.9 : 0.8, Math.max(0.05, Math.min(s.x, s.z) * 0.35), 0, false); }

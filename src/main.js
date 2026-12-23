@@ -218,6 +218,7 @@ async function main() {
     const { finish, origin, material } = finishMaterial(o);
     o.userData.finish = finish;
     o.material = material;
+    if (under) { material.userData.sheet = true; material.shadowSide = THREE.DoubleSide; }      // one sheet, not a solid: it keeps the sun out from both sides (ADR 0105)
     if (o.userData.bake?.shared && !light?.real?.on) bakeOrigin(o.geometry, origin);
     // ceilings read white: the room probe sees mostly the warm floor, so a down-facing ceiling would pick up its colour. A property can
     // damp the probe on ceilings and add a neutral lift (look.ceiling_env / look.ceiling_lift, ADR 0040); absent = unchanged
@@ -370,12 +371,13 @@ async function main() {
     return { finish, material: mats.material(finish, THREE.FrontSide) };
   };
   // provisional exterior (lawn, fence, planting, patio): quality-dependent, rebuilt when the tier changes
-  let exterior = buildExterior({ scene, ground, box, manifest: m, tier: light.tier, siteMaterial });
+  const outside = () => buildExterior({ scene, ground, box, manifest: m, tier: light.tier, siteMaterial, base: new URL('.', url).href, anisotropy: Math.min(8, renderer.capabilities.getMaxAnisotropy()), changed: () => { light.invalidate(); light.requestRender(400); light.real?.changed?.(); } });
+  let exterior = outside();
   const frontLabel = setupFrontGardenLabel({ fg: m.site?.front_garden, camera, canvas: renderer.domElement, THREE, groundY: ground.position.y, isShown: () => exterior.root.visible });
   const rebuildExterior = () => {
     if (exterior.tier === light.tier) return;
     exterior.dispose();
-    exterior = buildExterior({ scene, ground, box, manifest: m, tier: light.tier, siteMaterial });
+    exterior = outside();
     light.invalidate();
   };
 
@@ -1030,6 +1032,8 @@ async function main() {
   let elCtl = null;                                // socket and lighting planner (ADR 0088)
   let layoutCtl = null;                            // furniture layout options (ADR 0052)
   let toolActive = false;                          // the tape measure owns taps on the model (no floor pick / fly-in)
+  const setToolActive = (v) => { toolActive = v; if (v) { help.textContent = ''; if (document.pointerLockElement) document.exitPointerLock(); } };
+  walk.mouseFree = () => toolActive || !!elCtl?.open;      // while a tool is in use a click belongs to it (ADR 0104)
   const droneClick = (obj) => {
     const d = obj?.userData.dsg;
     if (mode !== 'orbit' || fly || !d || levelOrder[d.level] === undefined) return 'none';
@@ -1248,7 +1252,6 @@ async function main() {
     goToRoom: (id) => goToRoom(id), goToStart: () => goToStart(),
     levelOrder, getRoomId: () => roomSel.value, getChoices: () => ({ ...choices }),
     hold: (id) => { held = id; orbit.enabled = false; }, release,
-    roomName: (id) => m.rooms.find((r) => r.id === id)?.name ?? id,
     levelName: (id) => (id === 'Exterior' ? 'Exterior and garden' : (m.levels.find((l) => l.id === id)?.name ?? id)),
     showOutbuildings: (v) => { if (obs && v.garden_room) { for (const i of obs.items) obs.setOn(i.ob.id, true); obSync(); } },
   }, pvData) : null;
@@ -1305,18 +1308,19 @@ async function main() {
     getMode: () => mode, getCut: () => cut, levelOrderIds: Object.fromEntries(m.levels.map((l) => [l.order, l.id])),
     clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null),
     pickables: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ...furn.shown()],
-    setToolActive: (v) => { toolActive = v; },
+    setToolActive,
     requestRender: (ms) => light.requestRender(ms),
   });
   // ---- furniture layout options (ADR 0052): Edit layout -> a separate Option 2; the approved layout is never changed
   layoutCtl = setupLayout({
-    THREE, scene, camera, canvas, orbit, manifest: m, furn, mats, getMode: () => mode, setToolActive: (v) => { toolActive = v; },
+    THREE, scene, camera, canvas, orbit, manifest: m, furn, mats, getMode: () => mode, setToolActive,
     requestRender: (ms) => light.requestRender(ms), invalidate: () => light.invalidate(), getCutLevel: () => (cut !== null ? levelById[cut] : null),
   });
   // ---- socket and lighting planner (ADR 0088)
   elCtl = setupElectrics({
     THREE, scene, camera, canvas, orbit, manifest: m, windows: () => planWindows(), furniture: (l) => layoutCtl?.footprints(l) ?? [], getMode: () => mode, getCutLevel: () => (cut !== null ? m.levels.find((l) => l.order === cut).id : null),
-    openFloor: (id) => setCut(m.levels.find((l) => l.id === id).order, { dollhouse: true }), cutHeight: () => (dollhouse ? DOLL.cutM : 9), setToolActive: (v) => { toolActive = v; }, requestRender: (ms) => { light.invalidate(); light.requestRender(ms); }, nowIso: () => new Date().toISOString(),
+    openFloor: (id) => setCut(m.levels.find((l) => l.id === id).order, { dollhouse: true }), cutHeight: () => (dollhouse ? DOLL.cutM : 9), setToolActive, setCarrying: (v) => { walk.carrying = v; }, letGo: () => { if (document.pointerLockElement) document.exitPointerLock(); }, touch,
+    roomNow: () => (mode === 'walk' && m.minimap ? roomAt(m.minimap, levelAt(m.levels, walk.feet.y).id, walk.feet.x, walk.feet.z) ?? null : null), requestRender: (ms) => { light.invalidate(); light.requestRender(ms); }, nowIso: () => new Date().toISOString(),
     surfaces: () => meshes.filter((o) => ['ceiling', 'roof', 'dormer_roof', 'slab', 'floor'].includes(o.userData.dsg?.kind) && !o.userData.dsg.ghost),
     pickables: () => meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)),
   });
@@ -1616,7 +1620,7 @@ async function main() {
     THREE, camera, canvas, manifest: m, getMode: () => mode, getCut: () => cut, levelOrder: Object.fromEntries(m.levels.map((l) => [l.id, l.order])),
     pickables: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ...furn.shown()],
     clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null),
-    getView: () => viewState(), applyView: (v) => applyShare({ ...v, el: undefined }), setToolActive: (v) => { toolActive = v; }, requestRender: (ms) => light.requestRender(ms),
+    getView: () => viewState(), applyView: (v) => applyShare({ ...v, el: undefined }), setToolActive, requestRender: (ms) => light.requestRender(ms),
   });
   if (commentsCtl) window.__dsgViewer.comments = commentsCtl;
 
@@ -1742,7 +1746,7 @@ async function main() {
         if (where === 'design') $('design').hidden = false;
         if (where === 'decide') decideCtl?.toggle(true);
         if (where === 'tour') $('tour-btn').click();
-        if (where === 'photos') { if (pv) pv.open((pv.views.find((v) => v.room === 'SITE') ?? pv.views[0]).id); else toast('There are no photos of this house here'); }
+        if (where === 'photos') { if (pv) pv.open(pv.views[0].id); else toast('There are no photos of this house here'); }
       },
     });
   }

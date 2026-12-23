@@ -1,5 +1,5 @@
 {
- "build": "proposed-5a66626a646fdbef-preliminary",
+ "build": "proposed-4a16f7340796d391-preliminary",
  "format": "dsg-room-photos-index/1",
  "property": "development-property",
  "status": "ILLUSTRATIVE",
@@ -46,10 +46,10 @@
     ]
    },
    "room": "GF-R05",
-   "room_name": "Living room 1 (old Snug + Lounge)",
+   "room_name": "Living room 1",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Towards the window (day)"
+   "title": "Towards the window, by day"
   },
   {
    "camera": {
@@ -93,10 +93,10 @@
     ]
    },
    "room": "GF-R05",
-   "room_name": "Living room 1 (old Snug + Lounge)",
+   "room_name": "Living room 1",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Towards the window (evening)"
+   "title": "Towards the window, in the evening"
   },
   {
    "camera": {
@@ -140,10 +140,10 @@
     ]
    },
    "room": "GF-R05",
-   "room_name": "Living room 1 (old Snug + Lounge)",
+   "room_name": "Living room 1",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Facing the TV wall (wide)"
+   "title": "The TV wall and the way to the kitchen"
   },
   {
    "camera": {
@@ -190,7 +190,7 @@
    "room_name": "Kitchen / Diner",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Kitchen and dining"
+   "title": "Dining table and the garden doors"
   },
   {
    "camera": {
@@ -237,7 +237,7 @@
    "room_name": "Kitchen / Diner",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Kitchen cabinets and appliances"
+   "title": "Cabinets, fridge and ovens"
   },
   {
    "camera": {
@@ -281,10 +281,10 @@
     ]
    },
    "room": "GF-R04",
-   "room_name": "Lobby + Hall (incl. extension)",
+   "room_name": "Hall",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Hall towards the garden door"
+   "title": "Towards the garden door"
   },
   {
    "camera": {
@@ -328,10 +328,10 @@
     ]
    },
    "room": "GF-R04",
-   "room_name": "Lobby + Hall (incl. extension)",
+   "room_name": "Hall",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Under-stair shoe storage"
+   "title": "Storage under the stairs"
   },
   {
    "camera": {
@@ -378,7 +378,7 @@
    "room_name": "Bedroom 1",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Bedroom 1 from the door"
+   "title": "Across the room"
   },
   {
    "camera": {
@@ -425,7 +425,7 @@
    "room_name": "Bedroom 1",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Bedroom 1: slat headboard wall"
+   "title": "Bed and timber slat wall"
   },
   {
    "camera": {
@@ -472,7 +472,7 @@
    "room_name": "Bedroom 1",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Bedroom 1: bed and wardrobe"
+   "title": "Bed and wardrobes"
   },
   {
    "camera": {
@@ -519,7 +519,7 @@
    "room_name": "Bedroom 1",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Bedroom 1: bed and chest of drawers"
+   "title": "Bed and chest of drawers"
   },
   {
    "camera": {
@@ -563,10 +563,10 @@
     ]
    },
    "room": "LF-R01",
-   "room_name": "Loft suite (single room)",
+   "room_name": "Loft suite",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Loft suite"
+   "title": "Across the room"
   },
   {
    "camera": {
@@ -610,10 +610,10 @@
     ]
    },
    "room": "LF-R01",
-   "room_name": "Loft suite (single room)",
+   "room_name": "Loft suite",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Loft suite: bed and slat wall"
+   "title": "Bed, from the window side"
   },
   {
    "camera": {
@@ -663,7 +663,7 @@
    "room_name": "Loft en-suite",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Loft en-suite · View 1"
+   "title": "Basin and WC"
   },
   {
    "camera": {
@@ -713,7 +713,7 @@
    "room_name": "Kitchen / Diner",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Kitchen / Diner · View 1"
+   "title": "Dining table in the evening"
   },
   {
    "camera": {
@@ -760,10 +760,10 @@
     ]
    },
    "room": "GF-R04",
-   "room_name": "Lobby + Hall (incl. extension)",
+   "room_name": "Hall",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Lobby + Hall (incl. extension) · View 1"
+   "title": "Stairs and step lights"
   },
   {
    "camera": {
@@ -810,10 +810,10 @@
     ]
    },
    "room": "LF-R01",
-   "room_name": "Loft suite (single room)",
+   "room_name": "Loft suite",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Loft suite (single room) · View 1"
+   "title": "Bed between the windows"
   },
   {
    "camera": {
@@ -860,10 +860,10 @@
     ]
    },
    "room": "GF-R05",
-   "room_name": "Living room 1 (old Snug + Lounge)",
+   "room_name": "Living room 1",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Living room 1 (old Snug + Lounge) · View 1"
+   "title": "Sofas and curtains, close up"
   },
   {
    "camera": {
@@ -910,10 +910,10 @@
     ]
    },
    "room": "GF-R06",
-   "room_name": "Living room 2 (old garage)",
+   "room_name": "Living room 2",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Living room 2 (old garage) · View 1"
+   "title": "TV and timber slat wall"
   },
   {
    "camera": {
@@ -960,10 +960,10 @@
     ]
    },
    "room": "GF-R06",
-   "room_name": "Living room 2 (old garage)",
+   "room_name": "Living room 2",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Living room 2 (old garage) · View 2"
+   "title": "Sofa and window"
   },
   {
    "camera": {
@@ -1010,10 +1010,10 @@
     ]
    },
    "room": "OB-GR",
-   "room_name": "Garden and exterior",
+   "room_name": "Garden room",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Garden room · View 1"
+   "title": "Looking back at the house"
   },
   {
    "camera": {
@@ -1063,7 +1063,7 @@
    "room_name": "Garden and exterior",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Garden and exterior · View 1"
+   "title": "The garden room at dusk"
   },
   {
    "camera": {
@@ -1113,7 +1113,7 @@
    "room_name": "Garden and exterior",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Garden and exterior · View 2"
+   "title": "The front door and bay window"
   },
   {
    "camera": {
@@ -1160,10 +1160,10 @@
     ]
    },
    "room": "LF-R01",
-   "room_name": "Loft suite (single room)",
+   "room_name": "Loft suite",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Loft suite (single room) · View 2"
+   "title": "View over the garden"
   },
   {
    "camera": {
@@ -1213,7 +1213,7 @@
    "room_name": "Garden and exterior",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Garden and exterior · View 3"
+   "title": "The house and drive from the road"
   },
   {
    "camera": {
@@ -1263,7 +1263,7 @@
    "room_name": "Garden and exterior",
    "source": "imported",
    "status": "ILLUSTRATIVE — not a render of the model; not measured/approved",
-   "title": "Garden and exterior · View 4"
+   "title": "The front at night"
   }
  ]
 }

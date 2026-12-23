@@ -16,6 +16,8 @@ export const TYPES = {
   ceiling: { code: 'f', label: 'Ceiling light', on: 'ceiling', group: 'light', w: 0.4, h: 0.09 },
   spot: { code: 'g', label: 'Spotlight', on: 'ceiling', group: 'light', w: 0.09, h: 0.02 },
   wall_light: { code: 'h', label: 'Wall light', on: 'wall', group: 'light', w: 0.12, h: 0.2, mm: 1800 },
+  step_light: { code: 'l', label: 'Step light', on: 'wall', group: 'light', w: 0.1, h: 0.012, mm: 100, fixed: true },
+  tv_light: { code: 'm', label: 'TV backlight', on: 'wall', group: 'light', w: 1.2, h: 0.02, mm: 1500, fixed: true },
   tv: { code: 'i', label: 'TV point', on: 'wall', group: 'data', w: 0.086, h: 0.086, mm: 450 },
   network: { code: 'j', label: 'Network point', on: 'wall', group: 'data', w: 0.086, h: 0.086, mm: 450 },
   radiator: { code: 'k', label: 'Radiator', on: 'wall', group: 'heat', w: 1.0, h: 0.6, mm: 150 },
@@ -23,6 +25,16 @@ export const TYPES = {
 const BY_CODE = Object.fromEntries(Object.entries(TYPES).map(([k, t]) => [t.code, k]));
 export const isLight = (it) => TYPES[it?.type]?.group === 'light';
 export const isSwitch = (it) => TYPES[it?.type]?.group === 'switch';
+/** The spotlights, step lights and TV backlights the design has, as planner items (ADR 0102): [{ type, level, room, x, z, h, rot, suggested }]. ffl: { level: height of its floor in metres }. */
+export function designLights(lighting, ffl) {
+  const out = [], seen = new Set();
+  for (const e of lighting?.elements ?? []) {
+    if (e.exterior || (e.attached && e.style === 'backlight' && seen.has(e.attached))) continue; const type = e.kind === 'disc' ? 'spot' : e.style === 'step_light' ? 'step_light' : e.style === 'backlight' ? 'tv_light' : null; if (!type) continue; seen.add(e.attached);
+    const at = e.frame ? [e.frame.c[0], e.p0[1], e.frame.c[2]] : [0, 1, 2].map((k) => (e.p0[k] + e.p1[k]) / 2), n = e.frame ? [-e.frame.side[2], e.frame.side[0]] : [e.n[0], e.n[2]];
+    out.push({ type, level: e.level, room: e.room, x: r2(at[0]), z: r2(at[2]), h: type === 'spot' ? 0 : Math.max(50, Math.round((at[1] - (ffl[e.level] ?? 0)) * 1000)), rot: type === 'spot' ? 0 : angleOf(n), suggested: !!e.suggested });
+  }
+  return out;
+}
 const r2 = (v) => Math.round(v * 100) / 100, dot = (a, b) => a[0] * b[0] + a[1] * b[1], sub = (a, b) => [a[0] - b[0], a[1] - b[1]], dist = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
 const angleOf = (n) => ((Math.round(Math.atan2(n[0], n[1]) * 180 / Math.PI) % 360) + 360) % 360;
 export const normalOf = (deg) => { const a = deg * Math.PI / 180; return [Math.sin(a), Math.cos(a)]; };
@@ -49,11 +61,11 @@ export function roomWalls(polys) {
  * What the planner knows about one floor. level: the minimap's data of the floor; openings: the manifest's; windows: [{ x0, z0, x1, z1, y0, y1 }] (y above the floor);
  * furniture: [{ name, quad, y0, y1, category }] (y above the floor). Rooms: [{ id, name, polys, walls: only edges that really have a wall behind them }].
  */
-export function floorContext({ id, level, rooms = [], openings = [], windows = [], furniture = [] }) {
+export function floorContext({ id, level, rooms = [], openings = [], windows = [], furniture = [], lights = [] }) {
   const names = Object.fromEntries(rooms.map((r) => [r.id, r.name])), solid = (p) => (level?.walls ?? []).some((w) => pointInPoly(p, w));
   const list = (level?.rooms ?? []).map((r) => ({ id: r.id, name: names[r.id] ?? r.id, polys: r.polys, label: r.label,
     walls: roomWalls(r.polys).filter((s) => Array.from({ length: 12 }, (_, i) => (i + 0.5) / 12).filter((t) => solid([s.a[0] + (s.b[0] - s.a[0]) * t - s.n[0] * 0.03, s.a[1] + (s.b[1] - s.a[1]) * t - s.n[1] * 0.03])).length >= 3) }));
-  return { id, rooms: list, windows, furniture, stairs: (level?.stairs ?? []).map((s) => s.rect),
+  return { id, rooms: list, windows, furniture, lights, stairs: (level?.stairs ?? []).map((s) => s.rect),
     doors: openings.filter((o) => o.level === id).map((o) => ({ id: o.id, type: o.type, c: [o.center[0], o.center[2]], n: [o.normal[0], o.normal[2]], w: o.width_m ?? 0.8, t: o.thickness_m ?? 0.2 })) };
 }
 export const roomOf = (ctx, p) => ctx?.rooms.find((r) => r.polys.some((q) => pointInPoly(p, q))) ?? null;
@@ -91,8 +103,10 @@ const front = (it, depth, w) => { const n = normalOf(it.rot), t = [-n[1], n[0]],
 export function warnings(ctx, it) {
   const t = TYPES[it.type], out = [], p = [it.x, it.z], room = itemRoom(ctx, it);
   if (!room) return ['This is not in a room.'];
+  if (t.fixed) return out;                                                                        // part of a stair or a television: it stands where that stands
   if (t.on === 'ceiling') { if (ctx.stairs.some((s) => pointInPoly(p, s))) out.push('This is over the stairs: hard to reach to change a lamp.'); return out; }
   const n = normalOf(it.rot), dir = [-n[1], n[0]], [y0, y1] = heightOf(it), w = t.w / 2;
+  const middle = (f) => f.quad.reduce((s, q) => [s[0] + q[0] / 4, s[1] + q[1] / 4], [0, 0]), things = ctx.furniture.filter((f) => { const c = middle(f), r = roomOf(ctx, c); return dot(sub(c, p), n) > 0 && (!r || r === room); });      // only what stands in this room, on this side of the wall
   for (const d of ctx.doors) {
     const v = sub(p, d.c), off = Math.abs(dot(v, d.n)); if (Math.abs(dot(d.n, n)) < 0.7 || off > d.t / 2 + 0.12) continue;
     const s = Math.abs(dot(v, [-d.n[1], d.n[0]]));
@@ -101,10 +115,11 @@ export function warnings(ctx, it) {
   }
   for (const g of ctx.windows) {
     const c = [(g.x0 + g.x1) / 2, (g.z0 + g.z1) / 2], half = (Math.abs(dir[0]) * (g.x1 - g.x0) + Math.abs(dir[1]) * (g.z1 - g.z0)) / 2, v = sub(p, c);
-    if (Math.abs(dot(v, n)) < 0.45 && Math.abs(dot(v, dir)) < half + w && y1 > (g.y0 ?? 0) && y0 < (g.y1 ?? 9)) { out.push('This is over a window.'); break; }
+    const back = dot(v, n), behind = roomOf(ctx, [p[0] - n[0] * back * 0.5, p[1] - n[1] * back * 0.5]); if (back < -0.1 || (behind && behind !== room)) continue;      // a window of the room behind the wall is not this one's
+    if (back < 0.45 && Math.abs(dot(v, dir)) < half + w && y1 > (g.y0 ?? 0) && y0 < (g.y1 ?? 9)) { out.push('This is over a window.'); break; }
   }
   const strip = front(it, 0.12, w);
-  for (const f of ctx.furniture) {
+  for (const f of things) {
     if (f.y1 <= y0 + 0.01 || f.y0 >= y1 - 0.01 || overlapDepth(strip, f.quad) < 0.005) continue;
     if ((t.group === 'data' || t.group === 'power') && TV.test(f.name)) continue;                  // behind the television is where these belong
     out.push(`This is behind furniture (${f.name.toLowerCase()}).`); break;
@@ -113,9 +128,9 @@ export function warnings(ctx, it) {
     if (it.h < RANGE[0] || it.h > RANGE[1]) out.push(`Outside the usual height for new homes (${RANGE[0]} to ${RANGE[1]} mm).`);
     if (isBathroom(room)) out.push(t.group === 'power' ? 'Sockets are not normally allowed in a room with a bath or shower (guidance: at least 3 m away). Ask an electrician.' : 'In a bathroom the switch is normally a pull cord, or outside the door.');
   }
-  if (t.group === 'power') for (const f of ctx.furniture) {
+  if (t.group === 'power') for (const f of things) {
     const lim = WET.test(f.name) ? 0.3 : HOB.test(f.name) ? 0.1 : 0; if (!lim || f.y1 < 0.5) continue;
-    const near = Math.min(...f.quad.map((a, i) => distToSeg(p, a, f.quad[(i + 1) % 4])), pointInPoly(p, f.quad) ? 0 : 9), c = f.quad.reduce((s, q) => [s[0] + q[0] / 4, s[1] + q[1] / 4], [0, 0]);
+    const near = Math.min(...f.quad.map((a, i) => distToSeg(p, a, f.quad[(i + 1) % 4])), pointInPoly(p, f.quad) ? 0 : 9), c = middle(f);
     const side = Math.max(0, Math.abs(dot(sub(p, c), dir)) - Math.max(...f.quad.map((q) => Math.abs(dot(sub(q, c), dir)))));
     if (near < 0.35 && side < lim) { out.push(lim === 0.3 ? 'Too close to the sink: keep at least 300 mm to the side.' : 'Too close to the hob: keep at least 100 mm to the side, never above it.'); break; }
   }
@@ -141,7 +156,9 @@ export function suggest(ctx, roomId, mm = {}) {
   const make = (type, pos, h) => ({ type, level: ctx.id, ...pos, h: TYPES[type].on === 'ceiling' ? 0 : h ?? H(type), to: [] }), clear = (it) => !warnings(ctx, it).length && out.every((o) => dist([o.x, o.z], [it.x, it.z]) > (TYPES[o.type].w + TYPES[it.type].w) / 2 + 0.06 || (TYPES[o.type].on !== TYPES[it.type].on));
   // ---- lights
   const xs = room.polys.flat().map((p) => p[0]), zs = room.polys.flat().map((p) => p[1]), box = [Math.min(...xs), Math.min(...zs), Math.max(...xs), Math.max(...zs)], ok = (p) => roomOf(ctx, p) === room && room.walls.every((s) => distToSeg(p, s.a, s.b) > 0.3) && !ctx.stairs.some((s) => pointInPoly(p, s));
-  if (['kitchen', 'bath', 'hall', 'utility'].includes(kind)) {
+  const built = (ctx.lights ?? []).filter((l) => l.room === roomId), item = (l) => ({ type: l.type, level: ctx.id, x: l.x, z: l.z, rot: l.rot, h: l.h, to: [] });       // what the design has already comes first, where the design has it
+  for (const l of built) if (l.type === 'spot') out.push(item(l));
+  if (!out.length && ['kitchen', 'bath', 'hall', 'utility'].includes(kind)) {
     const step = kind !== 'kitchen' ? 1.5 : area > 30 ? 2 : 1.6, nx = Math.max(1, Math.round((box[2] - box[0]) / step)), nz = Math.max(1, Math.round((box[3] - box[1]) / step));
     for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) { const p = [box[0] + ((box[2] - box[0]) * (i + 0.5)) / nx, box[1] + ((box[3] - box[1]) * (k + 0.5)) / nz]; if (ok(p)) out.push(make('spot', { x: r2(p[0]), z: r2(p[1]), rot: 0 })); }
   }
@@ -149,6 +166,7 @@ export function suggest(ctx, roomId, mm = {}) {
     const c = [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2], spots = [c, room.label, ...room.polys.map((q) => q.reduce((s, p) => [s[0] + p[0] / q.length, s[1] + p[1] / q.length], [0, 0]))].filter(Boolean), p = spots.find(ok) ?? spots.find((q) => roomOf(ctx, q) === room);
     if (p) out.push(make('ceiling', { x: r2(p[0]), z: r2(p[1]), rot: 0 }));
   }
+  for (const l of built) if (l.type !== 'spot') out.push(item(l));
   const lights = out.map((_, i) => i);
   // ---- switches beside the doors (a bathroom's outside it)
   const doors = ctx.doors.filter((d) => room.walls.some((s) => Math.abs(dot(s.n, d.n)) > 0.7 && distToSeg(d.c, s.a, s.b) < d.t / 2 + 0.12));

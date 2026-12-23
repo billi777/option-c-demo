@@ -159,7 +159,7 @@ export function createStill({ renderer, scene, real, light, V, mode, sun, colour
 
   /** What is lit and shown changed: the lamps' light and the colours are read again (quick); the triangles only when something stands elsewhere. */
   const lamps = () => {
-    const F = fittings(V.fit, V.extra), w = real.weights(), out = []; let n = 0, first = 0;
+    const F = fittings(V.fit), w = real.weights(), out = []; let n = 0, first = 0;
     for (const own of [1, 0]) for (let e = 0; e < F.count; e++) { const q = e * 16; if ((F.data[q + 14] > 0.5 ? 1 : 0) !== own) continue; const g = F.groups[F.data[q + 7]], c = (w[g] ?? [0, 0, 0]).map((x) => x * (own ? 8 : 1)); if (c[0] + c[1] + c[2] < 1e-5 || !(F.data[q + 11] > 0)) continue; out.push(...F.data.subarray(q, q + 16), ...c, 0); n++; first += own; }
     const m = S.mats.image.data; m.fill(0, 16384); m.set(out.slice(0, 16384), 16384); trace.uniforms.uEls.value = Math.min(n, 819); trace.uniforms.uFirst.value = first; const k = sky(), U = trace.uniforms; U.uUp.value.set(...k.up); U.uLow.value.set(...k.low); U.uGround.value.set(...k.ground); U.uSunE.value.set(...k.sun); U.uSun.value.copy(sun());
     { for (const [mat, row] of S.rows) { const x = [mat].flat()[0], c2 = colourOf(x), g = m[row * 8 + 7] ? glowOf(x) : [0, 0, 0]; m.set(c2, row * 8); m.set(g, row * 8 + 4); } S.mats.needsUpdate = true; }

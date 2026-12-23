@@ -118,6 +118,7 @@
   },
   "furniture": "styled",
   "lighting_scene": "warm_evening",
+  "plants": true,
   "quality": "desktop",
   "realistic": true,
   "render_scale": "native"
@@ -2359,6 +2360,426 @@
     "width_m": 0.018
    },
    {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-01",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     1.1575,
+     2.355,
+     -8.2
+    ],
+    "p1": [
+     1.2425,
+     2.355,
+     -8.2
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-02",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     2.5825,
+     2.355,
+     -8.2
+    ],
+    "p1": [
+     2.6675,
+     2.355,
+     -8.2
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-03",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     4.0075,
+     2.355,
+     -8.2
+    ],
+    "p1": [
+     4.0925,
+     2.355,
+     -8.2
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-04",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     5.4325,
+     2.355,
+     -8.2
+    ],
+    "p1": [
+     5.5175,
+     2.355,
+     -8.2
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-05",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     6.8575,
+     2.355,
+     -8.2
+    ],
+    "p1": [
+     6.9425,
+     2.355,
+     -8.2
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-06",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     1.1575,
+     2.355,
+     -9.8
+    ],
+    "p1": [
+     1.2425,
+     2.355,
+     -9.8
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-07",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     2.5825,
+     2.355,
+     -9.8
+    ],
+    "p1": [
+     2.6675,
+     2.355,
+     -9.8
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-08",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     4.0075,
+     2.355,
+     -9.8
+    ],
+    "p1": [
+     4.0925,
+     2.355,
+     -9.8
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-09",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     5.4325,
+     2.355,
+     -9.8
+    ],
+    "p1": [
+     5.5175,
+     2.355,
+     -9.8
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
+    "brightness": 0.9,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "frosted_round",
+    "emissive": 3.6,
+    "group": "downlights",
+    "id": "K-DL-10",
+    "kind": "disc",
+    "length_m": 0.085,
+    "level": "GF",
+    "lumens": 420,
+    "mount": "recessed",
+    "n": [
+     0,
+     -1,
+     0
+    ],
+    "on": true,
+    "p0": [
+     6.8575,
+     2.355,
+     -9.8
+    ],
+    "p1": [
+     6.9425,
+     2.355,
+     -9.8
+    ],
+    "plane": "ceiling",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01",
+    "style": "downlight",
+    "suggested": true,
+    "width_m": 0.085
+   },
+   {
     "brightness": 0.8,
     "cct_k": 3000,
     "collision": false,
@@ -3848,6 +4269,532 @@
     "room": "EXT-REAR-R",
     "style": "linear",
     "width_m": 0.022
+   },
+   {
+    "attached": "STAIR-STEPS",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.2,
+    "group": "stair",
+    "id": "STAIR-STEPS-2",
+    "kind": "strip",
+    "length_m": 0.1,
+    "level": "GF",
+    "lumens": 130,
+    "mount": "recessed",
+    "n": [
+     0,
+     0,
+     1
+    ],
+    "on": true,
+    "p0": [
+     3.505,
+     0.595,
+     -1.844
+    ],
+    "p1": [
+     3.405,
+     0.595,
+     -1.844
+    ],
+    "plane": "riser",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R04",
+    "style": "step_light",
+    "tread_y": 0.433,
+    "width_m": 0.012
+   },
+   {
+    "attached": "STAIR-STEPS",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.2,
+    "group": "stair",
+    "id": "STAIR-STEPS-4",
+    "kind": "strip",
+    "length_m": 0.1,
+    "level": "GF",
+    "lumens": 130,
+    "mount": "recessed",
+    "n": [
+     0,
+     0,
+     1
+    ],
+    "on": true,
+    "p0": [
+     3.505,
+     1.028,
+     -2.29
+    ],
+    "p1": [
+     3.405,
+     1.028,
+     -2.29
+    ],
+    "plane": "riser",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R04",
+    "style": "step_light",
+    "tread_y": 0.867,
+    "width_m": 0.012
+   },
+   {
+    "attached": "STAIR-STEPS",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.2,
+    "group": "stair",
+    "id": "STAIR-STEPS-6",
+    "kind": "strip",
+    "length_m": 0.1,
+    "level": "GF",
+    "lumens": 130,
+    "mount": "recessed",
+    "n": [
+     0,
+     0,
+     1
+    ],
+    "on": true,
+    "p0": [
+     3.505,
+     1.462,
+     -2.736
+    ],
+    "p1": [
+     3.405,
+     1.462,
+     -2.736
+    ],
+    "plane": "riser",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R04",
+    "style": "step_light",
+    "tread_y": 1.3,
+    "width_m": 0.012
+   },
+   {
+    "attached": "STAIR-STEPS",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.2,
+    "group": "stair",
+    "id": "STAIR-STEPS-8",
+    "kind": "strip",
+    "length_m": 0.1,
+    "level": "GF",
+    "lumens": 130,
+    "mount": "recessed",
+    "n": [
+     0,
+     0,
+     1
+    ],
+    "on": true,
+    "p0": [
+     3.505,
+     1.895,
+     -3.182
+    ],
+    "p1": [
+     3.405,
+     1.895,
+     -3.182
+    ],
+    "plane": "riser",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R04",
+    "style": "step_light",
+    "tread_y": 1.733,
+    "width_m": 0.012
+   },
+   {
+    "attached": "LR1-TV-GLOW",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.4,
+    "frame": {
+     "c": [
+      4.714,
+      1.1225,
+      -2.85
+     ],
+     "half": [
+      0.718,
+      0.4105
+     ],
+     "side": [
+      0,
+      0,
+      -1
+     ]
+    },
+    "group": "tv_wall",
+    "hidden": true,
+    "id": "LR1-TV-GLOW-T",
+    "kind": "strip",
+    "length_m": 1.3498,
+    "level": "GF",
+    "lumens": 499.4,
+    "mount": "recessed",
+    "n": [
+     -0.573462,
+     0.819232,
+     0
+    ],
+    "on": true,
+    "p0": [
+     4.714,
+     1.547,
+     -2.1751
+    ],
+    "p1": [
+     4.714,
+     1.547,
+     -3.5249
+    ],
+    "plane": "screen",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R05",
+    "style": "backlight",
+    "width_m": 0.006
+   },
+   {
+    "attached": "LR1-TV-GLOW",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.4,
+    "frame": {
+     "c": [
+      4.714,
+      1.1225,
+      -2.85
+     ],
+     "half": [
+      0.718,
+      0.4105
+     ],
+     "side": [
+      0,
+      0,
+      -1
+     ]
+    },
+    "group": "tv_wall",
+    "hidden": true,
+    "id": "LR1-TV-GLOW-L",
+    "kind": "strip",
+    "length_m": 0.5912,
+    "level": "GF",
+    "lumens": 218.7,
+    "mount": "recessed",
+    "n": [
+     -0.573462,
+     0,
+     0.819232
+    ],
+    "on": true,
+    "p0": [
+     4.714,
+     0.9172,
+     -2.118
+    ],
+    "p1": [
+     4.714,
+     1.5084,
+     -2.118
+    ],
+    "plane": "screen",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R05",
+    "style": "backlight",
+    "width_m": 0.006
+   },
+   {
+    "attached": "LR1-TV-GLOW",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.4,
+    "frame": {
+     "c": [
+      4.714,
+      1.1225,
+      -2.85
+     ],
+     "half": [
+      0.718,
+      0.4105
+     ],
+     "side": [
+      0,
+      0,
+      -1
+     ]
+    },
+    "group": "tv_wall",
+    "hidden": true,
+    "id": "LR1-TV-GLOW-R",
+    "kind": "strip",
+    "length_m": 0.5912,
+    "level": "GF",
+    "lumens": 218.7,
+    "mount": "recessed",
+    "n": [
+     -0.573462,
+     0,
+     -0.819232
+    ],
+    "on": true,
+    "p0": [
+     4.714,
+     0.9172,
+     -3.582
+    ],
+    "p1": [
+     4.714,
+     1.5084,
+     -3.582
+    ],
+    "plane": "screen",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R05",
+    "style": "backlight",
+    "width_m": 0.006
+   },
+   {
+    "attached": "LR2-TV-GLOW",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.4,
+    "frame": {
+     "c": [
+      2.882,
+      0.88,
+      -3
+     ],
+     "half": [
+      0.625,
+      0.36
+     ],
+     "side": [
+      0,
+      0,
+      1
+     ]
+    },
+    "group": "tv_wall",
+    "hidden": true,
+    "id": "LR2-TV-GLOW-T",
+    "kind": "strip",
+    "length_m": 1.175,
+    "level": "GF",
+    "lumens": 434.7,
+    "mount": "recessed",
+    "n": [
+     0.573462,
+     0.819232,
+     0
+    ],
+    "on": true,
+    "p0": [
+     2.882,
+     1.254,
+     -3.5875
+    ],
+    "p1": [
+     2.882,
+     1.254,
+     -2.4125
+    ],
+    "plane": "screen",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R06",
+    "style": "backlight",
+    "width_m": 0.006
+   },
+   {
+    "attached": "LR2-TV-GLOW",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.4,
+    "frame": {
+     "c": [
+      2.882,
+      0.88,
+      -3
+     ],
+     "half": [
+      0.625,
+      0.36
+     ],
+     "side": [
+      0,
+      0,
+      1
+     ]
+    },
+    "group": "tv_wall",
+    "hidden": true,
+    "id": "LR2-TV-GLOW-L",
+    "kind": "strip",
+    "length_m": 0.5184,
+    "level": "GF",
+    "lumens": 191.8,
+    "mount": "recessed",
+    "n": [
+     0.573462,
+     0,
+     -0.819232
+    ],
+    "on": true,
+    "p0": [
+     2.882,
+     0.7,
+     -3.639
+    ],
+    "p1": [
+     2.882,
+     1.2184,
+     -3.639
+    ],
+    "plane": "screen",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R06",
+    "style": "backlight",
+    "width_m": 0.006
+   },
+   {
+    "attached": "LR2-TV-GLOW",
+    "brightness": 1,
+    "cct_k": 3000,
+    "collision": false,
+    "diffuser": "opal_slim",
+    "emissive": 2.4,
+    "frame": {
+     "c": [
+      2.882,
+      0.88,
+      -3
+     ],
+     "half": [
+      0.625,
+      0.36
+     ],
+     "side": [
+      0,
+      0,
+      1
+     ]
+    },
+    "group": "tv_wall",
+    "hidden": true,
+    "id": "LR2-TV-GLOW-R",
+    "kind": "strip",
+    "length_m": 0.5184,
+    "level": "GF",
+    "lumens": 191.8,
+    "mount": "recessed",
+    "n": [
+     0.573462,
+     0,
+     0.819232
+    ],
+    "on": true,
+    "p0": [
+     2.882,
+     0.7,
+     -2.361
+    ],
+    "p1": [
+     2.882,
+     1.2184,
+     -2.361
+    ],
+    "plane": "screen",
+    "property": "development-property",
+    "protrusion_m": 0,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R06",
+    "style": "backlight",
+    "width_m": 0.006
    }
   ],
   "emitters": [
@@ -3983,6 +4930,24 @@
     "room": "FF-R08"
    },
    {
+    "group": "downlights",
+    "id": "GF-R01:downlights",
+    "level": "GF",
+    "lumens": 3780,
+    "position": [
+     4.05,
+     1.605,
+     -9
+    ],
+    "radius_m": 5.4,
+    "rgb": [
+     1,
+     0.6949,
+     0.431
+    ],
+    "room": "GF-R01"
+   },
+   {
     "group": "hall",
     "id": "GF-R04:hall",
     "level": "GF",
@@ -4006,8 +4971,8 @@
     "level": "GF",
     "lumens": 2295,
     "position": [
-     3.545,
-     1.1769,
+     3.895,
+     2.1,
      -2.8098
     ],
     "radius_m": 2.75,
@@ -4169,10 +5134,10 @@
     "label": "Ceiling perimeter"
    },
    "stair": {
-    "label": "Stair wall"
+    "label": "Stair wall and steps"
    },
    "tv_wall": {
-    "label": "TV feature wall"
+    "label": "TV feature wall and screen glow"
    }
   },
   "property": "development-property",
@@ -7659,13 +8624,13 @@
    "GF-R01": "Kitchen and Diner, about 30 square metres.",
    "GF-R02": "Shower room, about 3 square metres.",
    "GF-R03": "Utility, about 2 square metres.",
-   "GF-R04": "Lobby and Hall, about 10 square metres.",
+   "GF-R04": "Hall, about 10 square metres.",
    "GF-R05": "Living room 1, about 23 square metres.",
    "GF-R06": "Living room 2, about 14 square metres.",
    "GF-R07": "Boiler room.",
    "LF-R01": "Loft suite, about 23 square metres.",
    "LF-R02": "Loft en-suite, about 5 square metres.",
-   "LF-R03": "Loft stair head."
+   "LF-R03": "Loft stairs."
   },
   "own": []
  },
@@ -9148,6 +10113,37 @@
  "other_states": {
   "existing": "model-existing/viewer.json"
  },
+ "photos": {
+  "first": [
+   "pv-site-20261221092253",
+   "pv-site-20261221140514",
+   "cp-lr1-window-day",
+   "cp-lr1-window-evening",
+   "cp-lr1-tv",
+   "cp-hall-rear",
+   "pv-hall-entrance"
+  ],
+  "rooms": [
+   "front",
+   "GF-R04",
+   "GF-R05",
+   "GF-R06",
+   "GF-R01",
+   "GF-R02",
+   "GF-R03",
+   "GF-R07",
+   "FF-R06",
+   "FF-R08",
+   "FF-R01",
+   "FF-R02",
+   "FF-R05",
+   "FF-R04",
+   "LF-R01",
+   "LF-R02",
+   "garden",
+   "OB-GR"
+  ]
+ },
  "price_list": "price-list.json",
  "profile": "uk-residential-preliminary",
  "property": {
@@ -10293,7 +11289,7 @@
    "area_m2": 10.47,
    "id": "GF-R04",
    "level": "GF",
-   "name": "Lobby + Hall (incl. extension)",
+   "name": "Hall",
    "spawn": [
     3.655,
     0,
@@ -10310,7 +11306,7 @@
    "area_m2": 22.57,
    "id": "GF-R05",
    "level": "GF",
-   "name": "Living room 1 (old Snug + Lounge)",
+   "name": "Living room 1",
    "spawn": [
     5.255,
     0,
@@ -10327,7 +11323,7 @@
    "area_m2": 14.12,
    "id": "GF-R06",
    "level": "GF",
-   "name": "Living room 2 (old garage)",
+   "name": "Living room 2",
    "spawn": [
     2.345,
     0,
@@ -10446,7 +11442,7 @@
    "area_m2": 5.26,
    "id": "FF-R06",
    "level": "FF",
-   "name": "Landing (incl. former Bedroom 5 zone)",
+   "name": "Landing",
    "spawn": [
     3.655,
     2.6,
@@ -10480,7 +11476,7 @@
    "area_m2": 23.44,
    "id": "LF-R01",
    "level": "LF",
-   "name": "Loft suite (single room)",
+   "name": "Loft suite",
    "spawn": [
     2.55,
     5.12,
@@ -10514,7 +11510,7 @@
    "area_m2": 0.17,
    "id": "LF-R03",
    "level": "LF",
-   "name": "Loft stair head (stairwell)",
+   "name": "Loft stairs",
    "spawn": null,
    "spawn_dir": null,
    "spawn_kind": null

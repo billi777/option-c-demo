@@ -74,6 +74,25 @@ export function toGeometry(parts) {
   return g;
 }
 
+/** The light of fittings on a stair or behind a television (ADR 0102), drawn where it falls: it multiplies what is already there, so boards and slats keep
+ *  their pattern. No lamp, so no cost on any other surface. One mesh per group. Corner data: metres from the middle, and half the size of the lit line or screen. */
+function glowGeometry(items) {
+  const pos = [], at = [], half = [], rgb = [], seen = new Set(), Y = new THREE.Vector3(0, 1, 0);
+  const quad = (c, u, v, a, b, hx, hy, k, q) => { for (const [x, y] of [[-1, -1], [1, -1], [1, 1], [-1, -1], [1, 1], [-1, 1]]) { const p = c.clone().addScaledVector(u, x * a).addScaledVector(v, y * b); pos.push(p.x, p.y, p.z); at.push(x * a, y * b); half.push(hx, hy); rgb.push(...q.map((s) => s * k)); } };
+  for (const e of items) {
+    const c = v3(e.p0).add(v3(e.p1)).multiplyScalar(0.5), k = e.brightness * (e.on ? 1 : 0);
+    if (e.frame) { if (seen.has(e.attached)) continue; seen.add(e.attached); quad(v3(e.frame.c), v3(e.frame.side), Y, e.frame.half[0] + 0.55, e.frame.half[1] + 0.55, ...e.frame.half, 5 * k, e.rgb); continue; }
+    const n = v3(e.n), u = v3(e.p1).sub(v3(e.p0)).normalize(), w = e.length_m / 2;
+    if (e.tread_y != null) quad(c.clone().setY(e.tread_y + 0.003).addScaledVector(n, 0.112), u, n, 0.36, 0.11, w, 0.0, 6 * k, e.rgb);      // on the tread in front of it
+    quad(c.clone().addScaledVector(n, 0.003).setY(((e.tread_y ?? c.y - 0.12) + c.y + 0.05) / 2), u, Y, 0.36, (c.y + 0.05 - (e.tread_y ?? c.y - 0.12)) / 2, w, 0.0, 3 * k, e.rgb);       // and on its own riser
+  }
+  const g = new THREE.BufferGeometry(); for (const [n, a, s] of [['position', pos, 3], ['aAt', at, 2], ['aHalf', half, 2], ['aRgb', rgb, 3]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s)); return g;
+}
+const glowMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.DstColorFactor, blendDst: THREE.OneFactor, side: THREE.DoubleSide,
+  polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { uK: { value: 0 } },
+  vertexShader: 'attribute vec2 aAt, aHalf; attribute vec3 aRgb; varying vec2 vAt, vHalf; varying vec3 vRgb; void main() { vAt = aAt; vHalf = aHalf; vRgb = aRgb; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+  fragmentShader: 'uniform float uK; varying vec2 vAt, vHalf; varying vec3 vRgb; void main() { float d = length(max(abs(vAt) - vHalf, 0.0)); float wide = vHalf.y > 0.0 ? 0.16 : 0.10; float a = exp(-d * d / (wide * wide)) * 0.65 + exp(-d / (wide * 1.1)) * 0.35; vec2 rim = vHalf.y > 0.0 ? smoothstep(vec2(0.55), vec2(0.3), abs(vAt) - vHalf) : vec2(smoothstep(0.36, 0.2, abs(vAt.x)), 1.0); gl_FragColor = vec4(vRgb * uK * a * rim.x * rim.y, 1.0); }' });
+
 /**
  * @param {object} lighting manifest.lighting
  * @param {THREE.Scene} scene
@@ -89,13 +108,14 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
   const buckets = new Map();
   const trimParts = new Map();                      // level -> merged trim geometry
   for (const el of lighting.elements) {
-    const g = el.kind === 'disc' ? discGeometry(el) : stripGeometry(el);
-    const tk = `${el.level}|${el.plane}`;
+    if (el.hidden) continue;                        // behind a television: only its light is seen
+    const g = el.kind === 'disc' ? discGeometry(el) : stripGeometry(el), plane = el.plane === 'riser' ? 'wall' : el.plane;       // a step light is drawn with the wall strips of its group
+    const tk = `${el.level}|${plane}`;
     const tp = trimParts.get(tk) ?? trimParts.set(tk, { pos: [], nor: [] }).get(tk);
     tp.pos.push(...g.trim.pos); tp.nor.push(...g.trim.nor);
-    const key = `${el.level}|${el.plane}|${el.group}|${el.rgb.join(',')}`;
+    const key = `${el.level}|${plane}|${el.group}|${el.rgb.join(',')}`;
     let b = buckets.get(key);
-    if (!b) { b = { level: el.level, plane: el.plane, group: el.group, rgb: el.rgb, pos: [], nor: [], items: [] }; buckets.set(key, b); }
+    if (!b) { b = { level: el.level, plane, group: el.group, rgb: el.rgb, pos: [], nor: [], items: [] }; buckets.set(key, b); }
     b.pos.push(...g.glow.pos); b.nor.push(...g.glow.nor);
     b.items.push(el);
   }
@@ -143,7 +163,15 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     root.add(l);
     pool.push(l);
   }
-  let active = size;
+  const falls = new Map();                          // where the attached lights fall, by level and group
+  for (const el of lighting.elements) if (el.attached) { const k = `${el.level}|${el.group}`; (falls.get(k) ?? falls.set(k, []).get(k)).push(el); }
+  const fallMeshes = [...falls].map(([k, items]) => {
+    const m = new THREE.Mesh(glowGeometry(items), glowMaterial()); m.name = `led-fall:${items[0].group}`; Object.assign(m.userData, { led: true, level: items[0].level, group: items[0].group, shown: true }); m.renderOrder = 2; m.raycast = () => {}; m.visible = false;
+    m.onBeforeRender = (r, s, c, geometry, material) => { geometry.drawRange.count = material === m.material ? Infinity : 0; };       // light is not a surface: out of the shading of corners
+    root.add(m); return m;
+  });
+  let active = size, soft = tier === 'high', real = false;
+  const showFall = () => { for (const m of fallMeshes) { const lv = state.levels[m.userData.group] ?? 0; m.material.uniforms.uK.value = lv * (state.night ? 1.2 : 1); m.visible = m.userData.shown && soft && !real && lv > 0.001; } };
   const emitters = lighting.emitters.map((e) => ({ ...e, pos: v3(e.position), color: new THREE.Color(...e.rgb) }));
 
   // ---- brightness sliders (ADR 0045). Two classes of fitting: 'room' = interior downlights (ceiling lights), everything else
@@ -196,6 +224,7 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
       m.material.emissive.setRGB(...m.userData.items[0].rgb);
       if (state.night) m.material.emissive.g *= 0.74, m.material.emissive.b *= 0.36;
     }
+    showFall();
     state.dirty = true;
   };
 
@@ -239,8 +268,8 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
     /** A baked LED lightmap lights the architecture: the live pool is reduced to a gentle fill for furniture. */
     setBaked(on) { state.baked = on; state.dirty = true; },
     /** The live lamps on or off as a whole: the Realistic setting has their light worked out beforehand (ADR 0084). */
-    setPool(on) { state.poolOff = !on; showPool(); state.dirty = true; },
-    setTier(t) { active = POOL[t] ?? POOL.performance; showPool(); state.dirty = true; },
+    setPool(on) { state.poolOff = !on; real = !on; showPool(); showFall(); state.dirty = true; },
+    setTier(t) { active = POOL[t] ?? POOL.performance; soft = t === 'high'; showPool(); showFall(); state.dirty = true; },
     /** Slider values (0..1) of the two classes, as the viewer's sliders show them; the preset's own start values come from `starts`. */
     get master() { return { ...state.master }; },
     get starts() { return { ...state.starts }; },
@@ -279,6 +308,8 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
         if (m.userData.plane === 'exterior') { m.visible = m.userData.shown = !ids; continue; }
         m.visible = m.userData.shown = (!ids || ids.includes(m.userData.level)) && !(m.userData.plane === 'ceiling' && m.userData.level === cutLevel);
       }
+      for (const f of fallMeshes) f.userData.shown = !ids || ids.includes(f.userData.level);
+      showFall();
       state.visibleLevels = ids;
       state.dirty = true;
     },

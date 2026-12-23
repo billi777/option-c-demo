@@ -69,8 +69,8 @@ export function setupComments(deps) {
   };
   const go = (id) => { const p = pins.find((x) => x.id === id); if (p?.view) deps.applyView(p.view); deps.requestRender(300); };
   const setAdding = (on) => {
-    adding = !!on && deps.getMode() === 'orbit'; deps.setToolActive(adding); if (!adding) { draft = null; note.value = ''; }
-    msg.textContent = adding ? 'Tap the model where the comment belongs.' : (on && deps.getMode() !== 'orbit' ? 'Adding pins works in the Drone view; Go to still works anywhere.' : '');
+    adding = !!on; deps.setToolActive(adding); if (!adding) { draft = null; note.value = ''; }
+    msg.textContent = adding ? 'Tap the model where the comment belongs.' : '';
     render();
   };
 

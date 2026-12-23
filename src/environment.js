@@ -10,7 +10,8 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { buildFrontGarden, onFrontGarden } from './frontgarden.js';
 import { rng } from './noise.js';                 // mulberry32: deterministic, the same build always gets the same garden
 import { foliageMaterials, treeGeometry, shrubGeometry, hedgeGeometry, keepOutOfAO } from './foliage.js';
-import { grassPicture, grassBlades, lawnMaterial, siteUniforms, treeline, weathered } from './lawn.js';
+import { loadPlants, plantKinds } from './plants.js';
+import { closeYards, grassPicture, grassBlades, lawnMaterial, siteUniforms, treeline, weathered } from './lawn.js';
 
 function canvasTexture(size, draw, { repeat = null, colour = true, aniso = 8 } = {}) {
   const c = document.createElement('canvas');
@@ -51,23 +52,35 @@ const pavingTex = (S, r, height) => canvasTexture(S, (g) => {
   }
 }, { colour: !height, aniso: 16 });
 
-const fenceTex = (S, r) => canvasTexture(S, (g) => {     // closeboard, 6 boards per 1.8 m
-  const n = 6, w = S / n;
+const fenceTex = (S, r) => canvasTexture(S, (g) => {     // closeboard, 14 boards per 1.8 m: weathered brown going grey, each its own shade, with grain, knots and a dark gap between them
+  const n = 14, w = S / n, gap = Math.max(1, S * 0.0035);
   for (let i = 0; i < n; i++) {
-    const l = 0.82 + r() * 0.3;
-    g.fillStyle = `rgb(${128 * l},${98 * l},${68 * l})`; g.fillRect(i * w, 0, w, S);
-    for (let k = 0; k < 14; k++) {
-      g.strokeStyle = `rgba(60,42,26,${0.1 + r() * 0.16})`; g.lineWidth = 1;
-      const x = i * w + r() * w; g.beginPath(); g.moveTo(x, 0); g.lineTo(x + (r() - 0.5) * 6, S); g.stroke();
+    const l = 0.74 + r() * 0.44, grey = r(), x0 = i * w;
+    g.fillStyle = `rgb(${(126 - grey * 10) * l},${(103 + grey * 2) * l},${(80 + grey * 14) * l})`; g.fillRect(x0, 0, w + 1, S);
+    for (let k = 0; k < 16; k++) {
+      const dark = r() < 0.62; g.strokeStyle = dark ? `rgba(52,39,28,${0.10 + r() * 0.22})` : `rgba(190,176,156,${0.05 + r() * 0.13})`; g.lineWidth = Math.max(0.6, S * (0.0006 + r() * 0.0016));
+      const x = x0 + r() * w, b = (r() - 0.5) * w * 0.25; g.beginPath(); g.moveTo(x, 0); g.bezierCurveTo(x + b, S * 0.33, x - b, S * 0.66, x, S); g.stroke();
     }
-    g.fillStyle = 'rgba(30,20,12,0.5)'; g.fillRect(i * w, 0, 2, S);
+    if (r() < 0.6) { const y = r() * S, x = x0 + w * (0.3 + r() * 0.4); g.fillStyle = 'rgba(48,33,22,0.55)'; g.beginPath(); g.ellipse(x, y, w * 0.10, w * 0.17, 0, 0, 7); g.fill(); }
+    const s = g.createLinearGradient(0, S, 0, S * 0.72); s.addColorStop(0, 'rgba(38,36,28,0.45)'); s.addColorStop(1, 'rgba(38,36,28,0)'); g.fillStyle = s; g.fillRect(x0, S * 0.72, w, S * 0.28);
+    g.fillStyle = 'rgba(18,13,9,0.85)'; g.fillRect(x0, 0, gap, S); g.fillStyle = 'rgba(214,202,182,0.22)'; g.fillRect(x0 + gap, 0, gap, S);
   }
 });
 
 /** Shadow blur works in every browser (canvas filters do not): draw `paint` off the canvas and let its soft shadow fall on it. */
 const softly = (g, S, blur, colour, paint) => { g.save(); g.shadowColor = colour; g.shadowBlur = blur; g.shadowOffsetX = S * 2; g.translate(-S * 2, 0); g.fillStyle = g.strokeStyle = colour; paint(g); g.restore(); };
 
-export function buildExterior({ scene, ground, box, manifest, tier = 'high', siteMaterial = null }) {
+const TREE_TINTS = [0xffffff, 0xf4f2e2, 0xdfe6d6, 0xfff3d6, 0xe8ecd8, 0xd3dccb], SHRUB_TINTS = [0xffffff, 0xe6efe0, 0xf3efd8, 0xdde8d4];
+/** Woods round about: a loose belt of trees far off, thicker in some places than in others, always the same. */
+function skyline(centre, high) {
+  const r = rng(91), out = [], rows = high ? 3 : 2;
+  for (let k = 0; k < rows; k++) for (let a = 0; a < 6.2832;) {                     // rows of trees standing close, their feet behind the rise of the field
+    const d = 118 + 26 * Math.sin(a * 2 + 0.7) + 14 * Math.sin(a * 5 + 2.1) + k * 11 + r() * 5, s = 0.72 + 0.22 * Math.sin(a * 7 + k * 2) + r() * 0.5; out.push({ x: centre.x + Math.sin(a) * d, z: centre.z + Math.cos(a) * d, y: -2.3 * s - r() * 0.6, s: s * 1.05, sy: 0.80 + r() * 0.3, rot: r() * 6.283, tint: r() }); a += ((3.4 + r() * 3.2) * (high ? 1 : 1.35)) / d;
+  }
+  return out.sort((p, q) => Math.hypot(p.x - centre.x, p.z - centre.z) - Math.hypot(q.x - centre.x, q.z - centre.z));      // near ones first: what stands behind them is not drawn twice
+}
+
+export function buildExterior({ scene, ground, box, manifest, tier = 'high', siteMaterial = null, base = null, changed = () => {}, anisotropy = 4 }) {
   const root = new THREE.Group();
   root.name = 'exterior';
   scene.add(root);
@@ -95,7 +108,8 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high', sit
   const r = rng(20261202);
   const bnd = manifest.site?.boundary ?? null;
   const fg = manifest.site?.front_garden ?? null;      // the property's own front (ADR 0069) replaces the generic path to the door
-  const disposables = [];
+  const disposables = [], greenery = { kinds: null, sharp: null, waiting: Promise.resolve() };      // the grown plants (plants.js), once they are here
+  let gone = false;
   const keep = (x) => { disposables.push(x); return x; };
 
   // ---- the site from above: red = open grass, green = how close something standing on the ground is (soft contact shade); shared by lawn, blades and paving
@@ -114,6 +128,7 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high', sit
     const map = { x0, z0, span, lines: [], hard: [], finish() {
       g.globalCompositeOperation = 'source-over'; g.fillStyle = '#000';
       for (const q of [...house, ...obs, ...flat, ...map.hard]) poly(g, q);
+      const px = g.getImageData(0, 0, N, N); if (closeYards(px.data, N, N, k * k)) g.putImageData(px, 0, 0);      // the floor of a bay is no lawn
       g.globalCompositeOperation = 'lighter';
       const stands = (gg) => { for (const q of [...house, ...obs, ...parts]) poly(gg, q); gg.lineWidth = 0.12 * k; for (const [a, b] of map.lines) { gg.beginPath(); gg.moveTo(...P(...a)); gg.lineTo(...P(...b)); gg.stroke(); } };
       softly(g, N, 0.75 * k, 'rgb(0,150,0)', stands); softly(g, N, 0.22 * k, 'rgb(0,120,0)', stands);
@@ -159,7 +174,7 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high', sit
   const lateral = ws ? (ws[0] - centre.x) * fz - (ws[2] - centre.z) * fx : 0;
   if (ws && !fg) slab(lateral - 0.5, lateral + 0.5, halfV - 0.2, plot.vFront, Math.min(gy + 0.1, floorY - 0.1));
 
-  if (fg) buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep, siteMaterial, weather: (m, o) => weathered(m, u, o) });
+  if (fg) buildFrontGarden(fg, { root, gy, high, rng, canvasTexture, keep, siteMaterial, weather: (m, o) => weathered(m, u, o), rooms: (manifest.minimap?.levels?.[manifest.levels?.find((l) => l.order === 0)?.id]?.rooms ?? []).flatMap((r) => r.polys) });
 
   // garden paths from the site data (outbuilding patio to the house patio): oriented paved strips in world space
   for (const p of manifest.site?.paths ?? []) {
@@ -270,7 +285,7 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high', sit
       // a few taller specimen shrubs near the rear corners
       ...(bnd ? [] : [[plot.u0 + 2.2, plot.vRear + 2.0, 1.15, 1.35], [plot.u1 - 2.4, plot.vRear + 1.8, 1.05, 1.4]].map(([a, b, k, sy]) => { const [x, z] = world(a, b); return { x, z, s: k, sy, rot: r() * 6, tint: r() }; }))];
     stats.shrubs = all.length + hedgeRuns.length;
-    if (all.length) plant(shrubGeometry(62, density), leaves, all, root, high);
+    const drawnShrubs = () => { if (all.length) plant(shrubGeometry(62, density), leaves, all, root, high); };
     // trees outside the boundary, on the rear and sides: two different trees, turned and sized so that no two look alike
     const nT = high ? 9 : 4;
     const trees = [];
@@ -286,11 +301,22 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high', sit
     // a tree never stands on the front garden, the pavement or the road
     const standing = fg ? trees.filter((t) => !onFrontGarden(fg, t.x, t.z, 1.5)) : trees;
     const kinds = high && !touch ? 2 : 1;
-    for (let k = 0; k < kinds; k++) {
-      const here = standing.filter((_, i) => i % kinds === k); if (!here.length) continue;
-      const g = treeGeometry(81 + k * 7, density);
-      plant(g.leaves, leaves, here, root, high); plant(g.wood, bark, here, root, high, false);
-    }
+    const drawnTrees = () => {
+      for (let k = 0; k < kinds; k++) {
+        const here = standing.filter((_, i) => i % kinds === k); if (!here.length) continue;
+        const g = treeGeometry(81 + k * 7, density);
+        plant(g.leaves, leaves, here, root, high); plant(g.wood, bark, here, root, high, false);
+      }
+    };
+    // plants grown of real leaves where this build has them (ADR 0106), the drawn ones where it has not
+    const expected = base && manifest.defaults?.plants;
+    if (!expected) { drawnShrubs(); drawnTrees(); }
+    else greenery.waiting = loadPlants(base, true, anisotropy).then((sets) => {
+      if (gone) return; const kindsNow = plantKinds(sets, keep, gain); if (!kindsNow?.tree || !kindsNow.shrub) { drawnShrubs(); drawnTrees(); changed(); return; }
+      greenery.kinds = kindsNow; if (all.length) root.add(kindsNow.shrub.mesh(all, gy, { size: 1.05, tints: SHRUB_TINTS })); if (standing.length) root.add(kindsNow.tree.mesh(standing, gy, { size: 0.92, tints: TREE_TINTS }));
+      if (cfg.backdrop !== false) { const wood = root.getObjectByName('treeline'); if (wood) wood.visible = false; const far = kindsNow.tree.mesh(skyline(centre, high), gy, { tints: TREE_TINTS, cast: false }); far.name = 'plants:skyline'; far.userData.site = 'backdrop'; root.add(far); }
+      root.updateMatrixWorld(true); changed();
+    });
     stats.trees = standing.length;
     if (cfg.backdrop !== false) root.add(keepOutOfAO(treeline({ high, keep, centre, groundY: gy })));
   }
@@ -300,9 +326,12 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high', sit
   root.updateMatrixWorld(true);
   ground.updateMatrixWorld(true);
 
-  return {
-    root, stats, tier, plot, front: [fx, fz], site: u,
+  const api = {
+    root, stats, tier, plot, front: [fx, fz], site: u, greenery,
+    /** Realistic asks for the sharp pictures of the plants; High goes back to the small ones. */
+    async sharpPlants(on) { await greenery.waiting; if (!greenery.kinds || greenery.sharp === on) return; greenery.sharp = on; const sets = await loadPlants(base, !on, anisotropy); if (!sets || gone || greenery.sharp !== on) return; for (const [k, v] of Object.entries(greenery.kinds)) v.use(sets[k].tex); changed(); },
     dispose() {
+      gone = true;
       scene.remove(root);
       root.traverse((o) => { o.geometry?.dispose?.(); });
       for (const d of disposables) {
@@ -312,4 +341,6 @@ export function buildExterior({ scene, ground, box, manifest, tier = 'high', sit
     },
     textureBytes: () => (S * S * 4 * 2 + (high ? 512 : 256) ** 2 * 8 + (high ? 256 : 128) ** 2 * 4) * 1.33,
   };
+  root.userData.garden = api;
+  return api;
 }

@@ -9,13 +9,13 @@ const pack = (S, h, tone, rough) => {                                     // hei
   const t = new THREE.DataTexture(px, S, S); Object.assign(t, { wrapS: THREE.RepeatWrapping, wrapT: THREE.RepeatWrapping, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, generateMipmaps: true, anisotropy: 8, needsUpdate: true }); return t;
 };
 /** Plain weave: threads over and under, each a little different, with slubs. `n` threads across the tile. */
-function weave(S, n, seed, slub = 0.3) {
-  const r = rng(seed), h = new Float32Array(S * S), tone = new Float32Array(S * S), rough = new Float32Array(S * S).fill(1), warp = Array.from({ length: n }, () => [r(), r()]), weft = Array.from({ length: n }, () => [r(), r()]), nz = tilingNoise(S, 8, 4, seed + 1), fine = tilingNoise(S, 64, 2, seed + 2);
+function weave(S, n, seed, slub = 0.3, heather = 0.05) {
+  const r = rng(seed), h = new Float32Array(S * S), tone = new Float32Array(S * S), rough = new Float32Array(S * S).fill(1), warp = Array.from({ length: n }, () => [r(), r()]), weft = Array.from({ length: n }, () => [r(), r()]), nz = tilingNoise(S, 8, 4, seed + 1), fine = tilingNoise(S, 64, 2, seed + 2), blot = tilingNoise(S, 30, 2, seed + 3);      // heather: yarns dyed a little differently, what makes cloth look like cloth from across the room
   for (let y = 0; y < S; y++) for (let x = 0; x < S; x++) {
     const i = y * S + x, u = x / S * n, v = y / S * n, a = Math.floor(u) % n, b = Math.floor(v) % n, fu = u % 1 - 0.5, fv = v % 1 - 0.5, over = (a + b) % 2 === 0, wa = 0.40 + 0.10 * slub * (warp[a][0] + nz[i] - 1), wb = 0.40 + 0.10 * slub * (weft[b][0] + nz[(i + S * 31) % (S * S)] - 1);
     const bow = Math.cos(fv * Math.PI) * 0.45 + 0.55, bow2 = Math.cos(fu * Math.PI) * 0.45 + 0.55, ha = Math.sqrt(Math.max(0, 1 - (fu / wa) ** 2)) * (over ? bow : 0.45), hb = Math.sqrt(Math.max(0, 1 - (fv / wb) ** 2)) * (over ? 0.45 : bow2), up = ha > hb;
     h[i] = Math.max(ha, hb) + (fine[i] - 0.5) * 0.25; const th = up ? warp[a][1] : weft[b][1];
-    tone[i] = (0.62 + 0.42 * Math.max(ha, hb)) * (0.975 + 0.05 * th) * (0.985 + 0.03 * nz[i]); rough[i] = 1.0;
+    tone[i] = (0.62 + 0.42 * Math.max(ha, hb)) * (1 - heather * 0.2 + heather * 0.4 * th) * (1 - heather * 0.3 + heather * 0.6 * nz[i]) * (1 + heather * 1.5 * (blot[i] - 0.5)); rough[i] = 1.0;
   }
   return pack(S, h, tone, rough);
 }
@@ -23,8 +23,8 @@ function grainy(S, base, oct, seed, amp, toneAmp) { const a = tilingNoise(S, bas
 
 // kind: which picture, its size in metres, how deep, how much its tone shows, and the sheen of cloth at a grazing angle
 const KINDS = {
-  sofa: { map: 'coarse', size: 0.26, bump: 1.6, tone: 1, sheen: 0.35 }, cloth: { map: 'fine', size: 0.11, bump: 1.0, tone: 0.8, sheen: 0.30 }, linen: { map: 'fine', size: 0.15, bump: 1.2, tone: 1, sheen: 0.12 }, shade: { map: 'fine', size: 0.12, bump: 0.6, tone: 0.9, sheen: 0 },
-  wool: { map: 'wool', size: 0.22, bump: 2.2, tone: 1, sheen: 0.25 }, paint: { map: 'paint', size: 0.55, bump: 0.10, tone: 0.10, sheen: 0 }, plain: { map: 'paint', size: 0.4, bump: 0.035, tone: 0.06, sheen: 0 }, render: { map: 'sand', size: 0.42, bump: 0.7, tone: 0.16, sheen: 0 },
+  sofa: { map: 'coarse', size: 0.30, bump: 2.4, tone: 1, sheen: 0.22 }, cloth: { map: 'fine', size: 0.11, bump: 1.0, tone: 0.8, sheen: 0.30 }, linen: { map: 'fine', size: 0.15, bump: 1.2, tone: 1, sheen: 0.12 }, shade: { map: 'fine', size: 0.12, bump: 0.6, tone: 0.9, sheen: 0 },
+  wool: { map: 'wool', size: 0.22, bump: 2.2, tone: 1, sheen: 0.25 }, paint: { map: 'paint', size: 0.55, bump: 0.10, tone: 0.10, sheen: 0 }, plain: { map: 'paint', size: 0.4, bump: 0.035, tone: 0.06, sheen: 0 }, render: { map: 'sand', size: 0.34, bump: 3.4, tone: 0.34, sheen: 0 },
 };
 export function detailKind(id, f) {
   if (!f) return null;
@@ -36,7 +36,7 @@ export function detailKind(id, f) {
 let maps = null;
 export function detailFor(id, f) {
   const kind = detailKind(id, f), k = KINDS[kind]; if (!k) return null;
-  maps ??= { coarse: weave(1024, 96, 11, 1), fine: weave(512, 72, 12, 0.5), wool: grainy(256, 40, 2, 13, 1.6, 0.7), paint: grainy(512, 60, 3, 14, 1.2, 0.5), sand: grainy(512, 84, 3, 15, 2.0, 0.6) };
+  maps ??= { coarse: weave(1024, 60, 11, 1, 0.52), fine: weave(512, 72, 12, 0.5), wool: grainy(256, 40, 2, 13, 1.6, 0.7), paint: grainy(512, 60, 3, 14, 1.2, 0.5), sand: grainy(512, 84, 3, 15, 2.0, 0.6) };
   return { kind, tint: new THREE.Color(f.color), flat: f.family === 'paint' || f.family === 'render', uniforms: { uRdMap: { value: maps[k.map] }, uRd: { value: new THREE.Vector4(1 / k.size, k.bump, k.tone, k.sheen) } } };
 }
 export const DETAIL_PARS = `

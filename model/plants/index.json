@@ -1,0 +1,73 @@
+{
+ "format": "dsg-plants",
+ "maker": "4d1cb842981413da",
+ "licence": "made by this project (engine/dsg/blender/plant_models.py); nothing downloaded",
+ "plants": [
+  {
+   "kind": "tree",
+   "width": 4096,
+   "height": 3072,
+   "views": 8,
+   "rings": [
+    {
+     "el": 2.0,
+     "half": 4.4977,
+     "size": 1024,
+     "y": 0,
+     "across": 4
+    },
+    {
+     "el": 32.0,
+     "half": 4.6433,
+     "size": 512,
+     "y": 2048,
+     "across": 8
+    },
+    {
+     "el": 62.0,
+     "half": 4.5801,
+     "size": 512,
+     "y": 2560,
+     "across": 8
+    }
+   ],
+   "centre_m": 4.387,
+   "side_el": 28.0,
+   "ratio_max": 1.6,
+   "leaves": 64295
+  },
+  {
+   "kind": "shrub",
+   "width": 2048,
+   "height": 1536,
+   "views": 8,
+   "rings": [
+    {
+     "el": 6.0,
+     "half": 0.9536,
+     "size": 512,
+     "y": 0,
+     "across": 4
+    },
+    {
+     "el": 38.0,
+     "half": 0.9536,
+     "size": 256,
+     "y": 1024,
+     "across": 8
+    },
+    {
+     "el": 66.0,
+     "half": 0.9536,
+     "size": 256,
+     "y": 1280,
+     "across": 8
+    }
+   ],
+   "centre_m": 0.7467,
+   "side_el": 28.0,
+   "ratio_max": 1.6,
+   "leaves": 29178
+  }
+ ]
+}

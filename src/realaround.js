@@ -19,22 +19,16 @@ export function planting(rect, keep, off = () => false, seed = 303) {
   return { bushes, trees };
 }
 
-/** The lawn's map (red: open grass) with small patches of grass that walls close off on every side taken out: the floor of a bay is no lawn. `per`: pixels in a square metre. Gives how many patches went. */
-export function closeYards(px, w, h, per, most = 5) {
-  const seen = new Uint8Array(w * h), open = (i) => px[i * 4] > 127; let gone = 0;
-  for (let s = 0; s < w * h; s++) {
-    if (seen[s] || !open(s)) continue; const patch = [s]; let edge = false; seen[s] = 1;
-    for (let k = 0; k < patch.length; k++) { const i = patch[k], x = i % w, y = (i - x) / w; if (!x || !y || x === w - 1 || y === h - 1) edge = true; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && !seen[j] && open(j)) { seen[j] = 1; patch.push(j); } }
-    if (!edge && patch.length < most * per) { gone++; for (const i of patch) px[i * 4] = 0; }
-  }
-  return gone;
-}
-
+const HUES = [0xffffff, 0xf4f2e2, 0xdfe6d6, 0xfff3d6, 0xe8ecd8, 0xd3dccb];
 const GREENS = [0xe6f0d2, 0xffffff, 0xd2e6c0, 0xfff6cf, 0xdcf0c4, 0xc8dcc0];
 /** Builds the group: about five draw calls. `leaves`, `bark`: the garden's own materials. */
-export function around({ rect, keep, off, gy, leaves, bark }) {
+export function around({ rect, keep, off, gy, leaves, bark, kinds = null }) {
   const group = new THREE.Group(), made = [], P = planting(rect, keep, off), m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), at = new THREE.Vector3(), sc = new THREE.Vector3(), c = new THREE.Color(); group.name = 'real-around';
   const plant = (geo, mat, list, tinted) => { made.push(geo); if (!list.length) return; const m = new THREE.InstancedMesh(geo, mat, list.length); made.push(m); list.forEach((p, i) => { m.setMatrixAt(i, m4.compose(at.set(p.x, gy - 0.05, p.z), q.setFromAxisAngle(up, p.rot), sc.set(p.s, p.s * p.sy, p.s))); if (tinted) m.setColorAt(i, c.setHex(GREENS[Math.floor(p.tint * GREENS.length)])); }); m.castShadow = m.receiveShadow = true; m.userData.site = 'planting'; m.raycast = () => {}; if (mat === leaves) keepOutOfAO(m); group.add(m); };
+  if (kinds) {                                                              // the grown plants (ADR 0106)
+    const hold = (x) => { made.push(x); return x; }; for (const [k, list, size] of [['shrub', P.bushes, 1.25], ['tree', P.trees, 1]]) if (list.length) group.add(kinds[k].mesh(list, gy, { size, tints: HUES, dispose: hold }));
+    group.userData.dispose = () => { for (const x of made) x.dispose(); group.removeFromParent(); }; return group;
+  }
   plant(shrubGeometry(404, 1.7), leaves, P.bushes, true);
   for (let k = 0; k < 2; k++) { const t = treeGeometry(405 + k * 7, 1), here = P.trees.filter((_, i) => i % 2 === k); plant(t.leaves, leaves, here, true); plant(t.wood, bark, here, false); }
   group.userData.dispose = () => { for (const x of made) x.dispose(); group.removeFromParent(); }; return group;

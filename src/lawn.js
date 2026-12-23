@@ -18,17 +18,28 @@ export function grassPicture(S, seed) {
   return c;
 }
 
+/** The lawn's map (red: open grass) with small patches of grass that walls close off on every side taken out: the floor of a bay is no lawn. `per`: pixels in a square metre. Gives how many patches went. */
+export function closeYards(px, w, h, per, most = 5) {
+  const seen = new Uint8Array(w * h), open = (i) => px[i * 4] > 127; let gone = 0;
+  for (let s = 0; s < w * h; s++) {
+    if (seen[s] || !open(s)) continue; const patch = [s]; let edge = false; seen[s] = 1;
+    for (let k = 0; k < patch.length; k++) { const i = patch[k], x = i % w, y = (i - x) / w; if (!x || !y || x === w - 1 || y === h - 1) edge = true; for (const j of [x ? i - 1 : -1, x < w - 1 ? i + 1 : -1, y ? i - w : -1, y < h - 1 ? i + w : -1]) if (j >= 0 && !seen[j] && open(j)) { seen[j] = 1; patch.push(j); } }
+    if (!edge && patch.length < most * per) { gone++; for (const i of patch) px[i * 4] = 0; }
+  }
+  return gone;
+}
+
 /** Shared by the lawn and its blades: colour by place. `mown` 1 inside the plot (stripes), 0 in the fields beyond. */
 const LAWN_GLSL = `
 uniform sampler2D uNoise, uSite; uniform vec4 uSiteBox; uniform vec4 uPlot; uniform vec2 uMow; uniform float uGain;
 vec3 lawnTint(vec2 w, out float mown) {
   vec4 n1 = texture2D(uNoise, w / 46.0), n2 = texture2D(uNoise, w / 11.0 + 0.31), n3 = texture2D(uNoise, w / 3.1);
   vec2 q = max(uPlot.xy - w, w - uPlot.zw); mown = 1.0 - smoothstep(-0.2, 0.6, max(q.x, q.y));
-  vec3 t = mix(vec3(0.86, 0.90, 0.80), vec3(1.16, 1.12, 1.02), n2.g) * mix(0.90, 1.12, n3.r);
-  t = mix(t, vec3(1.42, 1.22, 0.86), smoothstep(0.60, 0.88, n1.g * 0.6 + n2.a * 0.4) * 0.55);                 // drier patches
+  vec3 t = mix(vec3(0.84, 0.76, 0.72), vec3(1.26, 1.06, 1.06), smoothstep(0.25, 0.75, n2.g)) * mix(0.82, 1.16, n3.r);
+  t = mix(t, vec3(1.42, 1.22, 0.86), smoothstep(0.52, 0.80, n1.g * 0.6 + n2.a * 0.4) * 0.62);                 // drier patches
   t *= 1.0 + mown * 0.085 * smoothstep(-0.25, 0.25, sin(dot(w, uMow) * 5.7)) - mown * 0.04;                   // mowing stripes
   vec2 f = w / vec2(82.0, 61.0) + (texture2D(uNoise, w / 420.0).rg - 0.5) * 1.1; vec2 id = floor(f); float h = fract(sin(dot(id, vec2(12.9898, 78.233))) * 43758.5453);
-  vec3 field = h < 0.34 ? vec3(1.08, 1.06, 0.92) : h < 0.62 ? vec3(0.80, 0.90, 0.78) : h < 0.84 ? vec3(1.34, 1.22, 0.90) : vec3(0.94, 1.02, 0.80);
+  vec3 field = h < 0.34 ? vec3(1.16, 1.02, 0.98) : h < 0.62 ? vec3(0.88, 0.84, 0.86) : h < 0.84 ? vec3(1.52, 1.20, 1.05) : vec3(1.02, 0.95, 0.90);
   vec2 e = abs(fract(f) - 0.5); field *= 1.0 - 0.45 * smoothstep(0.482, 0.496, max(e.x, e.y));                 // hedge lines between the fields
   float far = smoothstep(14.0, 60.0, max(q.x, q.y));
   return t * mix(vec3(1.0), field, far);
@@ -162,4 +173,21 @@ export function captureFaces(renderer, scene, u, box, [fx, fz], hide) {
   renderer.setRenderTarget(keep); renderer.setClearColor(clear, alpha); renderer.autoClear = auto; scene.background = bg; scene.fog = fog; u.uWet.value = wet; hide.forEach((o, i) => { if (o) o.visible = was[i]; });
   const mid = c.dot(along), cz = c.dot(front);
   u.uFaceBox.value.set(mid - hw, hw * 2, top, 0); u.uFaceZ.value.set(cz + hd, cz, cz - hd, 0); u.uFaceAxis.value.set(fx, fz);
+}
+
+/** Convex pieces [[x, z], ...] with every convex room taken out of them: what is left of a drive that was drawn on under the house (ADR 0105). Untouched pieces come back as they were. */
+export function outsideRooms(pieces, rooms) {
+  const area = (c) => c.reduce((s, p, i) => { const q = c[(i + 1) % c.length]; return s + p[0] * q[1] - q[0] * p[1]; }, 0) / 2;
+  const half = (c, a, n, keep) => { const out = [], d = (p) => ((p[0] - a[0]) * n[0] + (p[1] - a[1]) * n[1]) * keep; c.forEach((p, i) => { const q = c[(i + 1) % c.length], u = d(p), v = d(q); if (u <= 0) out.push(p); if ((u < 0 && v > 0) || (u > 0 && v < 0)) { const t = u / (u - v); out.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]); } }); return out; };
+  const real = (c) => c.length >= 3 && Math.abs(area(c)) > 1e-5;
+  for (const room of rooms) {
+    if (!real(room)) continue; const s = Math.sign(area(room)), next = [];
+    for (const piece of pieces) {
+      const parts = []; let rest = piece;                                          // cut off, edge by edge, what lies outside that edge; what is left at the end is inside the room
+      for (let i = 0; i < room.length && real(rest); i++) { const a = room[i], b = room[(i + 1) % room.length], n = [(b[1] - a[1]) * s, (a[0] - b[0]) * s]; const cut = half(rest, a, n, -1); if (real(cut)) parts.push(cut); rest = half(rest, a, n, 1); }
+      next.push(...(real(rest) ? parts : [piece]));
+    }
+    pieces = next;
+  }
+  return pieces;
 }

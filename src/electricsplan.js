@@ -16,6 +16,7 @@ export function drawSymbol(pg, type, x, y, n = [0, 1]) {
   } else if (t.group === 'switch') { const [cx, cy] = at(0, 2.2); disc(2, { fill: type === 'dimmer' ? [1, 1, 1] : col, stroke: col, width: 0.9 }, cx, cy); line([0, 4], [3.4, 8]); line([3.4, 8], [5.2, 6.6]); }
   else if (type === 'spot') { disc(2.3, { fill: [1, 0.93, 0.6], stroke: col, width: 0.8 }); }
   else if (type === 'ceiling') { disc(4.6, { fill: [1, 0.93, 0.6], stroke: col, width: 0.9 }); const k = 3.2; pg.line(x - k, y - k, x + k, y + k, { width: 0.9, color: col }); pg.line(x - k, y + k, x + k, y - k, { width: 0.9, color: col }); }
+  else if (t.fixed) { const w = type === 'tv_light' ? 8 : 3; pg.path([at(-w, 0.8), at(w, 0.8), at(w, 3), at(-w, 3)], { fill: [1, 0.93, 0.6], stroke: col, width: 0.8 }); }
   else if (type === 'wall_light') { pg.path(Array.from({ length: 9 }, (_, i) => at(4 * Math.cos(i * Math.PI / 8), 1 + 4 * Math.sin(i * Math.PI / 8))), { fill: [1, 0.93, 0.6], stroke: col, width: 0.9 }); line([-2.6, 1.4], [2.6, 4]); line([2.6, 1.4], [-2.6, 4]); }
   else if (t.group === 'data') { pg.path([at(-4.5, 1), at(4.5, 1), at(4.5, 8), at(-4.5, 8)], { fill: [1, 1, 1], stroke: col, width: 0.9 }); const c = at(0, 4.5); pg.text(type === 'tv' ? 'TV' : 'N', c[0], c[1] - 1.9, { size: 5.2, bold: true, align: 'c', color: col }); }
   else { const w = 9; pg.path([at(-w, 1), at(w, 1), at(w, 4), at(-w, 4)], { fill: [1, 1, 1], stroke: col, width: 0.9 }); for (let i = -2; i <= 2; i++) line([i * 3.4, 1], [i * 3.4, 4], 0.5); }
