@@ -1,18 +1,18 @@
 // Furniture layout options (ADR 0052): move, rotate (15 degree steps), delete and swap free-standing furniture as a separate named "Option 2".
 // The approved layout is never changed: Option 2 is a set of differences saved in this browser (and exported as JSON); the furniture module only
-// hides the approved items that Option 2 replaces. Edit mode works in the Drone view; Option 2 can then be walked through like the approved layout.
+// hides the approved items that Option 2 replaces. Editing works in the Drone view and while walking (ADR 0108).
 import { deviceStorage } from './store.js';
 import { partsGeometry } from './partmesh.js';
 import { keptWhenEmpty } from './emptyrooms.js';
 import { corners, rotXZ, checkPlacement, doorRects, overlapDepth, pointInPoly, assetMovable, itemMovable, newLayout, parseLayout, layoutChanges, stepRot, storageKey,
-  ownItem, ownList, ownBox, ownName, OWN_MAX } from './layout-math.js';
+  ownItem, ownList, ownBox, ownName, OWN_MAX, roomOn, mayGo } from './layout-math.js';
 
 const $ = (id) => document.getElementById(id);
 const MODE_GROUPS = { off: [], essential: ['essential'], furnished: ['essential', 'furnished'], styled: ['essential', 'furnished', 'styled'] };
 const NAME = 'Option 2';
 
 export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, furn, mats, getMode, setToolActive, requestRender, invalidate, storage = deviceStorage(),
-  getCutLevel = () => null }) {
+  getCutLevel = () => null, walls = () => [], roomNow = () => null, stand = () => null, setCarrying = () => {}, bar = null, touch = false }) {
   const btn = $('layout-btn'), card = $('layout-card');
   if (!btn || !card || !furn || !furn.items?.length) { if (btn) btn.hidden = true; return null; }
   const items = furn.items, assets = furn.assets, byId = new Map(items.map((i) => [i.id, i]));
@@ -145,7 +145,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   let lastMode = null;
   const updateVisibility = () => {
     const m = getMode();
-    if (m !== lastMode) { lastMode = m; btn.disabled = q$('#lo-edit').disabled = m !== 'orbit'; btn.title = m === 'orbit' ? 'Move, rotate, swap or remove furniture as a separate Option 2' : 'Edit layout works in the Drone view'; if (m !== 'orbit' && editing) setEditing(false); }         // the furniture mode and the floor cut apply to Option 2's items exactly as to the approved ones
+    if (m !== lastMode) { lastMode = m; if (drag) endDrag(); refresh(); }         // the furniture mode and the floor cut apply to Option 2's items exactly as to the approved ones
     const mode = furn.root.userData.mode ?? 'off', lv = furn.getLevels(), empty = !!furn.root.userData.empty, k = `${mode}|${lv?.join()}|${view}|${objs.size}|${empty}`;
     const deps = `${mode}|${view}|${empty}`;
     if (deps !== ownDeps) { ownDeps = deps; syncOwn(); }          // own items: what they can hit changed (the furniture shown)
@@ -220,9 +220,9 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
 
   // ---- UI
   const q$ = (s) => card.querySelector(s);
-  const labelOf = (assetId) => assets[assetId]?.label ?? assetId;
+  const labelOf = (assetId) => String(assets[assetId]?.label ?? assetId).replace(/\s*\[[^\]]*\]/g, ''), roomName = (id) => manifest.rooms?.find((r) => r.id === id)?.name ?? null;      // notes in square brackets are for the library, not for visitors
   const sel = q$('#lo-swap');
-  sel.innerHTML = '<option value="">Swap for\u2026</option>' + catalogue.map((a) => `<option value="${a.id}">${a.label}</option>`).join('');
+  sel.innerHTML = '<option value="">Swap for\u2026</option>' + catalogue.map((a) => `<option value="${a.id}">${labelOf(a.id)}</option>`).join('');
   const refresh = () => {
     const n = layoutChanges(layout), s = selected && stateOf(selected);
     btn.classList.toggle('active', editing);
@@ -233,7 +233,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     const own = s?.own ? ownState[Number(selected.slice(4))] : null;
     q$('#lo-sel').textContent = !editing ? (view === 'option2' ? 'Showing Option 2. Press Edit to change it.' : 'Showing the approved layout.')
       : s?.own ? `${s.own.name} (${s.own.w} x ${s.own.d} x ${s.own.h} cm): ${own?.ok ? 'fits here' : `doesn't fit: ${own?.reason ?? ''}`}`
-      : s ? `${labelOf(s.asset)} (${byId.get(selected).room ?? s.level})` : 'Drag a piece of furniture to move it.';
+      : s ? `${labelOf(s.asset)} (${roomName(byId.get(selected).room) ?? s.level})` : 'Drag a piece of furniture to move it.';
     q$('#lo-msg').textContent = blocked ? `Can't go there: ${blocked}.` : (editing && !s?.own && (furn.root.userData.mode ?? 'off') === 'off' ? 'Furniture is off: choose Furnished in Design to edit it.' : '');
     q$('#lo-sel').classList.toggle('lo-bad', !!(own && !own.ok));
     for (const b of ['#lo-left', '#lo-right', '#lo-del']) q$(b).disabled = !(editing && s);
@@ -242,23 +242,24 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     if (!editing) q$('#lo-own').hidden = true;
     q$('#lo-reset').disabled = n === 0;
     q$('#lo-edit').textContent = editing ? 'Done editing' : 'Edit';
-    drawOutline();
+    drawOutline(); document.body.classList.toggle('walk-edit', editing && getMode() === 'walk');
+    bar?.('layout', editing && getMode() === 'walk' ? { text: blocked ? `Can't go there: ${blocked}` : s?.own ? `${s.own.name}: ${own?.ok ? 'fits here' : `doesn't fit, ${own?.reason ?? ''}`}` : s ? `${labelOf(s.asset)}. Drag to move it${touch ? '' : ', Q and E turn it'}` : (furn.root.userData.mode ?? 'off') === 'off' ? 'Furniture is off: choose Furnished in Design' : `${touch ? 'Tap' : 'Click'} a piece of furniture, then drag it`, done: () => setEditing(false) } : null);
     requestRender(100);
   };
   let cardOpen = false;
   const commit = () => { save(); syncLayer(); syncOwn(); refresh(); invalidate(); };
 
-  // ---- picking and dragging (Drone view)
+  // ---- picking and dragging: above the open floor, or what the walker sees
   const ray = new THREE.Raycaster(); ray.layers.enableAll();
   const ndc = new THREE.Vector2(), plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hit = new THREE.Vector3();
   const setRay = (e) => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); };
   const pickItem = (e) => {
-    setRay(e);
+    setRay(e); const wall = getMode() === 'walk' ? ray.intersectObjects(walls(), false)[0]?.distance ?? Infinity : Infinity;      // what stands behind a wall is not in reach
     const oh = ray.intersectObjects(ownRoot.children.filter((g) => g.visible), true).find((h) => h.object.userData.own != null);
-    if (oh) return `own:${oh.object.userData.own}`;
+    if (oh && oh.distance < wall + 0.02) return `own:${oh.object.userData.own}`;
     const cands = [...furn.shown(), ...(view === 'option2' ? root.children.filter((c) => c.visible) : [])];
     const h = ray.intersectObjects(cands, true)[0];
-    if (!h) return null;
+    if (!h || h.distance > wall + 0.02) return null;
     let best = null, bestA = Infinity;
     for (const id of movableIds) {
       const s = stateOf(id); if (!s) continue;
@@ -272,26 +273,30 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     }
     return best;
   };
-  let drag = null;
+  let drag = null, tap = null;
+  /** Walking, a piece is held by the middle of its foot on the floor, wherever it was taken: the pointer is on a wardrobe's door, level with the eye, where a ray never meets the floor. */
+  const footOf = (s) => { const r = canvas.getBoundingClientRect(), p = new THREE.Vector3(s.x, s.y, s.z).project(camera); return p.z > 1 || p.z < -1 ? null : [r.left + ((p.x + 1) / 2) * r.width, r.top + ((1 - p.y) / 2) * r.height]; };
   canvas.addEventListener('pointerdown', (e) => {
-    if (!editing || e.button > 0 || getMode() !== 'orbit') return;
+    if (!editing || e.button > 0) return; const walking = getMode() === 'walk';
     const id = pickItem(e);
+    if (!id && walking) { tap = { x: e.clientX, y: e.clientY }; return; }      // a drag looks round and keeps the piece picked; a click on nothing lets go of it
     if (!id) { if (selected) { selected = null; blocked = null; refresh(); } return; }
     e.stopImmediatePropagation();
     if (view !== 'option2' && !isOwn(id)) return;
     const s = stateOf(id);
     selected = id; blocked = null;
-    plane.constant = -s.y;
+    plane.constant = -s.y; const foot = walking ? footOf(s) : null; if (walking && !foot) { refresh(); return; }
     setRay(e);
-    if (!ray.ray.intersectPlane(plane, hit)) return;
-    drag = { id, dx: s.x - hit.x, dz: s.z - hit.z, moved: false };
+    if (!walking && !ray.ray.intersectPlane(plane, hit)) return;
+    drag = walking ? { id, dx: 0, dz: 0, moved: false, x: e.clientX, y: e.clientY, ox: foot[0] - e.clientX, oy: foot[1] - e.clientY } : { id, dx: s.x - hit.x, dz: s.z - hit.z, moved: false }; setCarrying(walking);
     orbit.enabled = false; try { canvas.setPointerCapture?.(e.pointerId); } catch { /* a synthetic pointer has nothing to capture */ }
     refresh();
   }, true);
   canvas.addEventListener('pointermove', (e) => {
-    if (!drag) return;
-    setRay(e);
+    if (!drag) return; const walking = drag.ox !== undefined; if (walking && !drag.moved && !drag.going && Math.hypot(e.clientX - drag.x, e.clientY - drag.y) < 5) return; drag.going = true;
+    setRay(walking ? { clientX: e.clientX + drag.ox, clientY: e.clientY + drag.oy } : e);
     if (!ray.ray.intersectPlane(plane, hit)) return;
+    if (walking) { const s = stateOf(drag.id), all = manifest.minimap?.levels?.[s.level]?.rooms; if (!mayGo(all, [s.x, s.z], [hit.x, hit.z], roomNow())) { blocked = 'that is behind a wall'; refresh(); return; } blocked = null; }
     const s = stateOf(drag.id), nx = Math.round((hit.x + drag.dx) * 100) / 100, nz = Math.round((hit.z + drag.dz) * 100) / 100;
     if (s.own) {                                                // own items go anywhere on their floor; they turn red where they would not fit
       layout.own[Number(drag.id.slice(4))] = { ...s.own, x: nx, z: nz }; drag.moved = true; syncOwn(); refresh(); return;
@@ -306,8 +311,8 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     if (moved) { drag.moved = true; syncLayerLight(); }
     refresh();
   });
-  const endDrag = () => { if (!drag) return; const was = drag.moved; drag = null; orbit.enabled = getMode() === 'orbit'; if (was) commit(); else refresh(); };
-  canvas.addEventListener('pointerup', endDrag); canvas.addEventListener('pointercancel', endDrag);
+  const endDrag = () => { if (!drag) return; const was = drag.moved; drag = null; setCarrying(false); orbit.enabled = getMode() === 'orbit'; if (was) commit(); else refresh(); };
+  canvas.addEventListener('pointerup', (e) => { if (tap && editing && selected && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) { selected = null; blocked = null; refresh(); } tap = null; endDrag(); }); canvas.addEventListener('pointercancel', endDrag);
   const syncLayerLight = () => { syncLayer(); };       // while dragging: the layer follows (no save until the drop)
 
   const ensureOption = () => { if (view !== 'option2') { view = 'option2'; syncLayer(); } };
@@ -360,8 +365,8 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   // "Add my own item": a name and its size in cm; it appears on the floor in view (the floor cut, else the ground floor), at the middle of the view
   const addOwn = ({ name, w, d, h, level, x, z, rot = 0 } = {}) => {
     if (layout.own.length >= OWN_MAX) return null;
-    const lv = level ?? getCutLevel() ?? manifest.levels.find((l) => l.order === 0)?.id ?? manifest.levels[0]?.id;
-    let px = x ?? orbit.target.x, pz = z ?? orbit.target.z;
+    const at = x == null && level == null ? stand() : null, lv = level ?? at?.level ?? getCutLevel() ?? manifest.levels.find((l) => l.order === 0)?.id ?? manifest.levels[0]?.id;
+    let px = x ?? at?.x ?? orbit.target.x, pz = z ?? at?.z ?? orbit.target.z;
     if (x == null) {        // the room under the middle of the view, then the others biggest first: the nearest spot to a room's middle where it fits
       const rooms = manifest.minimap?.levels?.[lv]?.rooms ?? [];
       const triA = (t) => Math.abs((t[1][0] - t[0][0]) * (t[2][1] - t[0][1]) - (t[2][0] - t[0][0]) * (t[1][1] - t[0][1])) / 2;
@@ -375,7 +380,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
         for (let r = 0; r <= 3.0 && !best; r += 0.1) {
           const n = Math.max(1, Math.min(48, Math.round(r * 40)));
           for (let k = 0; k < n && !best; k++) {
-            const t = (k / n) * Math.PI * 2, cx = room.label[0] + r * Math.cos(t), cz = room.label[1] + r * Math.sin(t);
+            const t = (k / n) * Math.PI * 2, from = at && room === under ? [px, pz] : room.label, cx = from[0] + r * Math.cos(t), cz = from[1] + r * Math.sin(t);      // walking: in front of the visitor
             if (!room.polys.some((p) => pointInPoly([cx, cz], p))) continue;
             for (const turn of [rot, rot + 90]) if (!best && ownCheck({ ...probe, x: cx, z: cz, rot: turn % 360 }, -1).ok) best = [cx, cz, turn % 360];
           }
@@ -397,9 +402,8 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     if (r) q$('#lo-own').hidden = true;
   };
   const setEditing = (on) => {
-    if (on && getMode() !== 'orbit') return;
     editing = on; setToolActive(on);
-    if (on) { ensureOption(); cardOpen = true; } else { selected = null; blocked = null; drag = null; orbit.enabled = getMode() === 'orbit'; }
+    if (on) { ensureOption(); cardOpen = true; } else { selected = null; blocked = null; tap = null; if (drag) { drag = null; setCarrying(false); } orbit.enabled = getMode() === 'orbit'; }
     refresh(); invalidate();
   };
   q$('#lo-edit').onclick = () => setEditing(!editing);
@@ -421,6 +425,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     get editing() { return editing; }, get view() { return view; }, get layout() { return layout; }, get selected() { return selected; },
     movable: () => [...movableIds], catalogue: () => catalogue.map((a) => a.id),
     update: updateVisibility,
+    pickAt: (clientX, clientY) => pickItem({ clientX, clientY }),
     leaveEdit: () => { if (editing) setEditing(false); },
     ownList: () => layout.own.map((o) => ({ ...o })),
     setOwn: (list) => { layout.own = ownList(list); selected = null; commit(); },

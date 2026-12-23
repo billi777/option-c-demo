@@ -1000,7 +1000,7 @@ async function main() {
     if (mode === 'walk') {
       setCut(null);
       if (!skipStart) goToStart();
-      help.textContent = document.body.classList.contains('touring') ? '' : touch      // no key / thumb hints while the tour plays
+      help.textContent = document.body.classList.contains('touring') || toolActive ? '' : touch      // no key / thumb hints while the tour plays
         ? 'Left thumb: move · Right thumb: look · two fingers: pinch to change view angle'
         : 'Click to look (Esc releases) · W A S D / arrows to move · Shift to run · wheel: view angle · pick a room';
       clearTimeout(helpTimer); helpTimer = setTimeout(() => { if (mode === 'walk') help.textContent = ''; }, 5000);      // shown once, 5 seconds, when Walk starts
@@ -1032,7 +1032,11 @@ async function main() {
   let elCtl = null;                                // socket and lighting planner (ADR 0088)
   let layoutCtl = null;                            // furniture layout options (ADR 0052)
   let toolActive = false;                          // the tape measure owns taps on the model (no floor pick / fly-in)
-  const setToolActive = (v) => { toolActive = v; if (v) { help.textContent = ''; if (document.pointerLockElement) document.exitPointerLock(); } };
+  // One tool at a time (ADR 0108): starting one ends the others, and the pointer stays with the tools until the last one is put down.
+  const inUse = new Set(), putDown = { measure: () => measureCtl?.setActive(false), layout: () => layoutCtl?.leaveEdit(), electrics: () => elCtl?.stop(), comments: () => commentsCtl?.stop() }; let measureCtl = null;
+  const toolFor = (name) => (v) => { if (v) { inUse.add(name); for (const o of [...inUse]) if (o !== name) putDown[o](); help.textContent = ''; if (document.pointerLockElement) document.exitPointerLock(); } else inUse.delete(name); toolActive = inUse.size > 0; };
+  const toolBar = (() => { const bar = $('tool-bar'), text = $('tool-bar-text'), done = $('tool-bar-done'), also = $('tool-bar-also'); let owner = null;      // what to do now, over the view, while a tool is used on foot
+    return (name, o) => { if (!o) { if (owner === name) { owner = null; bar.hidden = true; } return; } owner = name; bar.hidden = false; if (text.textContent !== o.text) text.textContent = o.text; done.onclick = o.done; also.hidden = !o.also; if (o.also) { also.textContent = o.also[0]; also.onclick = o.also[1]; } }; })();
   walk.mouseFree = () => toolActive || !!elCtl?.open;      // while a tool is in use a click belongs to it (ADR 0104)
   const droneClick = (obj) => {
     const d = obj?.userData.dsg;
@@ -1303,24 +1307,26 @@ async function main() {
 
   // ---- room sizes and tape measure (ADR 0047)
   const visibleChain = (o) => { for (let p = o; p; p = p.parent) if (!p.visible) return false; return true; };
-  const measure = setupMeasure({
+  const inSight = () => meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), roomNow = () => (mode === 'walk' && m.minimap ? roomAt(m.minimap, levelAt(m.levels, walk.feet.y).id, walk.feet.x, walk.feet.z) ?? null : null), setCarrying = (v) => { walk.carrying = v; };
+  const measure = measureCtl = setupMeasure({
     THREE, scene, camera, canvas, manifest: m,
     getMode: () => mode, getCut: () => cut, levelOrderIds: Object.fromEntries(m.levels.map((l) => [l.order, l.id])),
     clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null),
-    pickables: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ...furn.shown()],
-    setToolActive,
+    pickables: () => [...(mode === 'walk' ? meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && visibleChain(o)) : inSight()), ...furn.shown()],      // on foot a window can be measured too: its glass is in the way of the garden
+    setToolActive: toolFor('measure'), bar: toolBar, touch,
     requestRender: (ms) => light.requestRender(ms),
   });
   // ---- furniture layout options (ADR 0052): Edit layout -> a separate Option 2; the approved layout is never changed
   layoutCtl = setupLayout({
-    THREE, scene, camera, canvas, orbit, manifest: m, furn, mats, getMode: () => mode, setToolActive,
+    THREE, scene, camera, canvas, orbit, manifest: m, furn, mats, getMode: () => mode, setToolActive: toolFor('layout'), bar: toolBar, touch, walls: inSight, roomNow, setCarrying,
+    stand: () => (mode === 'walk' ? { level: levelAt(m.levels, walk.feet.y).id, x: walk.feet.x - Math.sin(walk.yaw) * 1.8, z: walk.feet.z - Math.cos(walk.yaw) * 1.8 } : null),
     requestRender: (ms) => light.requestRender(ms), invalidate: () => light.invalidate(), getCutLevel: () => (cut !== null ? levelById[cut] : null),
   });
   // ---- socket and lighting planner (ADR 0088)
   elCtl = setupElectrics({
     THREE, scene, camera, canvas, orbit, manifest: m, windows: () => planWindows(), furniture: (l) => layoutCtl?.footprints(l) ?? [], getMode: () => mode, getCutLevel: () => (cut !== null ? m.levels.find((l) => l.order === cut).id : null),
-    openFloor: (id) => setCut(m.levels.find((l) => l.id === id).order, { dollhouse: true }), cutHeight: () => (dollhouse ? DOLL.cutM : 9), setToolActive, setCarrying: (v) => { walk.carrying = v; }, letGo: () => { if (document.pointerLockElement) document.exitPointerLock(); }, touch,
-    roomNow: () => (mode === 'walk' && m.minimap ? roomAt(m.minimap, levelAt(m.levels, walk.feet.y).id, walk.feet.x, walk.feet.z) ?? null : null), requestRender: (ms) => { light.invalidate(); light.requestRender(ms); }, nowIso: () => new Date().toISOString(),
+    openFloor: (id) => setCut(m.levels.find((l) => l.id === id).order, { dollhouse: true }), cutHeight: () => (dollhouse ? DOLL.cutM : 9), setToolActive: toolFor('electrics'), busy: () => [...inUse].some((n) => n !== 'electrics'), setCarrying, letGo: () => { if (document.pointerLockElement) document.exitPointerLock(); }, touch,
+    roomNow, requestRender: (ms) => { light.invalidate(); light.requestRender(ms); }, nowIso: () => new Date().toISOString(),
     surfaces: () => meshes.filter((o) => ['ceiling', 'roof', 'dormer_roof', 'slab', 'floor'].includes(o.userData.dsg?.kind) && !o.userData.dsg.ghost),
     pickables: () => meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)),
   });
@@ -1475,6 +1481,7 @@ async function main() {
     if (real?.still?.tick(camera, !!frame && !frame.ambient, tour?.active || dollhouse || cut !== null ? null : real.state.inside ? 'in' : 'out')) { light.render(false); renders++; }      // standing still: the picture turns into a photograph (ADR 0101)
     minimap?.update();
     tour?.afterRender();
+    if (inUse.size && tour?.active) for (const n of [...inUse]) putDown[n]();      // the tour walks by itself: nothing is in hand
     measure.update();
     stateTick?.();
     layoutCtl?.update();
@@ -1620,7 +1627,7 @@ async function main() {
     THREE, camera, canvas, manifest: m, getMode: () => mode, getCut: () => cut, levelOrder: Object.fromEntries(m.levels.map((l) => [l.id, l.order])),
     pickables: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ...furn.shown()],
     clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null),
-    getView: () => viewState(), applyView: (v) => applyShare({ ...v, el: undefined }), setToolActive, requestRender: (ms) => light.requestRender(ms),
+    getView: () => viewState(), applyView: (v) => applyShare({ ...v, el: undefined }), setToolActive: toolFor('comments'), requestRender: (ms) => light.requestRender(ms),
   });
   if (commentsCtl) window.__dsgViewer.comments = commentsCtl;
 
@@ -1703,6 +1710,7 @@ async function main() {
   window.__dsgViewer.toolbar = toolbarCtl;
   if (layoutCtl) window.__dsgViewer.layout = layoutCtl;
   if (elCtl) window.__dsgViewer.electrics = elCtl;
+  window.__dsgViewer.roomAtPoint = (level, x, z) => (m.minimap ? roomAt(m.minimap, level, x, z) ?? null : null);
 
   // ---- help card, keyboard shortcuts and screen readers (ADR 0063). A shortcut presses the button it stands for, so both always do the same.
   const press = (b) => { if (!b || b.hidden) return false; b.click(); return true; };

@@ -10,7 +10,7 @@ import { dressed, readPieces } from './softpieces.js';
 import { partsGeometry } from './partmesh.js';
 import { levers } from './levers.js';
 import { realFront } from './realfront.js';
-import { createOutlook, streetTrees, unseen } from './outlook.js';
+import { createOutlook, inFrontOf, seenFrom, streetTrees, unseen } from './outlook.js';
 import { around } from './realaround.js';
 import { PART, onFrontGarden } from './frontgarden.js';
 import { createStill } from './still.js';
@@ -271,8 +271,16 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     const box = new THREE.Box3(); for (const r of rooms) box.union(r.box); const c = box.getCenter(new THREE.Vector3()), n = garden?.front;
     if (!street.mesh && tree && n && !near?.visible) { const e = Math.max(...[box.min.x, box.max.x].flatMap((x) => [box.min.z, box.max.z].map((z) => x * n[0] + z * n[1]))); street.tree = tree; street.mesh = unseen(tree.mesh(streetTrees(n, e, [c.x, c.z]), ground.position.y, { size: 1, cast: false, dispose: (x) => x }), outlook, true); street.mesh.name = 'real:street-trees'; ext.add(street.mesh); }
     if (!state.outdoors || light.night) return; const s = light.sun, d = s.position.clone().sub(s.target.position).normalize();
-    if (outlook.take([d.x.toFixed(2), d.y.toFixed(2), d.z.toFixed(2), s.intensity.toFixed(1), light.daylight.toFixed(1), !!tree, !!near?.visible, front.key, ext.id].join('|'), new THREE.Vector3(c.x, ground.position.y + 2.6, c.z), [ext, near, ground, light.sky.dome])) state.redraw = true;
+    if (outlook.take([d.x.toFixed(2), d.y.toFixed(2), d.z.toFixed(2), s.intensity.toFixed(1), light.daylight.toFixed(1), !!tree, !!near?.visible, front.key, ext.id].join('|'), new THREE.Vector3(c.x, ground.position.y + 2.6, c.z), [ext, near, ground, light.sky.dome])) { state.redraw = true; return; }
+    for (const a of annexes()) if (a.group.visible && a.outlook.take([outlook.key, state.rev ?? 0, a.group.id].join('|'), a.at, a.sees)) { state.redraw = true; return; }      // one picture a frame
   };
+  // The glass of an outbuilding looks back at the house, so it mirrors a picture of its own: taken from in front of its glass, with the house in it (ADR 0108)
+  let annex = null; const annexes = () => (annex ??= (outbuildings?.items ?? []).map(({ ob, group }) => {
+    const glass = []; group.traverse((o) => { if (o.isMesh && o.userData.site === ob.id && o.material?.userData?.finish === 'glass_clear') glass.push(o); }); if (!glass.length || !ob.centre) return null;
+    const id = `glass_clear_${ob.id}`, F = manifest.visual.finishes; F[id] ??= { ...F.glass_clear }; const own = mats.material(id, THREE.DoubleSide); own.userData.outlook = createOutlook({ renderer, scene });
+    const b = new THREE.Box3(); for (const o of glass) b.expandByObject(o); const at = new THREE.Vector3(...inFrontOf({ min: b.min.toArray(), max: b.max.toArray() }, [ob.centre[0], ob.centre[2]], ob.floor_top_m ?? 0));
+    return { group, glass, was: glass.map((o) => o.material), own, outlook: own.userData.outlook, at, sees: seenFrom(group) };
+  }).filter(Boolean)), setAnnexes = () => { for (const a of state.on || annex ? annexes() : []) a.glass.forEach((o, i) => { o.material = state.on ? a.own : a.was[i]; }); };
   // ---- the front garden, made of what it is made of (realfront.js); the ordinary one waits, hidden, for High
   const front = { group: null, key: '', hid: [] }, setFront = () => {
     const fg = manifest.site?.front_garden, [ext, , ground] = outside(); if (!fg || !ext) return; const mine = ext.children.filter((o) => o.isMesh && o.userData.site === 'front-garden'), drive = mine.find((o) => o.userData.siteTarget === 'driveway'), key = state.on ? `${drive?.userData.finish ?? ''}` : null;
@@ -311,8 +319,8 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
   const setPanes = (keep) => eachPane((m) => {
     if (state.on && !panes.has(m)) { panes.set(m, { color: m.color.clone(), opacity: m.opacity, roughness: m.roughness, env: m.envMapIntensity }); m.color.set(0x000000); m.roughness = 0.03; m.envMapIntensity = 0.4; m.premultipliedAlpha = true; if (!m.userData.rlPane) { m.userData.rlPane = true; const own = m.customProgramCacheKey?.bind(m), was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was?.call(m, s, r); if (state.on) s.fragmentShader = s.fragmentShader.replace('#include <lights_physical_fragment>', '#include <lights_physical_fragment>\n material.specularColor = vec3(0.16); material.specularF90 = 1.0;'); }; m.customProgramCacheKey = () => `${own ? own() : ''}|${state.on ? 'pane' : ''}`; } m.blending = THREE.CustomBlending; m.blendSrc = THREE.OneFactor; m.blendDst = THREE.OneMinusSrcAlphaFactor; m.needsUpdate = true; }
     if (!state.on && panes.has(m)) { const p = panes.get(m); panes.delete(m); m.color.copy(p.color); Object.assign(m, { envMap: null, opacity: p.opacity, roughness: p.roughness, envMapIntensity: p.env, premultipliedAlpha: false, blending: THREE.NormalBlending, needsUpdate: true }); return; }
-    if (state.on) { const [tex, k] = light.outdoorLight(), seen = light.night || !state.outdoors ? null : outlook.texture, map = state.inside ? null : seen ?? tex; if (m.envMap !== map) { m.envMap = map; m.needsUpdate = true; } m.envMapIntensity = state.inside ? 0.4 : k * (1.5 + 2 * light.daylight); }      // from outside a window mirrors the sky; the strength only counts for a picture of the material's own
-    if (state.on) m.opacity = m.userData.finish === 'glass_internal' || m.side === THREE.FrontSide ? 0.05 : 1 - keep; if (state.on && !state.inside && !light.night && outlook.texture && m.envMap === outlook.texture) m.envMapIntensity = MIRROR / m.opacity;      // one-sided glass belongs to furniture: a shower screen, a cabinet door
+    if (state.on) { const [tex, k] = light.outdoorLight(), seen = light.night || !state.outdoors ? null : (m.userData.outlook ?? outlook).texture, map = state.inside ? null : seen ?? tex; if (m.envMap !== map) { m.envMap = map; m.needsUpdate = true; } m.envMapIntensity = state.inside ? 0.4 : k * (1.5 + 2 * light.daylight); }      // from outside a window mirrors the sky; the strength only counts for a picture of the material's own
+    if (state.on) m.opacity = m.userData.finish === 'glass_internal' || m.side === THREE.FrontSide ? 0.05 : 1 - keep; if (state.on && !state.inside && !light.night && m.envMap && m.envMap === (m.userData.outlook ?? outlook).texture) m.envMapIntensity = MIRROR / m.opacity;      // one-sided glass belongs to furniture: a shower screen, a cabinet door
   });
   // ---- the polished floor: the house once more, seen from under the floor at half size
   const mir = { cam: new THREE.PerspectiveCamera(), rt: null, blank: new THREE.DataTexture(new Uint8Array(4), 1, 1), size: new THREE.Vector2(), draws: 0 }; mir.blank.needsUpdate = true; u.uRlMir.value = u.uRlMirD.value = mir.blank;
@@ -360,9 +368,9 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     set(on) {
       if (on === state.on) return; if (on) place(); swap(on); state.on = on; state.fresh = true; for (const m of mats.cache.values()) if (m.side === THREE.FrontSide) m.shadowSide = on || m.userData.sheet ? THREE.DoubleSide : null;      // a roof is one sheet: it keeps the sun out from both sides
       if (on) { state.tone = renderer.toneMapping; renderer.toneMapping = THREE.CineonToneMapping; } else renderer.toneMapping = state.tone; attachAll(); for (const m of patched) m.needsUpdate = true;
-      setFront(); setRound(); setOutside(); setInner(); strips?.setGain(on ? GAIN.strips : 1); if (!on) setPanes(1); light.realLook(on); leds?.setPool(!on); for (const i of outbuildings?.items ?? []) i.group.traverse((o) => { if (o.userData.outbuildingLight) o.visible = !on; }); state.dirty = true;
+      setFront(); setRound(); setOutside(); setInner(); setAnnexes(); strips?.setGain(on ? GAIN.strips : 1); if (!on) setPanes(1); light.realLook(on); leds?.setPool(!on); for (const i of outbuildings?.items ?? []) i.group.traverse((o) => { if (o.userData.outbuildingLight) o.visible = !on; }); state.dirty = true;
     },
-    changed() { state.dirty = true; },
+    changed() { state.dirty = true; state.rev = (state.rev ?? 0) + 1; },
     roomAt, captured(p) { const r = roomAt(p); api.setRoom(r?.box ?? null, p); },
     /** Every display frame: the exposure follows the light where the camera is, like a camera or an eye. Returns true while it is still settling. */
     expose(camera, dt, dollhouse = false) {
@@ -383,7 +391,7 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     },
     /** The box of the room the reflections were taken in. */
     setRoom(b, eye) { u.uRlBox.value = b ? 1 : 0; if (b) { u.uRlBoxLo.value.copy(b.min); u.uRlBoxHi.value.copy(b.max); } if (eye) { u.uRlEye.value.copy(eye); const e = lightAt(eye); if (e) u.uRlRoomE.value = e; } },
-    outlook, dispose() { outlook.dispose(); target.dispose(); tex.forEach((t) => t.dispose()); vols.forEach((t) => t.dispose()); },
+    outlook, annexes, dispose() { outlook.dispose(); for (const a of annex ?? []) a.outlook.dispose(); target.dispose(); tex.forEach((t) => t.dispose()); vols.forEach((t) => t.dispose()); },
   };
   // ---- stand still and it turns into a photograph (still.js)
   const mean16 = new Map(), meanMap = (m) => { const t = m.map; if (!t?.image) return [1, 1, 1]; if (t.isCompressedTexture) { const c = m.userData.mapMean; return c ? [c.r, c.g, c.b] : [1, 1, 1]; } if (!mean16.has(t)) { let v = [1, 1, 1]; try { const c = meanLinear(t.image); v = [c.r, c.g, c.b]; } catch { /* unreadable: the material's own colour */ } mean16.set(t, v); } return mean16.get(t); };

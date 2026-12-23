@@ -9,9 +9,9 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 39387,
+   "bytes": 39651,
    "path": "index.html",
-   "sha256": "279a1cd3cdb77190b293c1707b58ead8fbdbbd465c606092780c58ba0a187154"
+   "sha256": "e7a6419eb85b0e97f04a3aa984642e9c52be10ef5c206d59a677c4d90ab5f219"
   },
   {
    "bytes": 381152,
@@ -999,9 +999,9 @@
    "sha256": "41a2439a636626f457c425627ca6e8e5d23efcacd9cc87564fcb7c0b93d224fc"
   },
   {
-   "bytes": 5005,
+   "bytes": 5630,
    "path": "src/batch.js",
-   "sha256": "18506a4176f91fcb790361f1405b9810846e99164b92005f725c8cb2cf193c0b"
+   "sha256": "d8b0e4cd54de4c4a664739b3f71ad3b29c03ba343e88dad6f73de58ff7c9eb7d"
   },
   {
    "bytes": 6320,
@@ -1024,9 +1024,9 @@
    "sha256": "7dfafa5f4bff9ce0bda025e94db77d54e2956e9a0655cf70628612ec9e23fa3e"
   },
   {
-   "bytes": 8988,
+   "bytes": 9035,
    "path": "src/comments.js",
-   "sha256": "b315af7d787129ecdc399123f457233fb6af1a998ce748d800e4a3ce25c7134a"
+   "sha256": "e31d6fbdb4c43c9635447462710c16b8908e3ad02e267e80419c7f944b917e7a"
   },
   {
    "bytes": 390,
@@ -1064,9 +1064,9 @@
    "sha256": "adaa809c4a78e22748ae9f86363947ddae865562ad1cb7066988179321efed22"
   },
   {
-   "bytes": 27826,
+   "bytes": 34627,
    "path": "src/electrics.js",
-   "sha256": "8d92dc5e49224b8975d7c7869d62e02f1e7a13bdb386d9b1265e6b4b2d3f6504"
+   "sha256": "01e3fb06c6e12a7ff2ac1b1886d496da6d0f576fbdbc467e3bfc5d8c58db56a3"
   },
   {
    "bytes": 9239,
@@ -1109,9 +1109,9 @@
    "sha256": "89ba172342feac1b067407bd2b03659cf1539644abbaaa937937e0982f5e2c35"
   },
   {
-   "bytes": 19215,
+   "bytes": 19379,
    "path": "src/furniture.js",
-   "sha256": "bfd1853cb4490bfaad969d6588a461b1af3b5e40e1870a6951968803dd53f953"
+   "sha256": "dd4d46bd1a15bd2dbd71773a4195a9c6878ce4baefba3ced38841c023882ea8c"
   },
   {
    "bytes": 2695,
@@ -1134,14 +1134,14 @@
    "sha256": "f9f6a61bb9a8108b1d2d9983d05fe50dab8b7ef203bcce45101c2c753acc61d2"
   },
   {
-   "bytes": 10053,
+   "bytes": 10539,
    "path": "src/layout-math.js",
-   "sha256": "b969366690b8e2cd60498548f9c7f98726ebdfd0b041ca711f84aadebf5bc849"
+   "sha256": "7589f7c1c63292769953bed8d92e48bf805603970f5cd1b01b9d9a7a56465248"
   },
   {
-   "bytes": 32131,
+   "bytes": 34760,
    "path": "src/layout.js",
-   "sha256": "d17c075679a18750411eddaa17f81d4b7c74b15b802fbcfbe1ed028cb89f54a5"
+   "sha256": "9180f0965225d9b9a2c8d5aa51c8f34c6e6fc3c35b27915cf6057bfc5ee1e53f"
   },
   {
    "bytes": 21358,
@@ -1174,9 +1174,9 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 123352,
+   "bytes": 125275,
    "path": "src/main.js",
-   "sha256": "0713e65c1bfcbb8702dbece7d62253e671914405975872dd6c8c9319e10537ce"
+   "sha256": "9e9d5a34030ff1db9607977b7680ac213c9167bf9b3c4c87d494d571846814e7"
   },
   {
    "bytes": 37137,
@@ -1189,9 +1189,9 @@
    "sha256": "5a02f0b5721c9dee7e181ec1ce9590d2c4fa1a18daab18aeae629bc7c1ffda9a"
   },
   {
-   "bytes": 12363,
+   "bytes": 16027,
    "path": "src/measure.js",
-   "sha256": "6a8a25cdebc6b178210bc36ae1ca543e0104a0055daf72e9e5af6a84b88cce26"
+   "sha256": "261663ac968fed20202a9c090c7b19fc474e8c470f56ac77fbc13b507d06962d"
   },
   {
    "bytes": 12219,
@@ -1234,9 +1234,9 @@
    "sha256": "62cb536525b196aa9454bd560cd590de8552c2d64484bff867caa50de62033c2"
   },
   {
-   "bytes": 2929,
+   "bytes": 4057,
    "path": "src/outlook.js",
-   "sha256": "358b1c74810e6d213cde5d81cb9e3413fd40f48bf2062d255957fb2d7992e2ff"
+   "sha256": "78dfed6aa6347aeb71bdedae7ae2141ce9afa32e38628f0ff90ea30e1c03b4ef"
   },
   {
    "bytes": 4043,
@@ -1299,9 +1299,9 @@
    "sha256": "a86c4d24a61c40ca4e33894a46fac2cb3e821de63e426c28f41b9189b56fb3fb"
   },
   {
-   "bytes": 61883,
+   "bytes": 63460,
    "path": "src/realistic.js",
-   "sha256": "025d8362690961d96d87fc6c2e69dbb0e6bdbc91642b4ef093059e9fa972ad6c"
+   "sha256": "1664f3fd74802281a3d046f4532a99b5242681832885d4bb86c95d51834bcde1"
   },
   {
    "bytes": 5572,
@@ -1489,9 +1489,9 @@
    "sha256": "99e91ba2a1812a52d0e20f303671e9d75d53b18d61fd4c8f5c31bae5e34f8fc4"
   },
   {
-   "bytes": 61604,
+   "bytes": 62130,
    "path": "style.css",
-   "sha256": "de6b77cb5858572773691671fab251f19f635bc429a9a3b47b8087501719d439"
+   "sha256": "2fb6f4d455bd44f495f7da8636288d1355953c2863792c653b0393859e8ebc55"
   }
  ],
  "format": "dsg-deploy-package/1",

@@ -220,7 +220,7 @@
         <button id="plans-btn" title="Download the floor plans as a PDF (one page per floor, approximate, preliminary)">Floor plans</button>
         <button id="brochure-btn" title="Brochure: a 4-page A4 PDF with a cover picture, floor plans, six room pictures and the design choices (preliminary)" hidden>Brochure</button>
         <button id="roomsize-btn" title="Show each room's name, area and main width x length (Drone / dollhouse, approximate)">Room sizes</button>
-        <button id="measure-btn" title="Tape measure: tap two points to see the distance (Drone / dollhouse, approximate)">Measure</button>
+        <button id="measure-btn" title="Tape measure: tap two points to see the distance, in Drone or while walking (approximate)">Measure</button>
         <span id="state-toggle" class="group" role="group" aria-label="Existing or proposed" hidden>
           <button id="state-existing" title="The house as it is now (reconstructed from the existing drawings; preliminary)">Existing</button>
           <button id="state-proposed" title="The proposed design">Proposed</button>
@@ -233,7 +233,7 @@
         <button id="pvw-save" title="Save Photo View: capture this exact camera, design settings and a screenshot">Save view</button>
         <button id="comment-btn" title="Comment pins: leave notes on the model (saved in this browser, exportable)">Comments</button>
         <button id="cost-btn" title="Rough cost of the finishes (example prices, approximate)" hidden>Costs</button>
-        <button id="layout-btn" title="Move, rotate, swap or remove furniture as a separate Option 2">Edit layout</button>
+        <button id="layout-btn" title="Move, rotate, swap or remove furniture as a separate Option 2, in Drone or while walking">Edit layout</button>
         <button id="el-btn" title="Electrics: plan sockets, switches, lights, TV points and radiators (planning aid only)" hidden>Electrics</button>
         <button id="space-btn" title="Space check: walking gaps, tight spots and door swings (guide only)" hidden>Space check</button>
         <button id="stages-btn" title="Build stages: the order of the work, from the existing house to the finished one (illustration)" hidden>Build stages</button>
@@ -307,6 +307,7 @@
   </section>
   <button id="kiosk-phone" type="button" hidden title="Continue on your phone">&#128241; Continue on your phone</button>
   <div id="kiosk-hint" role="status" hidden></div>
+  <div id="tool-bar" class="card" role="status" aria-live="polite" hidden><span id="tool-bar-text"></span><button id="tool-bar-also" type="button" hidden>Clear</button><button id="tool-bar-done" type="button">Done</button></div>
   <div id="el-bar" class="card" role="status" aria-live="polite" hidden><span id="el-bar-text"></span><button id="el-bar-done" type="button">Done</button></div>
   <section id="el-card" class="card" hidden aria-label="Socket and lighting planner">
     <button id="el-close" class="icon" title="Close" aria-label="Close the socket and lighting planner">&times;</button>

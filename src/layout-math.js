@@ -125,3 +125,8 @@ export const decodeOwn = (s) => ownList(String(s ?? '').split(';').filter(Boolea
   const [name, w, d, h, level, x, z, rot, extra] = t.split('~');
   return extra === undefined ? { name, w, d, h, level, x, z, rot } : null;
 }));
+
+/** The room (of [{ id, polys }]) a point on the plan is in, or null. */
+export const roomOn = (rooms, x, z) => (rooms ?? []).find((r) => (r.polys ?? []).some((p) => pointInPoly([x, z], p)))?.id ?? null;
+/** Someone walking moves a piece about in its own room or into the one they stand in, never through a wall into another (ADR 0108). */
+export const mayGo = (rooms, from, to, here) => { const r = roomOn(rooms, ...to); return !!r && (r === roomOn(rooms, ...from) || r === here); };

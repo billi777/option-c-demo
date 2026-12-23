@@ -128,5 +128,5 @@ export function setupComments(deps) {
     }
   };
   render();
-  return { update, get pins() { return pins; }, importText, exportText: () => JSON.stringify(toDoc(meta, pins)), key, add: (text, point, level) => { pins.push(newPin({ text, point, level: level ?? levelAtY(point[1]), view: deps.getView(), seq: ++seq + pins.length })); save(); render(); }, go, remove: (id) => { pins = pins.filter((p) => p.id !== id); save(); render(); }, clear: () => { pins = []; save(); render(); } };
+  return { update, stop: () => { if (adding) setAdding(false); }, get pins() { return pins; }, importText, exportText: () => JSON.stringify(toDoc(meta, pins)), key, add: (text, point, level) => { pins.push(newPin({ text, point, level: level ?? levelAtY(point[1]), view: deps.getView(), seq: ++seq + pins.length })); save(); render(); }, go, remove: (id) => { pins = pins.filter((p) => p.id !== id); save(); render(); }, clear: () => { pins = []; save(); render(); } };
 }

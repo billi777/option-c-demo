@@ -10,6 +10,13 @@ import { clipBelow, capGeometry } from './dollhouse.js';
 
 export const SOURCE_LAYER = 1;   // raycasters must enable this layer (they do: layers.enableAll())
 
+/** What the drawn copies keep of a shape. A model's own texture coordinates are not among them: it shows the one colour its photograph has at the corner. */
+export const DRAWN = ['position', 'normal', 'uv1', 'aLm', 'aRl', 'aGr'];
+/** The same shape as the batcher draws it, sharing its data: what is lifted out of a batch (a piece being moved) keeps the look it had there. */
+export function asDrawn(geometry) {
+  const g = new THREE.BufferGeometry(); g.setIndex(geometry.index); for (const n of DRAWN) if (geometry.attributes[n]) g.setAttribute(n, geometry.attributes[n]); g.boundingBox = geometry.boundingBox; g.boundingSphere = geometry.boundingSphere; return g;
+}
+
 function shown(o) {
   for (let p = o; p; p = p.parent) if (!p.visible) return false;
   return true;
@@ -70,7 +77,7 @@ export class RenderBatcher {
       s.updateWorldMatrix(true, false);
       let g = s.geometry.clone();                          // indices kept: cheaper to merge and draw
       // position + normal, and lightmap UVs where a room is baked (ADR 0013)
-      for (const name of Object.keys(g.attributes)) if (!['position', 'normal', 'uv1', 'aLm', 'aRl', 'aGr'].includes(name)) g.deleteAttribute(name);
+      for (const name of Object.keys(g.attributes)) if (!DRAWN.includes(name)) g.deleteAttribute(name);
       if (!g.attributes.normal) g.computeVertexNormals();
       g.applyMatrix4(s.matrixWorld);
       if (clip && clip.kinds.has(s.userData.dsg?.kind)) {   // dollhouse: draw copy cut at the plane; the source stays whole

@@ -28,8 +28,19 @@ export function setupElectrics(deps) {
   // ---- drawing: one mesh per floor for the items, one set of dots per floor while the planner is open
   const root = new THREE.Group(); root.name = 'electrics'; root.userData.noCollide = true; scene.add(root);
   const mat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45 }), byLevel = new Map(), ray = new THREE.Raycaster(), up = new THREE.Vector3(0, 1, 0), tops = new Map(); ray.layers.enableAll();
-  const dotTex = (() => { const c = document.createElement('canvas'); c.width = c.height = 32; const g = c.getContext('2d'); g.fillStyle = '#fff'; g.strokeStyle = 'rgba(20,20,20,.9)'; g.lineWidth = 4; g.beginPath(); g.arc(16, 16, 12, 0, 7); g.fill(); g.stroke(); return new THREE.CanvasTexture(c); })();
-  const dotMat = new THREE.PointsMaterial({ size: 15, sizeAttenuation: false, vertexColors: true, map: dotTex, alphaTest: 0.4, depthTest: false, transparent: true, toneMapped: false, fog: false });
+  // From above a plate is a few pixels on the edge of a wall: with a floor open each item also stands there as a small plate of its own, always the same size on screen, with the colour of its kind
+  // round it. It goes when the camera is near enough to see the real one, and it is never drawn while walking (ADR 0108).
+  const PICK = 0xf0a63a, css = (c) => `#${c.toString(16).padStart(6, '0')}`, symbols = new Map(), symbolMat = (group, picked = false, faint = false) => {
+    const k = `${group}|${picked}|${faint}`; if (symbols.has(k)) return symbols.get(k);
+    const c = document.createElement('canvas'); c.width = c.height = 96; const g = c.getContext('2d'), box = (x, y, w, h, q, fill) => { g.beginPath(); if (g.roundRect) g.roundRect(x, y, w, h, q); else g.rect(x, y, w, h); g.fillStyle = fill; g.fill(); };
+    box(4, 4, 88, 88, 20, 'rgba(18,20,22,.92)'); box(8, 8, 80, 80, 17, picked ? css(PICK) : css(DOT[group])); box(picked ? 20 : 17, picked ? 20 : 17, picked ? 56 : 62, picked ? 56 : 62, 9, '#fbfbf9'); const ink = '#1d2226';
+    if (group === 'power') { box(44, 29, 8, 14, 2, ink); box(30, 51, 13, 8, 2, ink); box(53, 51, 13, 8, 2, ink); } else if (group === 'switch') { box(36, 27, 24, 42, 4, ink); box(39, 30, 18, 17, 2, '#fbfbf9'); }
+    else if (group === 'light') { g.fillStyle = g.strokeStyle = ink; g.lineWidth = 4; g.beginPath(); g.arc(48, 48, 9, 0, 7); g.fill(); for (let q = 0; q < 8; q++) { const a = (q * Math.PI) / 4; g.beginPath(); g.moveTo(48 + Math.cos(a) * 14, 48 + Math.sin(a) * 14); g.lineTo(48 + Math.cos(a) * 21, 48 + Math.sin(a) * 21); g.stroke(); } }
+    else if (group === 'data') { box(31, 33, 34, 24, 3, ink); box(35, 37, 26, 16, 1, '#fbfbf9'); box(41, 60, 14, 4, 1, ink); } else for (let q = 0; q < 4; q++) box(29 + q * 10.5, 32, 6, 32, 2, ink);
+    const map = new THREE.CanvasTexture(c); map.colorSpace = THREE.SRGBColorSpace; const m = new THREE.PointsMaterial({ size: 28, sizeAttenuation: false, map, alphaTest: faint ? 0.05 : 0.4, depthTest: false, depthWrite: false, transparent: true, opacity: faint ? 0.6 : 1, toneMapped: false, fog: false }); m.userData.px = picked ? 38 : 28;
+    m.onBeforeCompile = (sh) => { sh.vertexShader = sh.vertexShader.replace('gl_PointSize = size;', 'float elNear = smoothstep( 1.3, 2.0, - mvPosition.z ); gl_PointSize = size * elNear; if ( elNear < 0.1 ) gl_Position = vec4( 2.0, 2.0, 2.0, 1.0 );'); }; symbols.set(k, m); return m;
+  };
+  const sizeSymbols = () => { const k = canvas.clientWidth ? canvas.width / canvas.clientWidth : 1; for (const m of symbols.values()) m.size = m.userData.px * k; };
   const ceilingAt = (it) => {
     const k = `${it.level}|${it.x}|${it.z}`; if (tops.has(k)) return tops.get(k);
     ray.set(new THREE.Vector3(it.x, ffl[it.level] + 1.3, it.z), up); const h = ray.intersectObjects(deps.surfaces(), false)[0]; const y = h && h.distance < 4 ? h.point.y : ffl[it.level] + 2.35; tops.set(k, y); return y;
@@ -43,9 +54,10 @@ export function setupElectrics(deps) {
     else if (it.type === 'wall_light') { put(t.w, t.h, 0.09, 0, 0, 0.055, warm); put(0.07, 0.1, 0.02, 0, 0, 0.01, white); }
     else if (it.type === 'radiator') { put(t.w, t.h, 0.05, 0, 0, 0.065, white); for (let i = -7; i <= 7; i++) put(0.045, t.h - 0.06, 0.012, i * 0.063, 0, 0.095, [0.86, 0.86, 0.85]); }
     else {
-      put(t.w, t.h, 0.012, 0, 0, 0.006, white);
+      put(t.w + 0.009, t.h + 0.009, 0.004, 0, 0, 0.002, [0.12, 0.12, 0.12]); put(t.w, t.h, 0.012, 0, 0, 0.006, white);      // the thin line of shade round a plate: white on a white wall is seen by it
       if (t.group === 'power') for (const s of it.type === 'single' ? [0] : [-0.036, 0.036]) { put(0.008, 0.012, 0.002, s, 0.012, 0.0125, dark); put(0.011, 0.006, 0.002, s - 0.011, -0.008, 0.0125, dark); put(0.011, 0.006, 0.002, s + 0.011, -0.008, 0.0125, dark); put(0.012, 0.007, 0.004, s, 0.032, 0.013, white); }
       if (it.type === 'usb') put(0.013, 0.006, 0.002, 0, -0.026, 0.0125, dark);
+      if (t.group === 'switch') { const k = it.type === 'dimmer' ? [0.036, 0.036] : [0.03, 0.046]; put(k[0], k[1], 0.002, 0, 0, 0.0122, [0.25, 0.25, 0.25]); }
       if (t.group === 'switch') put(it.type === 'dimmer' ? 0.032 : 0.024, it.type === 'dimmer' ? 0.032 : 0.04, 0.008, 0, 0, 0.015, [0.98, 0.98, 0.97]);
       if (t.group === 'data') put(0.018, 0.018, 0.002, 0, 0, 0.0125, dark);
     }
@@ -57,30 +69,39 @@ export function setupElectrics(deps) {
     return { x, z, ceil, n };
   };
   const attr = (g, a) => { for (const [k, v] of Object.entries(a)) g.setAttribute(k, new THREE.Float32BufferAttribute(v, 3)); return g; };
+  const symbolAt = (it) => { const p = dotAt(it), t = TYPES[it.type], n = t.on === 'ceiling' ? [0, 0] : normalOf(it.rot); return [p[0] + n[0] * 0.05, p[1], p[2] + n[1] * 0.05]; }, points = (list, m) => { const o = new THREE.Points(attr(new THREE.BufferGeometry(), { position: list.flatMap(symbolAt) }), m); o.renderOrder = 20; o.raycast = () => {}; return o; };
   const redraw = () => {
-    for (const g of byLevel.values()) { g.mesh?.geometry.dispose(); g.dots?.geometry.dispose(); root.remove(g.group); } byLevel.clear();
+    for (const g of byLevel.values()) { g.mesh?.geometry.dispose(); for (const o of g.symbols.children) o.geometry.dispose(); root.remove(g.group); } byLevel.clear();
     for (const level of levels) {
-      const mine = items.filter((i) => i.level === level); if (!mine.length) continue;
-      const pos = [], nor = [], col = [], dp = [], dc = [], c = new THREE.Color();
-      for (const it of mine) {
-        const { x, z, ceil, n } = build(it, pos, nor, col);
-        dp.push(x + (ceil ? 0 : n[0] * 0.05), dotAt(it)[1], z + (ceil ? 0 : n[1] * 0.05)); c.setHex(it.id === selected ? 0xffffff : DOT[TYPES[it.type].group]); dc.push(c.r, c.g, c.b);
-      }
-      const group = new THREE.Group();
-      const mesh = new THREE.Mesh(attr(new THREE.BufferGeometry(), { position: pos, normal: nor, color: col }), mat), dots = new THREE.Points(attr(new THREE.BufferGeometry(), { position: dp, color: dc }), dotMat); mesh.receiveShadow = true; dots.renderOrder = 20; mesh.raycast = dots.raycast = () => {};
-      group.add(mesh, dots); root.add(group); byLevel.set(level, { group, mesh, dots });
+      const mine = items.filter((i) => i.level === level); if (!mine.length) continue; const pos = [], nor = [], col = []; for (const it of mine) build(it, pos, nor, col);
+      const group = new THREE.Group(), symbolsOf = new THREE.Group(), mesh = new THREE.Mesh(attr(new THREE.BufferGeometry(), { position: pos, normal: nor, color: col }), mat); mesh.receiveShadow = true; mesh.raycast = () => {};
+      for (const g of Object.keys(DOT)) { const list = mine.filter((i) => TYPES[i.type].group === g && i.id !== selected); if (list.length) symbolsOf.add(points(list, symbolMat(g))); } const hit = mine.find((i) => i.id === selected); if (hit) { const o = points([hit], symbolMat(TYPES[hit.type].group, true)); o.renderOrder = 22; symbolsOf.add(o); }
+      group.add(mesh, symbolsOf); root.add(group); byLevel.set(level, { group, mesh, symbols: symbolsOf });
     }
-    shown = ''; update(); deps.requestRender(200);
+    shown = ''; sizeSymbols(); update(); deps.requestRender(200);
+  };
+  // ---- the picked item: an orange frame round the plate, on the wall, that covers nothing of it and is never thinner than a few pixels; a deep orange, because lamplight on a pale wall washes a light one out
+  /** The Realistic setting opens its lens for a room: the frame keeps its colour and does not glow over the plate. */
+  const lens = (m, r) => m.color.setHex(0xd9480f).multiplyScalar(Math.min(1, 1.4 / Math.max(0.1, r.toneMappingExposure)));
+  const frameMat = new THREE.MeshBasicMaterial({ color: 0xd9480f, toneMapped: false, fog: false }), frame = { mesh: new THREE.Mesh(new THREE.BufferGeometry(), frameMat), key: '' }; frame.mesh.name = 'electrics:picked'; frame.mesh.raycast = () => {}; frame.mesh.renderOrder = 19; frame.mesh.onBeforeRender = (r, _s, _c, g, m) => { g.drawRange.count = m === frameMat ? Infinity : 0; lens(frameMat, r); }; frame.mesh.visible = false; root.add(frame.mesh);
+  const through = new THREE.Mesh(frame.mesh.geometry, new THREE.MeshBasicMaterial({ color: 0xd9480f, toneMapped: false, fog: false, transparent: true, opacity: 0.4, depthTest: false, depthWrite: false })); through.raycast = () => {}; through.renderOrder = 18; frame.mesh.add(through); through.onBeforeRender = (r, _s, _c, g, m) => { g.drawRange.count = m === through.material ? Infinity : 0; lens(through.material, r); };      // behind a sofa it still shows, faintly
+  const frameUp = () => {
+    const it = card.hidden ? null : items.find((i) => i.id === selected); if (!it) { if (frame.mesh.visible) { frame.mesh.visible = false; frame.key = ''; deps.requestRender(100); } return; }
+    const p = place(it), far = Math.hypot(camera.position.x - p[0], camera.position.y - p[1], camera.position.z - p[2]), t = Math.round(Math.min(0.08, Math.max(0.009, far * 0.007)) * 500) / 500, key = `${it.type}|${p}|${it.rot}|${t}|${mode}`; if (key === frame.key) return; frame.key = key; frame.mesh.visible = true; frameMat.depthTest = mode === 'walk';
+    const q = TYPES[it.type], ceil = q.on === 'ceiling', pos = [], nor = [], n = ceil ? [0, 1] : normalOf(it.rot), r = [n[1], -n[0]], put = (g) => { const b = g.toNonIndexed(), v = b.attributes.position, m = b.attributes.normal; for (let i = 0; i < v.count; i++) { pos.push(p[0] + r[0] * v.getX(i) + n[0] * v.getZ(i), p[1] + v.getY(i), p[2] + r[1] * v.getX(i) + n[1] * v.getZ(i)); nor.push(m.getX(i), m.getY(i), m.getZ(i)); } g.dispose(); b.dispose(); };
+    if (ceil) { const g = new THREE.TorusGeometry(q.w / 2 + 0.012 + t / 2, t / 2, 6, 40); g.rotateX(Math.PI / 2); put(g); }
+    else { const w = q.w + 0.018, h = q.h + 0.018, d = it.type === 'radiator' || it.type === 'wall_light' ? 0.05 : 0.008, bar = (bw, bh, x, y) => { const g = new THREE.BoxGeometry(bw, bh, d); g.translate(x, y, d / 2); put(g); }; for (const s of [-1, 1]) { bar(w + 2 * t, t, 0, (s * (h + t)) / 2); bar(t, h, (s * (w + t)) / 2, 0); } }
+    frame.mesh.geometry.dispose(); frame.mesh.geometry = through.geometry = attr(new THREE.BufferGeometry(), { position: pos, normal: nor }); deps.requestRender(150);
   };
   let shown = '';
   let mode = deps.getMode(), asked = 0, picked = false;
-  const update = () => {                                                           // which floors show: as the rest of the house; every dot only while planning
+  const update = () => {                                                           // which floors show: as the rest of the house; the symbols on the open floor
     const m = deps.getMode(), walking = m === 'walk';
-    if (m !== mode) { mode = m; dotMat.depthTest = walking; ghostAt(null); if (adding && !walking && deps.getCutLevel() === null) openRight(); if (adding) hint(); }
+    if (m !== mode) { mode = m; ghostAt(null); if (adding && !walking && deps.getCutLevel() === null) openRight(); if (adding) hint(); }
     else if (adding && !walking && deps.getCutLevel() === null) { setAdding(false); say('Open a floor to add more.'); }      // the visitor closed the floor: the tool ends with it, and says so
     if (!card.hidden && walking && !picked && performance.now() - asked > 400) { asked = performance.now(); const r = deps.roomNow(); if (r && r !== $('el-room').value) { $('el-room').value = r; refresh(); } }
-    if (!byLevel.size) return; const cut = deps.getCutLevel(), open = !card.hidden, k = `${cut}|${open}|${deps.cutHeight()}|${mode}`; if (k === shown) return; if (shown && open && !shown.endsWith(`|${deps.cutHeight()}|${mode}`)) { shown = k; redraw(); return; } shown = k;
-    for (const [l, g] of byLevel) { g.group.visible = cut === null || order[l] <= order[cut]; g.dots.visible = open && (walking || l === cut); } deps.requestRender(100);
+    frameUp(); if (!byLevel.size) return; sizeSymbols(); const cut = deps.getCutLevel(), open = !card.hidden, k = `${cut}|${open}|${deps.cutHeight()}|${mode}`; if (k === shown) return; if (shown && open && !shown.endsWith(`|${deps.cutHeight()}|${mode}`)) { shown = k; redraw(); return; } shown = k;
+    for (const [l, g] of byLevel) { g.group.visible = cut === null || order[l] <= order[cut]; g.symbols.visible = !walking && l === cut; } deps.requestRender(100);
   };
 
   // ---- the panel
@@ -147,7 +168,13 @@ export function setupElectrics(deps) {
     for (const h of ray.intersectObjects(deps.pickables(), false)) { if (h.point.y > ffl[level] + deps.cutHeight() + 0.01 || h.point.y < ffl[level] - 0.3) continue; const n = h.face?.normal.clone().transformDirection(h.object.matrixWorld); return [h.point.x + (n && Math.abs(n.y) < 0.5 ? n.x * 0.06 : 0), h.point.z + (n && Math.abs(n.y) < 0.5 ? n.z * 0.06 : 0)]; }
     plane.constant = -ffl[level]; return ray.ray.intersectPlane(plane, v) ? [v.x, v.z] : null;
   };
-  const nearest = (e, level) => { const r = canvas.getBoundingClientRect(); let best = null, d = e.pointerType === 'mouse' ? 14 : 24; for (const it of items) { if (level !== null && it.level !== level) continue; v.set(...dotAt(it)).project(camera); if (v.z > 1) continue; const q = Math.hypot(r.left + ((v.x + 1) / 2) * r.width - e.clientX, r.top + ((1 - v.y) / 2) * r.height - e.clientY); if (q < d && (level !== null || !hidden(it, e))) { d = q; best = it; } } return best; };
+  /** How far a pointer is from an item on the screen, in pixels: from the plate itself while walking (0 = on it), from its symbol above an open floor. */
+  const onScreen = (x, y, z, r) => { v.set(x, y, z).project(camera); return v.z > 1 ? null : [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; }, away = (it, e, r) => {
+    if (deps.getMode() !== 'walk') { const q = onScreen(...symbolAt(it), r); return q ? Math.hypot(q[0] - e.clientX, q[1] - e.clientY) : Infinity; }
+    const p = place(it), t = TYPES[it.type], ceil = t.on === 'ceiling', n = ceil ? [0, 1] : normalOf(it.rot), c = [-0.5, 0.5].flatMap((a) => [-0.5, 0.5].map((b) => onScreen(p[0] + n[1] * a * t.w, p[1] + (ceil ? 0 : b * t.h), p[2] - n[0] * a * t.w + (ceil ? b * t.w : 0), r))); if (c.includes(null)) return Infinity;
+    const xs = c.map((q) => q[0]), ys = c.map((q) => q[1]); return Math.hypot(Math.max(0, Math.min(...xs) - e.clientX, e.clientX - Math.max(...xs)), Math.max(0, Math.min(...ys) - e.clientY, e.clientY - Math.max(...ys)));
+  };
+  const nearest = (e, level) => { const r = canvas.getBoundingClientRect(); let best = null, d = e.pointerType === 'mouse' ? 14 : 24; for (const it of items) { if (level !== null && it.level !== level) continue; const q = away(it, e, r); if (q < d && (level !== null || !hidden(it))) { d = q; best = it; } } return best; };
   const hidden = (it) => { const p = new THREE.Vector3(...dotAt(it)), far = p.distanceTo(camera.position); ray.set(camera.position, p.sub(camera.position).normalize()); const h = ray.intersectObjects(deps.pickables(), false)[0]; return !!h && h.distance < far - 0.12; };      // behind a wall is not in reach
   /** What the pointer is on: { level, p } in the open floor (Drone) or on whatever the walker sees (Walk). */
   const aim = (e) => {
@@ -158,12 +185,12 @@ export function setupElectrics(deps) {
   };
   const eye = (e) => { const r = canvas.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1); ray.setFromCamera(ndc, camera); return ray.intersectObjects(deps.pickables(), false)[0] ?? null; };
   // ---- the faint preview under the mouse
-  const ghostMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, transparent: true, opacity: 0.6, depthWrite: false }), ghostDot = new THREE.PointsMaterial({ size: 15, sizeAttenuation: false, color: 0xffffff, map: dotTex, alphaTest: 0.1, transparent: true, opacity: 0.55, depthTest: false, toneMapped: false, fog: false });
+  const ghostMat = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.45, transparent: true, opacity: 0.6, depthWrite: false });
   const ghostLine = new THREE.MeshBasicMaterial({ color: 0xf0a63a, transparent: true, opacity: 0.7, depthTest: false, toneMapped: false, fog: false }), ghost = { it: null, from: null, group: new THREE.Group() }; ghost.group.name = 'electrics:preview'; ghost.group.visible = false; root.add(ghost.group);
   function ghostAt(it, from = null) {                                                // from: the height the pointer is at; a faint line leads from there to a socket low on the wall
     const same = it && ghost.it && ['type', 'level', 'x', 'z', 'rot', 'h'].every((k) => it[k] === ghost.it[k]) && Math.abs((from ?? 0) - (ghost.from ?? 0)) < 0.03; ghost.from = from; if (same || (!it && !ghost.it)) return; ghost.it = it; ghost.group.visible = !!it; deps.requestRender(120); if (!it) return;
-    for (const o of ghost.group.children) o.geometry.dispose(); ghost.group.clear(); const pos = [], nor = [], col = []; const { x, z, ceil, n } = build(it, pos, nor, col);
-    const mesh = new THREE.Mesh(attr(new THREE.BufferGeometry(), { position: pos, normal: nor, color: col }), ghostMat), dot = new THREE.Points(attr(new THREE.BufferGeometry(), { position: [x + (ceil ? 0 : n[0] * 0.05), dotAt(it)[1], z + (ceil ? 0 : n[1] * 0.05)] }), ghostDot); mesh.raycast = dot.raycast = () => {}; dot.renderOrder = 21; ghost.group.add(mesh, dot);
+    for (const o of ghost.group.children) o.geometry.dispose(); ghost.group.clear(); const pos = [], nor = [], col = []; const { x, z, ceil, n } = build(it, pos, nor, col), walking = deps.getMode() === 'walk';
+    const mesh = new THREE.Mesh(attr(new THREE.BufferGeometry(), { position: pos, normal: nor, color: col }), ghostMat); mesh.raycast = () => {}; ghost.group.add(mesh); if (!walking) { ghost.group.add(points([it], symbolMat(TYPES[it.type].group, false, true))); sizeSymbols(); }
     const y0 = place(it)[1]; if (from !== null && !ceil && Math.abs(from - y0) > 0.12) { const line = new THREE.Mesh(new THREE.BoxGeometry(0.008, Math.abs(from - y0), 0.008), ghostLine); line.position.set(x + n[0] * 0.02, (from + y0) / 2, z + n[1] * 0.02); line.raycast = () => {}; line.renderOrder = 20; ghost.group.add(line); }
   }
   let hover = null;
@@ -173,7 +200,7 @@ export function setupElectrics(deps) {
   canvas.addEventListener('pointermove', (e) => { if (!adding || drag || e.pointerType !== 'mouse' || document.pointerLockElement) return; if (!hover) requestAnimationFrame(preview); hover = { clientX: e.clientX, clientY: e.clientY }; });
   canvas.addEventListener('pointerleave', () => ghostAt(null));
 
-  let tap = null; const live = () => !card.hidden && (deps.getMode() === 'walk' || deps.getCutLevel() !== null);
+  let tap = null; const live = () => !card.hidden && !deps.busy?.() && (deps.getMode() === 'walk' || deps.getCutLevel() !== null);
   canvas.addEventListener('pointerdown', (e) => {
     if (!live() || e.button > 0) return; const walking = deps.getMode() === 'walk', level = walking ? null : deps.getCutLevel(), it = nearest(e, level);
     if (it) { e.stopImmediatePropagation(); selected = it.id; drag = { it, moved: false, x: e.clientX, y: e.clientY }; orbit.enabled = false; deps.setCarrying(true); ghostAt(null); try { canvas.setPointerCapture?.(e.pointerId); } catch { /* a synthetic pointer */ } redraw(); refresh(); return; }
@@ -192,7 +219,7 @@ export function setupElectrics(deps) {
   };
   canvas.addEventListener('pointerup', end); canvas.addEventListener('pointercancel', end);
   window.addEventListener('keydown', (e) => { if (e.key === 'Escape' && adding) { e.preventDefault(); e.stopImmediatePropagation(); setAdding(false); } }, true);      // Escape ends the adding, the panel stays
-  window.addEventListener('keydown', (e) => { if (card.hidden || !selected || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) return; if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(selected); } });
+  window.addEventListener('keydown', (e) => { if (card.hidden || !selected || deps.busy?.() || /^(INPUT|SELECT|TEXTAREA)$/.test(e.target?.tagName ?? '')) return; if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); remove(selected); } });
   redraw(); refresh();
-  return { update, get adding() { return adding; }, get preview() { return ghost.it; }, get items() { return items; }, encoded: () => (items.length ? encodePlan(items, levels) : ''), load: (s) => { items = renumber(decodePlan(s, levels)); undo = []; selected = null; redraw(); refresh(); }, add, remove, suggestRoom, setOpen, select: (id) => { selected = id; redraw(); refresh(); }, pdf, warnings: (it) => warnings(ctx(it.level), it), place, get open() { return !card.hidden; }, screen: (it) => { const r = canvas.getBoundingClientRect(); v.set(...dotAt(it)).project(camera); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; } };
+  return { update, get adding() { return adding; }, stop: () => { if (adding) setAdding(false); }, get preview() { return ghost.it; }, get items() { return items; }, encoded: () => (items.length ? encodePlan(items, levels) : ''), load: (s) => { items = renumber(decodePlan(s, levels)); undo = []; selected = null; redraw(); refresh(); }, add, remove, suggestRoom, setOpen, select: (id) => { selected = id; redraw(); refresh(); }, pdf, warnings: (it) => warnings(ctx(it.level), it), place, get open() { return !card.hidden; }, get picked() { return frame.mesh.visible ? selected : null; }, symbols: () => [...byLevel.entries()].filter(([, g]) => g.symbols.visible && g.group.visible).flatMap(([level, g]) => g.symbols.children.map((o) => ({ level, n: o.geometry.attributes.position.count, px: o.material.userData.px }))), screen: (it) => { const r = canvas.getBoundingClientRect(); v.set(...dotAt(it)).project(camera); return [r.left + ((v.x + 1) / 2) * r.width, r.top + ((1 - v.y) / 2) * r.height]; } };
 }

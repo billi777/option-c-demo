@@ -13,6 +13,7 @@
 // item may list explicit levels (item.levels) when it spans floors. Each mode group holds one sub-group per level
 // set, so a floor cut (setLevels) and a furniture mode combine: neither can reveal what the other hides.
 import * as THREE from 'three';
+import { asDrawn, SOURCE_LAYER } from './batch.js';
 import { modelLoader } from './modelloader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { partsGeometry, turnGrain } from './partmesh.js';
@@ -342,7 +343,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     const it = items.find((i) => i.id === id), obj = it && placedObj.get(it);
     if (!obj) return null;
     const copy = obj.clone(true);
-    copy.traverse((o) => o.layers.set(0));            // the original's meshes may be drawn by the batcher (layer 1); this copy is drawn normally
+    copy.traverse((o) => { if (o.isMesh && o.layers.mask === 1 << SOURCE_LAYER) o.geometry = asDrawn(o.geometry); o.layers.set(0); });            // the original's meshes may be drawn by the batcher (layer 1); this copy is drawn normally, and looks the same
     return { obj: copy, offset: it.external?.position ? it.external.position.map((v, i) => v - it.position[i]) : [0, 0, 0] };
   };
   return {
