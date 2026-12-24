@@ -1474,9 +1474,9 @@
    "sha256": "7bc156c66549207765f96db64b0bb00eedc83d9b663e53cccf10a501d82f7915"
   },
   {
-   "bytes": 10518,
+   "bytes": 13013,
    "path": "src/walk.js",
-   "sha256": "dd6bfe8b7bb7e63ee0dab7e4cbf818e5ca7aa7e3b4738b15e16cd365ee9163cc"
+   "sha256": "8c3cedd7849f0cec7f64194c0c15de3e4aa1daac56618ef40248e646d20fb2a2"
   },
   {
    "bytes": 3460,

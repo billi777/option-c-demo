@@ -6,6 +6,7 @@ import * as THREE from 'three';
 const UP = new THREE.Vector3(0, 1, 0);
 const DOWN = new THREE.Vector3(0, -1, 0);
 
+const LEDGE = 0.5;  // metres: a drop nobody steps down
 const SIDE = 0.7;   // lateral probe offset as a fraction of the walker radius (doors are 0.7+ m wide: the walker is 0.5 m)
 
 export class WalkControls {
@@ -26,6 +27,7 @@ export class WalkControls {
     this.yaw = 0;
     this.pitch = 0;
     this.vy = 0;
+    this.stood = 0;                    // the height last stood on: between two steps the body is in the air for a moment
     this.enabled = false;
     this.mouseFree = () => false;      // a tool that needs the pointer says true: a click then never locks it, a drag still looks round
     this.carrying = false;             // something is being dragged along: the view stays still
@@ -154,7 +156,10 @@ export class WalkControls {
     return { f: THREE.MathUtils.clamp(f, -1, 1), r: THREE.MathUtils.clamp(r, -1, 1), turn, run };
   }
 
-  _blocked(dir, dist) {
+  _blocked(dir, dist) { return this._touching(dir, dist, [0, SIDE * this.radius, -SIDE * this.radius]) !== null; }
+
+  /** Which part of the body meets something solid on the way: an entry of `offs` (metres to the side of the middle), or null when the way is clear. */
+  _touching(dir, dist, offs) {
     const cols = this.colliders();
     const high = this.highColliders();
     for (const h of this.bodyHeights) {
@@ -163,14 +168,29 @@ export class WalkControls {
       if (!list.length) continue;
       // three rays (centre and +-SIDE of the walker's radius to each side) so the body, not a point, meets a wall: a single centre ray
       // slipped past the END of a wall and let a diagonal walk clip into it (loft landing, self-test "wall crossings")
-      for (const off of [0, SIDE * this.radius, -SIDE * this.radius]) {
+      for (const off of offs) {
         this.ray.set(new THREE.Vector3(this.feet.x - dir.z * off, this.feet.y + h, this.feet.z + dir.x * off), dir);
         this.ray.near = 0;
         this.ray.far = dist + this.radius;
-        if (this.ray.intersectObjects(list, false).length) return true;
+        if (this.ray.intersectObjects(list, false).length) return off;
       }
     }
-    return false;
+    return null;
+  }
+
+  /** Only one shoulder is caught, on the end of a wall or a door frame: the body slips past it sideways, as a person does, and never through anything.
+   *  Without this a visitor a hand's breadth off the middle of a narrow flight of stairs was stopped halfway up. */
+  _slip(dir, dist, move) {
+    const s = SIDE * this.radius;
+    if (this._touching(dir, dist, [0]) !== null) return false;
+    const left = this._touching(dir, dist, [s]) !== null, right = this._touching(dir, dist, [-s]) !== null;
+    if (left === right) return false;
+    const k = left ? -1 : 1, aside = new THREE.Vector3(-dir.z * k, 0, dir.x * k), along = aside.x * move.x + aside.z * move.z;
+    if (along < -0.5 * dist) return false;      // the visitor walks the other way past this wall end: sliding on does that, a slip would hold them on the spot
+    const far = dist - Math.min(0, along);      // what this step itself takes back sideways is added, so the slip is as quick as the walk
+    if (this._touching(aside, far, [0]) !== null || this._ledge(aside.x * far, aside.z * far)) return false;
+    this.feet.addScaledVector(aside, far);
+    return true;
   }
 
   /** True if something solid is directly overhead within head height at the current position. */
@@ -181,8 +201,15 @@ export class WalkControls {
     return this.ray.intersectObjects(this.colliders().concat(this.highColliders()), false).length > 0;
   }
 
-  _groundBelow() {
-    const origin = new THREE.Vector3(this.feet.x, this.feet.y + this.stepHeight, this.feet.z);
+  /** The next step would leave the floor or a flight of stairs over a real drop (its open side): one walks along it, as if a handrail stood there. */
+  _ledge(dx, dz) {
+    const under = this._groundBelow(); if (under === null || under < this.feet.y - LEDGE) return false;      // over a drop already: let it fall. Dropping from one step to the next is not that
+    const l = Math.hypot(dx, dz) || 1, deep = (k) => { const g = this._groundBelow(dx + dx / l * k, dz + dz / l * k); return g !== null && g < Math.max(this.stood, this.feet.y) - LEDGE; };
+    return deep(0) && deep(0.12) && deep(0.3);      // a narrow gap in front of a flight of stairs is stepped over
+  }
+
+  _groundBelow(dx = 0, dz = 0) {
+    const origin = new THREE.Vector3(this.feet.x + dx, this.feet.y + this.stepHeight, this.feet.z + dz);
     this.ray.set(origin, DOWN);
     this.ray.near = 0;
     this.ray.far = 200;
@@ -193,6 +220,7 @@ export class WalkControls {
   _settle() {
     const g = this._groundBelow();
     if (g !== null) this.feet.y = g;
+    this.stood = this.feet.y;
   }
 
   update(dt) {
@@ -210,16 +238,17 @@ export class WalkControls {
       const d = move[axis];
       if (Math.abs(d) < 1e-6) continue;
       const dir = new THREE.Vector3(axis === 'x' ? Math.sign(d) : 0, 0, axis === 'z' ? Math.sign(d) : 0);
-      if (!this._blocked(dir, Math.abs(d))) this.feet[axis] += d;
+      if (!this._blocked(dir, Math.abs(d))) { if (!this._ledge(axis === 'x' ? d : 0, axis === 'z' ? d : 0)) this.feet[axis] += d; }
+      else if (Math.abs(d) > 0.5 * Math.max(Math.abs(move.x), Math.abs(move.z))) this._slip(dir, Math.abs(d), move);
     }
     // Follow floors and stairs: step up small rises, fall under gravity otherwise.
     const g = this._groundBelow();
-    if (g !== null && g >= this.feet.y - 0.06) { this.feet.y = g; this.vy = 0; }
+    if (g !== null && g >= this.feet.y - 0.06) { this.feet.y = g; this.stood = g; this.vy = 0; }
     else {
       this.vy -= 9.8 * dt;
       this.feet.y += this.vy * dt;
       const floor = g ?? -50;
-      if (this.feet.y <= floor) { this.feet.y = floor; this.vy = 0; }
+      if (this.feet.y <= floor) { this.feet.y = floor; this.stood = floor; this.vy = 0; }
     }
     this._apply();
   }
