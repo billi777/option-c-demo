@@ -28,7 +28,7 @@ export function snapshotName(id, date = new Date()) {
  * Draw the scene once at w x h pixels (optionally another shape than the screen) and return a 2D canvas with the picture. Everything is put back
  * before returning, and the screen is drawn again at once, so nothing flickers.
  */
-export function renderStill({ renderer, camera, light }, w, h) {
+export function renderStill({ renderer, camera, light, before = () => {} }, w, h) {
   const pr = renderer.getPixelRatio();
   const size = renderer.getSize({ set(x, y) { this.x = x; this.y = y; return this; } });          // the canvas's own size in CSS pixels
   const cssW = size.x, cssH = size.y;
@@ -40,6 +40,7 @@ export function renderStill({ renderer, camera, light }, w, h) {
     renderer.setSize(w, h, false);
     camera.aspect = w / h; camera.updateProjectionMatrix();
     light.resize();
+    before(camera);                                  // the polished floors mirror the room in the picture's own shape
     light.render(false);
     out.getContext('2d').drawImage(renderer.domElement, 0, 0, w, h);
   } finally {
@@ -47,6 +48,7 @@ export function renderStill({ renderer, camera, light }, w, h) {
     renderer.setSize(cssW, cssH, false);
     camera.aspect = aspect0; camera.updateProjectionMatrix();
     light.resize();
+    before(camera);
     light.render(false);
   }
   return out;

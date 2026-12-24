@@ -1,7 +1,7 @@
 {
  "base_path": "/option-c-demo/",
  "build": "proposed-8f9597b3d5ad5a89-preliminary",
- "file_count": 399,
+ "file_count": 400,
  "files": [
   {
    "bytes": 0,
@@ -9,9 +9,9 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 39802,
+   "bytes": 40277,
    "path": "index.html",
-   "sha256": "05e6d0118a74e6cc6889ea91ca6e0df9f068e5215374a6665ad7e85493d3e715"
+   "sha256": "9603c22b327838eced2fd4adc27755182871c3231dbb22b1a74f81314e178841"
   },
   {
    "bytes": 381152,
@@ -1574,6 +1574,11 @@
    "sha256": "c5a1e0ab8b4f933bc60984f80629336d04984c2c738df3e1f778b77f50b4eb31"
   },
   {
+   "bytes": 4377,
+   "path": "src/floorreflect.js",
+   "sha256": "83914ee1afe1ec4a946f7de76f9fb7b1b41470759c5c09c617508fb6a752c226"
+  },
+  {
    "bytes": 16927,
    "path": "src/foliage.js",
    "sha256": "a01c234253090aff6402f2787479e66b80a7699787f3b61b452cc688b1a63876"
@@ -1654,9 +1659,9 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 127432,
+   "bytes": 128313,
    "path": "src/main.js",
-   "sha256": "4589b6e8a499afbabb3b01d9ab7f3c60407d57ce3ba802a868df86e15187ccc6"
+   "sha256": "8c0d89f71590a97e47e1c6d024feac0dac9a86a289e62a987d8e65c50fe3fb4d"
   },
   {
    "bytes": 37137,
@@ -1799,9 +1804,9 @@
    "sha256": "218a80e05530b9c4c2e1ad6859ffdef8181f09725eb6f0342d31bf271906bb3d"
   },
   {
-   "bytes": 26090,
+   "bytes": 29466,
    "path": "src/roomset.js",
-   "sha256": "b4713f29a2c620adb136385af23821554a9dfa0a0d20cb9befbfca6f4c8d67c6"
+   "sha256": "fd37a192ed99c7498148d5a0cf067be107401e25303587dac7caf4c88c62f949"
   },
   {
    "bytes": 1786,
@@ -1854,9 +1859,9 @@
    "sha256": "6e21abfb7e96b26137df052504b4bef00938ba6f32cbb96f63d86fda04b2296b"
   },
   {
-   "bytes": 5717,
+   "bytes": 5875,
    "path": "src/snapshot.js",
-   "sha256": "94d5c51e3f933b9c1c39a6f342a29d06fa4b86b763661fb14797ee446c23e938"
+   "sha256": "1e0dfbb771333d34091989fa16837fbbc1259dfd3d8690d74b73c589364e63a2"
   },
   {
    "bytes": 10590,

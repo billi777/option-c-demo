@@ -1211,17 +1211,22 @@ async function main() {
   let startTextureBytes = 0, startDrawCalls = 0;
   // ---- detailed rooms (ADR 0110): made beforehand, fetched when the house stands; ?rooms=1 asks for them, ?rooms=0 keeps the ordinary room
   let roomset = null;
+  const mirrors = (cam) => { real?.mirror(cam); roomset?.mirror(cam); };       // the polished floors, before a picture is drawn
   const loadRooms = async () => {
     const ask = q.get('rooms'); if (ask === '0' || !(ask || defs.rooms) || !leds) return;
     try {
       const base = new URL('rooms/index.json', url), index = await (await fetch(base)).json(); if (index.format !== 'dsg-rooms/1' || !index.rooms.length) return;
-      const { createRoomset } = await import('./roomset.js');
+      const { createRoomset } = await import('./roomset.js'), { createFloorChoice } = await import('./floorreflect.js');
       roomset = await createRoomset({ url: base, room: index.rooms[0], renderer, scene, light, leds, mats, manifest: m, furn, meshes, groundY: ground.position.y, indoors: indoorsAt, small: touch || light.tier !== 'high', leavesHidden: () => leavesHidden, fits: () => cut === null && !dollhouse && !stagesCtl?.on && !vrCtl?.active && choices.furniture === 'styled' && !roomset.doc.items.some((id) => furn.isSuppressed(id) || furn.isEmptied(id)) });
       roomset.outside = () => exterior.root.visible && !neighboursCtl?.on;                           // the real neighbours are never mixed with a street that exists nowhere
       window.__dsgViewer.roomset = roomset; light.requestRender(500); const btn = $('detail-btn'), where = m.rooms.find((r) => r.id === roomset.room)?.name ?? 'one room';
       const show = () => { btn.classList.toggle('active', roomset.wanted); btn.setAttribute('aria-pressed', String(roomset.wanted)); btn.title = `Detailed room (${where}): ${roomset.wanted ? 'ON (click for the ordinary room)' : 'OFF (click to show)'}`; };
       if (roomset.street) { const p = document.createElement('p'); p.className = 'credit'; p.id = 'street-note'; p.textContent = `The street outside the window of ${where} is made up: it is not the real street.`; $('about-credits').append(p); }
-      btn.hidden = false; btn.onclick = () => { roomset.wanted = !roomset.wanted; show(); light.requestRender(300); }; show();
+      // More > Floor reflection (ADR 0117)
+      const box = $('floor-reflect'), pick = [...box.querySelectorAll('[data-reflect]')], floorIs = (v) => { roomset.reflect = v; for (const b of pick) { b.classList.toggle('active', b.dataset.reflect === v); b.setAttribute('aria-pressed', String(b.dataset.reflect === v)); } };
+      const floorChoice = createFloorChoice({ ask: q.get('floor'), onChange: floorIs }); window.__dsgViewer.floorChoice = floorChoice; for (const b of pick) b.onclick = () => floorChoice.set(b.dataset.reflect); floorIs(floorChoice.level); floorChoice.start(); box.hidden = false;
+      canvas.addEventListener('webglcontextlost', () => floorChoice.lost());
+      btn.hidden = false; btn.onclick = () => { roomset.wanted = !roomset.wanted; box.hidden = !roomset.wanted; show(); light.requestRender(300); }; show();
     } catch (e) { console.warn('Detailed room:', e.message); }
   };
   const finishLoading = async () => {
@@ -1491,7 +1496,7 @@ async function main() {
     roomset?.update(camera);
     light.covered = !!startMenu?.open && loading.done;               // nothing is drawn behind the start menu
     const frame = light.wantsFrame(cameraMoved());
-    if (frame) { real?.mirror(camera); roomset?.mirror(camera); }
+    if (frame) mirrors(camera);
     if (frame) { light.render(frame.moving); renders++; }
     else if (vrCtl?.active) { light.render(true); renders++; }       // a headset needs a frame every refresh (ADR 0055)
     if (real?.still?.tick(camera, !!frame && !frame.ambient, tour?.active || dollhouse || cut !== null ? null : real.state.inside && !roomset?.state.inside ? 'in' : 'out')) { light.render(false); renders++; }      // standing still: the picture turns into a photograph (ADR 0101)
@@ -1710,7 +1715,7 @@ async function main() {
   const MODE_NAMES = { off: 'Off', essential: 'Essential', furnished: 'Furnished', styled: 'Styled' };
   const brochureCtl = setupBrochure({
     manifest: m, tour, light, touch, toast, windows: planWindows,
-    renderStill: (w, h) => renderStill({ renderer, camera, light }, w, h),
+    renderStill: (w, h) => renderStill({ renderer, camera, light, before: mirrors }, w, h),
     getView: viewState, setView: applyShare,
     toStart: () => { if (mode !== 'orbit') setMode('orbit'); setCut(null); resetDrone(); light.invalidate(); },
     designRows: () => options.filter((o) => Object.keys(o.target || {})[0] !== 'quality').map((o) => {

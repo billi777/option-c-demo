@@ -3,6 +3,7 @@
 // live. The ordinary room is still there underneath and comes back with one switch, and by itself when a piece is moved, the room is emptied or a floor is opened.
 import * as THREE from 'three';
 import { unpack } from './roomshapes.js';
+import { lampCentres, shadeGlow } from './floorreflect.js';
 
 const REFLECT_PX = 256;                            // the empty stand-in has the same size as the reflections that follow: a shader made for one size is made again for another, and the page freezes meanwhile
 const LAYER = 7;                                   // what the polished floor mirrors
@@ -20,13 +21,21 @@ const LIFT = 'rsE *= pow(max(1.0, uRsLiftTo / max(1e-4, dot(rsE, vec3(0.2126, 0.
 const shaped = (p) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p.pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(p.nor, 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(p.uv, 2)); g.setAttribute('aLight', new THREE.BufferAttribute(p.light, 2, true)); g.setIndex(new THREE.BufferAttribute(p.ix, 1)); return { material: p.material, thin: p.thin, geometry: g }; };
 
 const PARS = /* glsl */`
-uniform sampler2D uRsLight, uRsLean, uRsTex, uRsNor, uRsMir; uniform vec3 uRsCol, uRsLo, uRsHi, uRsEye; uniform float uRsGain, uRsTile, uRsDeep, uRsFuzz, uRsLeanOn, uRsMirOn, uRsRoomE, uRsSlab, uRsShine, uRsSoft, uRsPolish, uRsGlow, uRsLift, uRsLiftTo, uRsLiftBy; uniform vec3 uRsBulb; uniform mat4 uRsMirM;
-varying vec3 vRsP, vRsN; varying vec2 vRsUv, vRsL;
+uniform sampler2D uRsLight, uRsLean, uRsTex, uRsNor, uRsMir; uniform vec3 uRsCol, uRsLo, uRsHi, uRsEye; uniform float uRsGain, uRsTile, uRsDeep, uRsFuzz, uRsLeanOn, uRsMirOn, uRsRoomE, uRsSlab, uRsShine, uRsSoft, uRsPolish, uRsGlow, uRsLift, uRsLiftTo, uRsLiftBy, uRsMatt; uniform vec3 uRsBulb; uniform vec4 uRsMirS; uniform sampler2D uRsMirD; uniform mat4 uRsMirM;
+varying vec3 vRsP, vRsN; varying vec2 vRsUv, vRsL; varying float vRsT;
 vec3 rsT, rsB;
 void rsFrame(vec3 N, vec2 uv) { vec3 a = dFdx(vRsP), b = dFdy(vRsP); vec2 c = dFdx(uv), d = dFdy(uv); vec3 q = cross(b, N), r = cross(N, a); rsT = q * c.x + r * d.x; rsB = q * c.y + r * d.y; rsT /= max(1e-9, length(rsT)); rsB /= max(1e-9, length(rsB)); }
 vec3 rsBox(vec3 R) { vec3 a = (uRsHi - vRsP) / R, b = (uRsLo - vRsP) / R, m = max(a, b); float t = max(0.0, min(min(m.x, m.y), m.z)); return vRsP + R * t - uRsEye; }
 vec4 rsHash(vec2 p) { vec4 q = fract(vec4(p.xyx, p.y) * vec4(0.1031, 0.1030, 0.0973, 0.1099)); q += dot(q, q.wzxy + 33.33); return fract((q.xxyz + q.yzzw) * q.zywx); }
-`;
+// the floor's mirror picture: the further something stands from the floor, the softer; what stands on it is nearly sharp. s = size of the picture, and how the eye sees it
+vec4 rsMirror(vec3 lean) {
+  vec4 c = uRsMirM * vec4(vRsP, 1.0); vec2 k = c.xy / c.w + lean.xz * 2.0; float z = c.w, away = 0.0;
+  for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 1.0 : -1.0) * 0.006; float d = texture2D(uRsMirD, k + o).r; float e = uRsMirS.z * uRsMirS.w / (uRsMirS.w - d * (uRsMirS.w - uRsMirS.z)); away += clamp(e / max(z, 0.05) - 1.0, 0.0, 6.0) * 0.25; }
+  float path = away * distance(cameraPosition, vRsP), r = clamp(RSBLUR * path / (path + distance(cameraPosition, vRsP)), 0.0012, 0.030); vec2 q = vec2(r * uRsMirS.y / uRsMirS.x, r * 1.35); float b = max(0.0, log2(r * uRsMirS.y * 0.85));
+  vec4 t = textureLod(uRsMir, k, b) * 0.2; for (int i = 0; i < 8; i++) { float a = float(i) * 0.7853982, h = (i & 1) == 0 ? 1.0 : 0.55; t += textureLod(uRsMir, k + vec2(cos(a), sin(a)) * q * h, b) * ((i & 1) == 0 ? 0.075 : 0.125); }
+  return t;
+}
+`.replace('RSBLUR', (TUNE.blur ?? 0.016).toFixed(4));
 // what the surface is here: its colour, and which way its threads or pores lean
 const SURFACE = {
   weave: 'vec3 q = texture2D(uRsTex, vRsUv / uRsTile).rgb; rsC *= q.b * 2.0; rsFrame(rsN, vRsUv); vec2 s = (q.rg * 2.0 - 1.0) * uRsDeep; rsM = normalize(rsN + rsT * s.x + rsB * s.y);',
@@ -58,10 +67,10 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
     fragmentShader: 'uniform sampler2D t, g; uniform vec3 w; uniform float lean; varying vec2 v; void main() { vec3 c = texture2D(t, v).rgb; c *= c; c *= c; c *= w; if (lean > 0.5) { float l = dot(c, vec3(0.2126, 0.7152, 0.0722)); gl_FragColor = vec4((texture2D(g, v).rg - 0.5) * 3.2 * l, l, 1.0); } else gl_FragColor = vec4(c, 1.0); }' });
   const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), mixer); quad.frustumCulled = false; qs.add(quad);
   const rgb = {}; for (const l of layers) rgb[l.name] = l.name === 'lamps' ? WARM : (manifest.lighting?.elements ?? []).find((e) => e.group === l.name)?.rgb ?? [1, 1, 1];
-  const state = { on: false, key: '', gain: 1, mean: 0, dirty: true, last: 0 };
+  const state = { on: false, key: '', gain: 1, mean: 0, dirty: true, last: 0, reflect: 'full' };
   const weights = (asSet = true) => { const white = light.real?.on ? TUNE.white ?? 0.6 : WHITE, s = light.realisticSky(), w = {}, d = DUSK + (DAY - DUSK) * light.daylight; for (const l of layers) w[l.name] = l.name === 'sky' ? s.sky.map((x) => x * d) : l.name === 'sun_day' ? s.day.map((x) => x * d) : l.name === 'sun_low' ? s.low.map((x) => x * d) : l.name === 'lamps' ? adapt(WARM, white).map((x) => x * (asSet ? leds.master : leds.starts).room * GAIN.lamps) : adapt(rgb[l.name], white).map((x) => x * (asSet ? leds.level(l.name) : leds.sceneLevel(l.name)) * GAIN.led); return w; };
   const byDay = () => (light.night ? 0 : Math.max(0, light.daylight - 0.1) / 0.9);                  // nothing of what belongs to the day is left in the evening scene
-  const u = { uRsLight: { value: lit.texture }, uRsLean: { value: lean.texture }, uRsMir: { value: null }, uRsLo: { value: new THREE.Vector3(...doc.box.lo) }, uRsHi: { value: new THREE.Vector3(...doc.box.hi) }, uRsEye: { value: new THREE.Vector3() }, uRsGain: { value: 1 }, uRsLeanOn: { value: small ? 0 : 1 }, uRsMirOn: { value: 0 }, uRsSoft: { value: TUNE.soft ?? 2.2 }, uRsGlow: { value: 1 }, uRsLift: { value: 0 }, uRsLiftTo: { value: 1 }, uRsBulb: { value: new THREE.Vector3() }, uRsPolish: { value: TUNE.polish ?? 2.4 }, uRsRoomE: { value: 0.1 }, uRsMirM: { value: new THREE.Matrix4() } };
+  const u = { uRsLight: { value: lit.texture }, uRsLean: { value: lean.texture }, uRsMir: { value: null }, uRsLo: { value: new THREE.Vector3(...doc.box.lo) }, uRsHi: { value: new THREE.Vector3(...doc.box.hi) }, uRsEye: { value: new THREE.Vector3() }, uRsGain: { value: 1 }, uRsLeanOn: { value: small ? 0 : 1 }, uRsMirOn: { value: 0 }, uRsMirD: { value: null }, uRsMirS: { value: new THREE.Vector4(1, 1, 0.05, 100) }, uRsMatt: { value: 0 }, uRsSoft: { value: TUNE.soft ?? 2.2 }, uRsGlow: { value: 1 }, uRsLift: { value: 0 }, uRsLiftTo: { value: 1 }, uRsBulb: { value: new THREE.Vector3() }, uRsPolish: { value: TUNE.polish ?? 1 }, uRsRoomE: { value: 0.1 }, uRsMirM: { value: new THREE.Matrix4() } };
   const quiet = (fn) => { const rt = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate, clear = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; fn(); renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need; renderer.autoClear = clear; };
   const cc = new THREE.Color(), empty = (rt) => { renderer.getClearColor(cc); const a = renderer.getClearAlpha(); renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setClearColor(cc, a); };
   const mix = () => {
@@ -84,15 +93,16 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
     m.userData = { roomset: name, spec, own, mean: e?.mean ?? null, finish: spec.finish };
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u, own);
-      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLight; varying vec3 vRsP, vRsN; varying vec2 vRsUv, vRsL;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRsP = (modelMatrix * vec4(position, 1.0)).xyz; vRsN = mat3(modelMatrix) * normal; vRsUv = uv; vRsL = aLight;');
+      s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLight; attribute float aThru; varying vec3 vRsP, vRsN; varying vec2 vRsUv, vRsL; varying float vRsT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRsP = (modelMatrix * vec4(position, 1.0)).xyz; vRsN = mat3(modelMatrix) * normal; vRsUv = uv; vRsL = aLight; vRsT = aThru;');
       s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}`)
         .replace('#include <map_fragment>', `vec3 rsN = normalize(vRsN) * (gl_FrontFacing ? 1.0 : -1.0), rsM = rsN, rsC = uRsCol; float rsJoint = 0.0; { ${SURFACE[how]} } diffuseColor.rgb = rsC;
           vec3 rsE = texture2D(uRsLight, vRsL).rgb; if (uRsLeanOn > 0.5) { vec3 l = texture2D(uRsLean, vRsL).rgb; rsFrame(rsN, vRsL); float up = max(0.35, dot(rsM, rsN)); rsE *= clamp(1.0 + (l.r * dot(rsM, rsT) + l.g * dot(rsM, rsB)) / (max(l.b, 1e-6) * up), 0.2, 2.4); } vec3 rsV = normalize(cameraPosition - vRsP);`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(rsM, 0.0)).xyz);')
         .replace('#include <lights_fragment_begin>', only(THREE.ShaderChunk.lights_fragment_begin) + `\n${kind === 'curtain' || kind === 'shade' ? 'reflectedLight.directDiffuse = reflectedLight.directSpecular = vec3(0.0);' : 'reflectedLight.directDiffuse *= uRsGain; reflectedLight.directSpecular *= uRsGain;'}`)
-        .replace('#include <lights_fragment_maps>', `rsE *= uRsGain${kind === 'shade' ? ' * 1.5' : kind === 'leaf' ? ' * 1.7' : kind === 'cloth' ? ' * 1.12' : ''}; ${LIFT} ${kind === 'shade' ? 'float rsY = max(1e-5, dot(rsE, vec3(0.2126, 0.7152, 0.0722))), rsX = rsY * 2.2 / uRsSoft; rsE *= min(1.0, uRsGlow * 0.34 * pow(rsX, 0.34) / rsY); rsE = mix(rsE, vec3(1.42, 0.91, 0.50) * dot(rsE, vec3(0.2126, 0.7152, 0.0722)), smoothstep(0.6, 3.0, rsX));' : 'rsE /= 1.0 + rsE / uRsSoft;'} irradiance = rsE * PI; iblIrradiance = vec3(0.0); float rsNV = clamp(dot(rsN, rsV), 0.0, 1.0);
-          { vec3 R = reflect(-rsV, rsM); R = normalize(mix(R, rsM, roughness * roughness)); float rough = ${how === 'stone' ? 'mix(roughness, 0.8, rsJoint)' : 'roughness'}; radiance = textureCubeUV(envMap, rsBox(R), rough).rgb * uRsShine * mix(1.0, clamp(dot(rsE, vec3(0.2126, 0.7152, 0.0722)) / (uRsRoomE * uRsGain) * 1.4, 0.0, 1.0), 0.75);
-          ${how === 'stone' ? `if (uRsMirOn > 0.5) { vec4 c = uRsMirM * vec4(vRsP, 1.0); vec2 k = c.xy / c.w + (rsM.xz - rsN.xz) * 2.0; float z = distance(cameraPosition, vRsP), b = clamp(2.6 - z * 0.16, 1.2, 2.6); vec4 r = textureLod(uRsMir, k, b) * 0.4; for (int i = 0; i < 4; i++) { vec2 o = vec2(i < 2 ? 1.0 : -1.0, (i & 1) == 0 ? 0.6 : -0.6) * 0.0035; r += textureLod(uRsMir, k + o, b) * 0.15; } r.rgb *= 1.0 + 4.0 * smoothstep(0.75, 1.2, max(r.r, max(r.g, r.b))); radiance = mix(radiance, r.rgb / max(r.a, 1e-3), clamp(r.a, 0.0, 1.0) * (1.0 - rsJoint)); } radiance *= uRsPolish;` : ''} }
+        .replace('#include <lights_fragment_maps>', `rsE *= uRsGain${kind === 'shade' ? ' * 1.5' : kind === 'leaf' ? ' * 1.7' : kind === 'cloth' ? ' * 1.12' : ''}; ${LIFT} ${kind === 'shade' ? 'float rsY = max(1e-5, dot(rsE, vec3(0.2126, 0.7152, 0.0722))), rsX = rsY * 2.2 / uRsSoft; rsE *= min(1.0, uRsGlow * 0.34 * pow(rsX, 0.34) / rsY); rsE = mix(rsE, vec3(1.42, 0.91, 0.50) * dot(rsE, vec3(0.2126, 0.7152, 0.0722)), smoothstep(0.6, 3.0, rsX)); rsE *= mix(1.0, vRsT, smoothstep(0.15, 0.9, rsX));' : 'rsE /= 1.0 + rsE / uRsSoft;'} irradiance = rsE * PI; iblIrradiance = vec3(0.0); float rsNV = clamp(dot(rsN, rsV), 0.0, 1.0);
+          { vec3 R = reflect(-rsV, rsM); R = normalize(mix(R, rsM, roughness * roughness)); float rough = ${how === 'stone' ? 'mix(roughness, 0.8, max(rsJoint, uRsMatt))' : 'roughness'}; radiance = textureCubeUV(envMap, rsBox(R), rough).rgb * uRsShine * mix(1.0, clamp(dot(rsE, vec3(0.2126, 0.7152, 0.0722)) / (uRsRoomE * uRsGain) * 1.4, 0.0, 1.0), 0.75);
+          ${how === 'stone' ? `if (uRsMirOn > 0.5) { vec4 r = rsMirror(rsM - rsN); r.rgb *= 1.0 + ${(TUNE.glint ?? 5).toFixed(2)} * smoothstep(0.7, 1.3, max(r.r, max(r.g, r.b))); radiance = mix(radiance, r.rgb / max(r.a, 1e-3), clamp(r.a, 0.0, 1.0)); }
+            float rsK = min(0.6, uRsPolish * (${(TUNE.face ?? 0.2).toFixed(3)} + 0.85 * pow(1.0 - rsNV, 3.0))) * (1.0 - rsJoint); irradiance *= 1.0 - rsK * ${(TUNE.damp ?? 0.75).toFixed(3)}; totalEmissiveRadiance += radiance * rsK; radiance = vec3(0.0);` : ''} }
           ${kind === 'cloth' || kind === 'velvet' || kind === 'curtain' ? 'irradiance *= 1.0 + uRsFuzz * pow(1.0 - clamp(dot(rsM, rsV), 0.0, 1.0), 3.0);' : ''}`);
     };
     if (kind === 'bulb') { const was = m.onBeforeCompile; m.onBeforeCompile = (s, r) => { was(s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = uRsBulb;'); }; }
@@ -101,9 +111,14 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
   const group = new THREE.Group(); group.name = 'detailed-room'; group.visible = false; group.userData.roomset = room;
   let floor = null;
   for (const p of parts) {
-    const spec = doc.materials[p.material], o = new THREE.Mesh(p.geometry, material(p.material, spec, p.thin)); o.name = `room:${p.material}`; o.userData.roomset = p.material; o.castShadow = !spec.surface; o.receiveShadow = true; o.layers.enable(LAYER); o.matrixAutoUpdate = false; o.raycast = () => {}; group.add(o); if (spec.surface === 'floor') floor = o;
+    const spec = doc.materials[p.material], o = new THREE.Mesh(p.geometry, material(p.material, spec, p.thin)); o.name = `room:${p.material}`; p.geometry.computeBoundingBox(); if (!spec.surface && p.geometry.boundingBox.max.y < doc.box.lo[1] + 0.05) Object.assign(o.material, { polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 });      // a rug is nudged forward as much as the floor under it, or the marble comes through it at a flat angle (black patches)
+    o.userData.roomset = p.material; o.castShadow = !spec.surface; o.receiveShadow = true; o.layers.enable(LAYER); o.matrixAutoUpdate = false; o.raycast = () => {}; group.add(o); if (spec.surface === 'floor') floor = o;
   }
   scene.add(group);
+
+  // ---- a lamp shines through its shade: brightest beside the bulb, darker towards the rims
+  const bulbs = lampCentres(group.children.filter((o) => o.material.userData.spec.kind === 'bulb').flatMap((o) => [...o.geometry.attributes.position.array]));
+  for (const o of group.children) if (o.material.userData.spec.kind === 'shade') o.geometry.setAttribute('aThru', new THREE.BufferAttribute(shadeGlow(o.geometry.attributes.position.array, bulbs), 1));
 
   // ---- colours: as chosen now. A floor of another kind than the one this room was made with is left to the ordinary house
   const col = new THREE.Color(), SHOWN = doc.shown ?? {}, chosen = new Map(); for (const o of meshes) { const s = o.userData.surface; if (s && (o.userData.dsg?.id?.startsWith(`${room}.`) || !chosen.has(s))) chosen.set(s, o); }
@@ -122,13 +137,15 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
 
   // ---- the polished floor
   const mir = { rt: null, cam: new THREE.PerspectiveCamera(), size: new THREE.Vector2() }, bias = new THREE.Matrix4().set(0.5, 0, 0, 0.5, 0, 0.5, 0, 0.5, 0, 0, 0.5, 0.5, 0, 0, 0, 1), dir = new THREE.Vector3(), up = new THREE.Vector3(), rq = new THREE.Quaternion();
-  mir.cam.layers.set(LAYER);
+  mir.cam.layers.set(LAYER); const view = new THREE.Frustum(), m4 = new THREE.Matrix4(), slab = new THREE.Box3(new THREE.Vector3(...doc.box.lo), new THREE.Vector3(doc.box.hi[0], doc.box.lo[1] + 0.02, doc.box.hi[2]));
   const poly = (x, z) => doc.floor.some(([a, b, c]) => { const s = (p, q) => (q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]), d = [s(a, b), s(b, c), s(c, a)]; return d.every((v) => v >= -1e-6) || d.every((v) => v <= 1e-6); });
   const within = (p) => p.y > doc.box.lo[1] && p.y < doc.box.hi[1] + 0.05 && poly(p.x, p.z);
   const near = (p) => p.y > doc.box.lo[1] && p.y < doc.box.hi[1] + 0.05 && p.x > doc.box.lo[0] - 4 && p.x < doc.box.hi[0] + 4 && p.z > doc.box.lo[2] - 4 && p.z < doc.box.hi[2] + 4;
   const api = {
-    room, doc, group, state, uniforms: u, layers, weights, within, materials: made, bytes, settled: false, wanted: true, street, outside: () => true, items: new Set(doc.items),
+    room, doc, group, state, mirrorFrames: 0, uniforms: u, layers, weights, within, materials: made, bytes, settled: false, wanted: true, street, outside: () => true, items: new Set(doc.items),
     get on() { return state.on; },
+    /** How the polished floor mirrors the room: 'full' (drawn anew for every picture), 'light' (from the picture taken all round) or 'off' (a satin sheen). */
+    get reflect() { return state.reflect; }, set reflect(v) { state.reflect = v; u.uRsMatt.value = v === 'off' ? 1 : 0; u.uRsPolish.value = v === 'off' ? 0.25 : TUNE.polish ?? 1; if (v !== 'full' && mir.rt) { u.uRsMirOn.value = 0; u.uRsMir.value = u.uRsMirD.value = null; mir.rt.depthTexture.dispose(); mir.rt.dispose(); mir.rt = null; } light.requestRender(100); },
     /** How much brighter the camera may take the picture in here than its meter says (the lifted walls are not a reason to darken the rest). */
     get allow() { return state.inside ? 1 + (TUNE.allow ?? 0.3) * u.uRsLift.value / 0.5 : 1; },
     /** Show the detailed room, or the ordinary one. */
@@ -144,14 +161,14 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
     },
     /** Before a frame is drawn: the room once more, seen from under its floor, at half size. */
     mirror(camera) {
-      u.uRsMirOn.value = 0; if (!state.on || small || !floor?.visible || !near(camera.position)) return; const y = doc.box.lo[1], c = mir.cam;
-      renderer.getDrawingBufferSize(mir.size); const w = Math.max(2, mir.size.x >> 1), h = Math.max(2, mir.size.y >> 1); if (!mir.rt) { mir.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); u.uRsMir.value = mir.rt.texture; } else if (mir.rt.width !== w || mir.rt.height !== h) mir.rt.setSize(w, h);
+      u.uRsMirOn.value = 0; if (!state.on || state.reflect !== 'full' || !floor?.visible || !near(camera.position)) return; camera.updateMatrixWorld(); view.setFromProjectionMatrix(m4.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); if (!view.intersectsBox(slab)) return; const y = doc.box.lo[1], c = mir.cam;
+      renderer.getDrawingBufferSize(mir.size); const w = Math.max(2, mir.size.x >> 1), h = Math.max(2, mir.size.y >> 1); if (!mir.rt) { mir.rt = new THREE.WebGLRenderTarget(w, h, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter, depthTexture: new THREE.DepthTexture(w, h, THREE.UnsignedIntType) }); u.uRsMir.value = mir.rt.texture; u.uRsMirD.value = mir.rt.depthTexture; } else if (mir.rt.width !== w || mir.rt.height !== h) mir.rt.setSize(w, h);
       for (const l of [light.sun, light.hemi, ...leds.pool]) l.layers.enable(LAYER); for (const g of leds.glowMeshes) g.layers.enable(LAYER);
-      camera.updateMatrixWorld(); camera.getWorldDirection(dir); camera.getWorldQuaternion(rq); up.set(0, 1, 0).applyQuaternion(rq); c.position.copy(camera.position); c.position.y = 2 * y - c.position.y; c.up.set(up.x, -up.y, up.z); dir.y = -dir.y; c.lookAt(dir.add(c.position)); c.projectionMatrix.copy(camera.projectionMatrix); c.projectionMatrixInverse.copy(camera.projectionMatrixInverse); c.near = camera.near; c.far = camera.far; c.updateMatrixWorld();
-      u.uRsMirM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).premultiply(bias); floor.visible = false; const bg = scene.background, map = u.uRsMir.value; scene.background = null; u.uRsMir.value = null;
-      quiet(() => { empty(mir.rt); renderer.autoClear = false; renderer.render(scene, c); }); scene.background = bg; floor.visible = true; u.uRsMir.value = map; u.uRsMirOn.value = 1;
+      camera.getWorldDirection(dir); camera.getWorldQuaternion(rq); up.set(0, 1, 0).applyQuaternion(rq); c.position.copy(camera.position); c.position.y = 2 * y - c.position.y; c.up.set(up.x, -up.y, up.z); dir.y = -dir.y; c.lookAt(dir.add(c.position)); c.projectionMatrix.copy(camera.projectionMatrix); c.projectionMatrixInverse.copy(camera.projectionMatrixInverse); c.near = camera.near; c.far = camera.far; c.updateMatrixWorld();
+      u.uRsMirM.value.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse).premultiply(bias); floor.visible = false; const bg = scene.background, map = u.uRsMir.value, deep = u.uRsMirD.value; u.uRsMirS.value.set(w, h, camera.near, camera.far); scene.background = null; u.uRsMir.value = u.uRsMirD.value = null;
+      quiet(() => { empty(mir.rt); renderer.autoClear = false; renderer.render(scene, c); }); scene.background = bg; floor.visible = true; u.uRsMir.value = map; u.uRsMirD.value = deep; u.uRsMirOn.value = 1; api.mirrorFrames++;
     },
-    dispose() { api.set(false); street?.dispose(); scene.remove(group); for (const p of parts) p.geometry.dispose(); for (const m of made) m.dispose(); for (const l of layers) { l.map.dispose(); l.leanMap?.dispose(); } lit.dispose(); lean.dispose(); mir.rt?.dispose(); cube.dispose(); env.dispose(); pm.dispose(); },
+    dispose() { api.set(false); street?.dispose(); scene.remove(group); for (const p of parts) p.geometry.dispose(); for (const m of made) m.dispose(); for (const l of layers) { l.map.dispose(); l.leanMap?.dispose(); } lit.dispose(); lean.dispose(); mir.rt?.depthTexture.dispose(); mir.rt?.dispose(); cube.dispose(); env.dispose(); pm.dispose(); },
   };
   scene.traverse((o) => { if (o.isLight) o.layers.enable(LAYER); });      // the floor's mirror counts the same lights as the picture itself: one shader does for both
   tint(); mix(); await light.prepare(group); return api;
