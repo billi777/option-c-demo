@@ -1209,6 +1209,21 @@ async function main() {
   const readyMs = Math.round(performance.now());   // navigation start -> first interactive frame
   // everything has arrived: the numbers the budgets are measured on, and one fresh look at the finished house
   let startTextureBytes = 0, startDrawCalls = 0;
+  // ---- detailed rooms (ADR 0110): made beforehand, fetched when the house stands; ?rooms=1 asks for them, ?rooms=0 keeps the ordinary room
+  let roomset = null;
+  const loadRooms = async () => {
+    const ask = q.get('rooms'); if (ask === '0' || !(ask || defs.rooms) || !leds) return;
+    try {
+      const base = new URL('rooms/index.json', url), index = await (await fetch(base)).json(); if (index.format !== 'dsg-rooms/1' || !index.rooms.length) return;
+      const { createRoomset } = await import('./roomset.js');
+      roomset = await createRoomset({ url: base, room: index.rooms[0], renderer, scene, light, leds, mats, manifest: m, furn, meshes, groundY: ground.position.y, indoors: indoorsAt, small: touch || light.tier !== 'high', leavesHidden: () => leavesHidden, fits: () => cut === null && !dollhouse && !stagesCtl?.on && !vrCtl?.active && choices.furniture === 'styled' && !roomset.doc.items.some((id) => furn.isSuppressed(id) || furn.isEmptied(id)) });
+      roomset.outside = () => exterior.root.visible && !neighboursCtl?.on;                           // the real neighbours are never mixed with a street that exists nowhere
+      window.__dsgViewer.roomset = roomset; light.requestRender(500); const btn = $('detail-btn'), where = m.rooms.find((r) => r.id === roomset.room)?.name ?? 'one room';
+      const show = () => { btn.classList.toggle('active', roomset.wanted); btn.setAttribute('aria-pressed', String(roomset.wanted)); btn.title = `Detailed room (${where}): ${roomset.wanted ? 'ON (click for the ordinary room)' : 'OFF (click to show)'}`; };
+      if (roomset.street) { const p = document.createElement('p'); p.className = 'credit'; p.id = 'street-note'; p.textContent = `The street outside the window of ${where} is made up: it is not the real street.`; $('about-credits').append(p); }
+      btn.hidden = false; btn.onclick = () => { roomset.wanted = !roomset.wanted; show(); light.requestRender(300); }; show();
+    } catch (e) { console.warn('Detailed room:', e.message); }
+  };
   const finishLoading = async () => {
     let left;
     do { left = plan.seq; await plan.whenDone(); await bake?.ready; await mats.ready(); } while (plan.seq !== left);
@@ -1223,7 +1238,7 @@ async function main() {
     if (!startDrawCalls) { renderer.render(scene, camera); startDrawCalls = renderer.info.render.calls; light.requestRender(); }
     return startDrawCalls;
   };
-  finishLoading();
+  finishLoading().then(loadRooms);
 
   // ---- saved presentation cameras (design data): ?camera=<id> holds that exact view for review / comparison.
   // Any Drone / Walk input releases it; free exploration is never replaced.
@@ -1466,19 +1481,20 @@ async function main() {
     if (nightOn) light.setInside(dollhouse || inRoom, camera.position);       // ADR 0043: lit rooms vs the garden, both tiers
     else if (tour?.active) light.setInside(tour.inside, camera.position);     // the tour is inside only while it dwells in a room (ADR 0051)
     else light.setInside(!!held || (mode === 'walk' && !fly), camera.position);
-    if (scenery?.update(nightOn, inRoom, cut !== null, !!light.real?.on)) light.requestRender();
+    if (scenery?.update(nightOn, inRoom, cut !== null, !!light.real?.on || !!roomset?.street?.on)) light.requestRender();
     dampGround(inRoom);
     if (batcher.update()) light.requestRender(100);
     if (leds?.update(camera.position)) light.requestRender();
     if (real) realSync();
     if (real?.update()) light.invalidate();
-    if (real?.expose(camera, dt, dollhouse || cut !== null)) light.redrawOnly();
+    if (real?.expose(camera, dt, dollhouse || cut !== null, roomset?.allow ?? 1)) light.redrawOnly();
+    roomset?.update(camera);
     light.covered = !!startMenu?.open && loading.done;               // nothing is drawn behind the start menu
     const frame = light.wantsFrame(cameraMoved());
-    if (frame) real?.mirror(camera);
+    if (frame) { real?.mirror(camera); roomset?.mirror(camera); }
     if (frame) { light.render(frame.moving); renders++; }
     else if (vrCtl?.active) { light.render(true); renders++; }       // a headset needs a frame every refresh (ADR 0055)
-    if (real?.still?.tick(camera, !!frame && !frame.ambient, tour?.active || dollhouse || cut !== null ? null : real.state.inside ? 'in' : 'out')) { light.render(false); renders++; }      // standing still: the picture turns into a photograph (ADR 0101)
+    if (real?.still?.tick(camera, !!frame && !frame.ambient, tour?.active || dollhouse || cut !== null ? null : real.state.inside && !roomset?.state.inside ? 'in' : 'out')) { light.render(false); renders++; }      // standing still: the picture turns into a photograph (ADR 0101)
     minimap?.update();
     tour?.afterRender();
     if (inUse.size && tour?.active) for (const n of [...inUse]) putDown[n]();      // the tour walks by itself: nothing is in hand

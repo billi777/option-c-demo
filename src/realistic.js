@@ -373,11 +373,11 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     changed() { state.dirty = true; state.rev = (state.rev ?? 0) + 1; },
     roomAt, captured(p) { const r = roomAt(p); api.setRoom(r?.box ?? null, p); },
     /** Every display frame: the exposure follows the light where the camera is, like a camera or an eye. Returns true while it is still settling. */
-    expose(camera, dt, dollhouse = false) {
+    expose(camera, dt, dollhouse = false, allow = 1) {      // allow: a detailed room lifts its dim walls by day, and the meter must not answer by darkening everything else
       if (!state.on || api.still?.state.on) return false;                 // the photograph being made keeps the exposure it began with
       const r = dollhouse ? null : roomAt(camera.position), L = r ? Math.max(0.004, Math.min(lightAt(camera.position) ?? 0.1, usualLight(r))) : null, out = light.outsideExposure();
       const v = meter.value, d = light.night ? 0 : light.daylight;            // by lamplight a photograph is kept lower and warmer than by day
-      state.inside = !!r; state.want = !r ? out * (1 + 0.24 * d) : v?.inside ? Math.min(state.most / L, Math.max(state.least / L, Math.min((0.215 + 0.05 * d) / v.avg, (0.74 + 0.28 * d) / v.high))) : 0.8 / L; const jump = state.fresh || dt > 0.4; state.fresh = false;
+      state.inside = !!r; state.want = !r ? out * (1 + 0.24 * d) : v?.inside ? Math.min(state.most / L, Math.max(state.least / L, allow * Math.min((0.215 + 0.05 * d) / v.avg, (0.74 + 0.28 * d) / v.high))) : 0.8 / L; const jump = state.fresh || dt > 0.4; state.fresh = false;
       const k = jump ? 1 : 1 - Math.exp(-dt * 3.2), was = state.exposure; state.exposure = Math.exp(Math.log(was) + (Math.log(state.want) - Math.log(was)) * k); if (Math.abs(state.exposure / state.want - 1) < 0.004) state.exposure = state.want;
       renderer.toneMappingExposure = state.exposure; setInner(); setPanes(r ? Math.max(0.02, Math.min(0.96, out * 2.7 / state.exposure)) : 0.9);
       state.outdoors = !r && !NEXT.some(([x, z]) => roomAt(near.set(camera.position.x + x, camera.position.y, camera.position.z + z))); const show = !state.outdoors || light.night ? 0 : light.daylight; state.show = jump ? show : Math.abs(show - state.show) < 0.02 ? show : state.show + (show - state.show) * (1 - Math.exp(-dt * 4)); if (state.show !== show) state.redraw = true;

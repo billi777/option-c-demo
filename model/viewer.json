@@ -121,7 +121,8 @@
   "plants": true,
   "quality": "desktop",
   "realistic": true,
-  "render_scale": "native"
+  "render_scale": "native",
+  "rooms": true
  },
  "elements": {
   "DM01.cheeks": {
@@ -15535,6 +15536,62 @@
      "line": "Light Ceiling Single by Quaternius (CC0 1.0)",
      "source_url": "https://poly.pizza/m/JT44JUXU2d",
      "title": "Light Ceiling Single"
+    },
+    {
+     "creator": "Greg Zaal",
+     "licence": "CC0-1.0",
+     "line": "Carved Wooden Elephant by Greg Zaal (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/carved_wooden_elephant",
+     "title": "Carved Wooden Elephant"
+    },
+    {
+     "creator": "Rob Tuytel, Rico Cilliers",
+     "licence": "CC0-1.0",
+     "line": "Fern 02 by Rob Tuytel, Rico Cilliers (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/fern_02",
+     "title": "Fern 02"
+    },
+    {
+     "creator": "Kuutti Siitonen",
+     "licence": "CC0-1.0",
+     "line": "Lemon by Kuutti Siitonen (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/lemon",
+     "title": "Lemon"
+    },
+    {
+     "creator": "Jenelle van Heerden",
+     "licence": "CC0-1.0",
+     "line": "Oak Veneer 01 by Jenelle van Heerden (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/oak_veneer_01",
+     "title": "Oak Veneer 01"
+    },
+    {
+     "creator": "Rob Tuytel, Rico Cilliers",
+     "licence": "CC0-1.0",
+     "line": "Pachira Aquatica 01 by Rob Tuytel, Rico Cilliers (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "title": "Pachira Aquatica 01"
+    },
+    {
+     "creator": "Rico Cilliers",
+     "licence": "CC0-1.0",
+     "line": "Potted Plant 02 by Rico Cilliers (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/potted_plant_02",
+     "title": "Potted Plant 02"
+    },
+    {
+     "creator": "James Ray Cock",
+     "licence": "CC0-1.0",
+     "line": "Standing Picture Frame 02 by James Ray Cock (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/standing_picture_frame_02",
+     "title": "Standing Picture Frame 02"
+    },
+    {
+     "creator": "James Ray Cock, Rico Cilliers, Jurita Burger",
+     "licence": "CC0-1.0",
+     "line": "Tea Set 01 by James Ray Cock, Rico Cilliers, Jurita Burger (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/tea_set_01",
+     "title": "Tea Set 01"
     }
    ],
    "files": [

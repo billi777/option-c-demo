@@ -314,6 +314,8 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
       state.dirty = true;
     },
     /** Current dimmer level of a group in the active scene. */
+    /** The same as the scene sets it, before the sliders. */
+    sceneLevel(group) { return state.base[group] ?? 0; },
     level(group) { return state.levels[group] ?? 0; },
     update(camPos) {
       // a ceiling light faces down: from above its ceiling nothing of it can be seen, so it is not drawn (phone budget, ADR 0067)

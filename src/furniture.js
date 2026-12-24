@@ -93,7 +93,8 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
   let instances = 0, triangles = 0;
   const suppressed = new Set();   // item ids a layout option has moved, swapped or removed: not drawn here (ADR 0052); the manifest is never mutated
   const emptied = new Set();      // item ids hidden by Empty rooms (ADR 0072); together with the layout's, nothing else changes
-  const hidden = (id) => suppressed.has(id) || emptied.has(id);
+  const replaced = new Set();     // drawn finer by a detailed room (roomset.js) while that is shown
+  const hidden = (id) => suppressed.has(id) || emptied.has(id) || replaced.has(id);
 
   const addProcedural = (it) => {
     const a = spec.assets?.[it.asset];
@@ -328,6 +329,14 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     for (const [it, obj] of placedObj) obj.visible = !hidden(it.id);
     root.updateMatrixWorld(true);
   };
+  /** Detailed rooms (ADR 0110): these items are drawn by the room's own package (null = none). The approved layout counts as unchanged. */
+  const setReplaced = (ids) => {
+    replaced.clear();
+    for (const id of ids ?? []) replaced.add(id);
+    build();
+    for (const [it, obj] of placedObj) obj.visible = !hidden(it.id);
+    root.updateMatrixWorld(true);
+  };
   /** Empty rooms (ADR 0072): hide these items (null = none); a private local model hides with the items it stands in for. */
   const setEmpty = (ids) => {
     emptied.clear();
@@ -354,7 +363,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
       for (const obj of placedObj.values()) obj.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.geometry?.attributes?.position) out.push(o); });
       return out;
     },
-    setSuppressed, setEmpty, isEmptied: (id) => emptied.has(id), drawnClone, items, assets: spec?.assets ?? {}, isReplaced: (id) => excluded.has(id), suppressedCount: () => suppressed.size,
+    setSuppressed, setEmpty, setReplaced, isSuppressed: (id) => suppressed.has(id), isEmptied: (id) => emptied.has(id), drawnClone, items, assets: spec?.assets ?? {}, isReplaced: (id) => excluded.has(id), suppressedCount: () => suppressed.size,
     root, setMode, setMobile, localState, localItems, isMobile: () => mobile, urlsShown: () => [...placedObj.values()].map((o) => o.userData.url),
     localUrlsShown: () => [...localState.placed.values()].flat().map((o) => o.userData.url),
     setLevels, shown, missingAssets, external, stats, groups,

@@ -400,6 +400,8 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
     still() { touchedAt = -1e9; },
     get ambientPauseMs() { return AMBIENT.pause; },
     outsideInView: true,
+    /** The camera is in a detailed room (ADR 0110), whose corners are shaded already. */
+    bakedCorners: false,
     /** Draw again without refreshing shadows or the room probe: for intensity-only changes such as the brightness sliders (ADR 0045). */
     redrawOnly() { redraw(2); },
     /** Called once per display frame. True when a frame has to be drawn; `moved` = the camera changed since the last one. */
@@ -480,7 +482,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
     render(moving = false) {
       if (ctl.real?.on) moving = false;              // the same picture moving and still
       sky.dome.visible = scene.background === bgTex;
-      const ao = !!aoPass && (TUNE.ao ?? LOOK.ao ?? 0.9) > 0 && (!moving || !!AO_WHILE_MOVING);
+      const ao = !!aoPass && (TUNE.ao ?? LOOK.ao ?? 0.9) > 0 && (!moving || !!AO_WHILE_MOVING) && !(ctl.bakedCorners && !ctl.real?.on);
       if (aoPass) aoPass.enabled = ao;
       // the composer is needed for AO or bloom; otherwise the antialiased canvas is drawn directly (about half the cost)
       if (tier === 'high' && composer && (ao || bloomPass.enabled)) composer.render();
