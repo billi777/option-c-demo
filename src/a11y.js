@@ -21,7 +21,7 @@ export function setupMotion(onChange = () => {}) {
 export const OPENERS = { 'lt-card': 'lights-btn', 'about-card': 'about-btn', 'cost-card': 'cost-btn', 'sun-card': 'sun-btn', 'comment-card': 'comment-btn', design: 'design-toggle', 'layout-card': 'layout-btn',
   'measure-card': 'measure-btn', 'help-card': 'help-btn', 'ar-card': 'ar-btn', 'el-card': 'el-btn', 'send-card': 'send-btn', 'decide-card': 'decide-btn', 'news-card': 'news-btn', 'stages-card': 'stages-btn', 'rs-card': 'sun-btn', 'space-card': 'space-btn' };
 /** Buttons whose light only says "busy" or that open something else: no pressed state. */
-const PLAIN = new Set([...Object.values(OPENERS), 'more-btn', 'panel-toggle', 'pvw-close']);
+const PLAIN = new Set([...Object.values(OPENERS), 'more-btn', 'floors-btn', 'panel-toggle', 'pvw-close']);
 
 /** Pure: what to say after a change of mode, floor or room; '' when nothing a visitor would notice has changed. */
 export function sayChange(was, now) {

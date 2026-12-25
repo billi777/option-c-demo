@@ -79,7 +79,7 @@ export function doorRects(openings, levelId, half = 0.45) {
 // ---- what can be moved
 const MOVABLE_CATEGORIES = new Set(['bedroom', 'living', 'dining', 'storage', 'decor', 'utility']);
 /** A catalogue asset the visitor may move or swap in: free-standing furniture, not fitted, not wall or ceiling mounted. */
-export const assetMovable = (a) => !!a && !a.fixed && !a.mount && MOVABLE_CATEGORIES.has(a.category);
+export const assetMovable = (a) => !!a?.choice || !!a && !a.fixed && !a.mount && MOVABLE_CATEGORIES.has(a.category);
 /** A placed item may be moved when its asset is movable and it stands on the floor (so pendants, curtains and artwork stay put). */
 export const itemMovable = (it, assets) => assetMovable(assets?.[it.asset]) && (it.position?.[1] ?? 0) < 0.25 && !it.external?.fixed;
 
@@ -94,10 +94,12 @@ export function parseLayout(text, knownIds = null, knownAssets = null) {
     const bad = !v || typeof v !== 'object' || (v.deleted !== true && !(Number.isFinite(v.x) && Number.isFinite(v.z) && Number.isFinite(v.rot)))
       || (v.asset != null && typeof v.asset !== 'string') || (knownIds && !knownIds.has(id)) || (v.asset && knownAssets && !knownAssets.has(v.asset));
     if (bad) { ignored.push(id); continue; }
-    items[id] = v.deleted === true ? { deleted: true } : { x: Math.round(v.x * 1000) / 1000, z: Math.round(v.z * 1000) / 1000, rot: ((Math.round(v.rot) % 360) + 360) % 360, ...(v.asset ? { asset: v.asset } : {}) };
+    items[id] = v.deleted === true ? { deleted: true } : { x: Math.round(v.x * 1000) / 1000, z: Math.round(v.z * 1000) / 1000, rot: ((Math.round(v.rot) % 360) + 360) % 360, ...(v.asset ? { asset: v.asset } : {}), ...(tintOf(v.tint) ?? {}) };
   }
   return { layout: { format: FORMAT, name: typeof doc.name === 'string' && doc.name ? doc.name.slice(0, 60) : 'Option 2', model: doc.model ?? null, items, own: ownList(doc.own) }, ignored };
 }
+/** Colours chosen for a piece (ADR 0122): { finish: '#rrggbb' }, only well-formed ones. */
+const tintOf = (t) => { const e = t && typeof t === 'object' ? Object.entries(t).filter(([k, v]) => /^\w{1,40}$/.test(k) && /^#[0-9a-f]{6}$/i.test(v)).slice(0, 6) : []; return e.length ? { tint: Object.fromEntries(e) } : null; };
 export const layoutChanges = (layout) => Object.keys(layout?.items ?? {}).length;
 export const stepRot = (deg, dir) => ((Math.round(deg / STEP_DEG) * STEP_DEG + dir * STEP_DEG) % 360 + 360) % 360;
 /** The storage key for a property's saved layout: its title and state only (no address or personal data). */

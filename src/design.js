@@ -1,6 +1,6 @@
 // Design controls panel (generic): one select per option declared by the property's design data
 // (viewer.json visual.options). Everything here is a visual / presentation preview, never a specification.
-const MODE_LABEL = { off: 'Off', essential: 'Essential', furnished: 'Furnished', styled: 'Styled', mobile: 'Performance',
+export const MODE_LABEL = { off: 'Off', essential: 'Essential', furnished: 'Furnished', styled: 'Styled', mobile: 'Performance',
   desktop: 'High Quality', realistic: 'Realistic' };
 
 /** Options a style pack or "As designed" may change: everything but how much is drawn. */

@@ -91,6 +91,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
   const placedObj = new Map();    // item -> its drawn model object (swapped when the quality tier changes)
   const urlOf = (it) => (mobile ? it.external.url_mobile : it.external.url);
   let instances = 0, triangles = 0;
+  let onHidden = null;             // told whenever pieces are hidden or shown again
   const suppressed = new Set();   // item ids a layout option has moved, swapped or removed: not drawn here (ADR 0052); the manifest is never mutated
   const emptied = new Set();      // item ids hidden by Empty rooms (ADR 0072); together with the layout's, nothing else changes
   const replaced = new Set();     // drawn finer by a detailed room (roomset.js) while that is shown
@@ -328,6 +329,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     build();
     for (const [it, obj] of placedObj) obj.visible = !hidden(it.id);
     root.updateMatrixWorld(true);
+    onHidden?.();
   };
   /** Detailed rooms (ADR 0110): these items are drawn by the room's own package (null = none). The approved layout counts as unchanged. */
   const setReplaced = (ids) => {
@@ -337,6 +339,8 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     for (const [it, obj] of placedObj) obj.visible = !hidden(it.id);
     root.updateMatrixWorld(true);
   };
+  /** Do something with the furniture as the house was designed: pieces that detailed rooms draw are there for that moment. */
+  const asDesigned = (fn) => { const ids = [...replaced]; if (!ids.length) return fn(); setReplaced(null); try { return fn(); } finally { setReplaced(ids); } };
   /** Empty rooms (ADR 0072): hide these items (null = none); a private local model hides with the items it stands in for. */
   const setEmpty = (ids) => {
     emptied.clear();
@@ -346,6 +350,7 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     for (const [it, obj] of placedObj) obj.visible = !hidden(it.id);
     for (const li of localItems) for (const o of localState.placed.get(li.id) ?? []) o.visible = !(li.replaces ?? []).some((id) => emptied.has(id));
     root.updateMatrixWorld(true);
+    onHidden?.();
   };
   /** A copy of the model drawn for an item (external models only), with where its origin sits relative to the item's position. */
   const drawnClone = (id) => {
@@ -356,14 +361,14 @@ export async function buildFurniture(spec, mats, { mobile = false, base = locati
     return { obj: copy, offset: it.external?.position ? it.external.position.map((v, i) => v - it.position[i]) : [0, 0, 0] };
   };
   return {
-    setOnBuilt: (fn) => { onBuilt = fn; },
+    setOnBuilt: (fn) => { onBuilt = fn; }, setOnHidden: (fn) => { onHidden = fn; },
     // meshes the render batcher draws merged (ADR 0057): the merged built-ins plus every single-material mesh of the external models
     mergedMeshes: () => {
       const out = [...instanced.values()].filter((m) => m.userData.furniture?.merged);
       for (const obj of placedObj.values()) obj.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.isSkinnedMesh && !Array.isArray(o.material) && o.geometry?.attributes?.position) out.push(o); });
       return out;
     },
-    setSuppressed, setEmpty, setReplaced, isSuppressed: (id) => suppressed.has(id), isEmptied: (id) => emptied.has(id), drawnClone, items, assets: spec?.assets ?? {}, isReplaced: (id) => excluded.has(id), suppressedCount: () => suppressed.size,
+    setSuppressed, setEmpty, setReplaced, asDesigned, isSuppressed: (id) => suppressed.has(id), isEmptied: (id) => emptied.has(id), drawnClone, items, assets: spec?.assets ?? {}, isReplaced: (id) => excluded.has(id), suppressedCount: () => suppressed.size,
     root, setMode, setMobile, localState, localItems, isMobile: () => mobile, urlsShown: () => [...placedObj.values()].map((o) => o.userData.url),
     localUrlsShown: () => [...localState.placed.values()].flat().map((o) => o.userData.url),
     setLevels, shown, missingAssets, external, stats, groups,

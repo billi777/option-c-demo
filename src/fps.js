@@ -10,14 +10,16 @@ export function fpsFrom(frameMs) {
 }
 export const fpsColour = (fps) => (fps >= 60 ? 'green' : fps >= 30 ? 'amber' : 'red');
 
-/** Visible by default during development (local / private-network hosts); hidden on public deployments.
- *  ?fps=1 / ?fps=0 override, and the choice is remembered. */
+/** On the PC that makes the house, or its own network: not a visitor of the public site. */
+export const atHome = (loc = window.location) => { const h = loc.hostname; return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h); };
+
+/** Visible by default during development, and there the choice is remembered. A visitor of a public site never meets it: only ?fps=1 or Shift+F shows it, for that visit. */
 export function defaultVisible(loc = window.location, store = deviceStorage()) {
   const q = new URLSearchParams(loc.search).get('fps');
   if (q === '1' || q === '0') return q === '1';
+  if (!atHome(loc)) return false;
   try { const s = store.getItem('dsg.fps'); if (s === '1' || s === '0') return s === '1'; } catch { /* storage blocked */ }
-  const h = loc.hostname;
-  return h === 'localhost' || h === '127.0.0.1' || h === '[::1]' || /^(10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(h);
+  return true;
 }
 
 export class FpsCounter {
@@ -37,6 +39,7 @@ export class FpsCounter {
     window.addEventListener('keydown', (e) => {
       if (e.code === 'KeyF' && e.shiftKey && !e.ctrlKey && !e.metaKey && !/INPUT|SELECT|TEXTAREA/.test(e.target.tagName)) this.setVisible(!this.visible);
     });
+    const label = button?.closest('label'); if (label && !visible && !atHome()) label.hidden = true;
     this.setVisible(visible, false);
   }
 
@@ -44,7 +47,7 @@ export class FpsCounter {
     this.visible = v;
     this.el.hidden = !v;
     if (this.button) this.button.checked = v;
-    if (remember) { try { window.localStorage.setItem('dsg.fps', v ? '1' : '0'); } catch { /* ignore */ } }
+    if (remember && atHome()) { try { window.localStorage.setItem('dsg.fps', v ? '1' : '0'); } catch { /* ignore */ } }
   }
 
   /** Call once per rendered frame with the rAF timestamp (ms). */

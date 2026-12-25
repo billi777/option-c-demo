@@ -122,7 +122,8 @@
   "quality": "desktop",
   "realistic": true,
   "render_scale": "native",
-  "rooms": true
+  "rooms": true,
+  "swap": true
  },
  "elements": {
   "DM01.cheeks": {
@@ -15538,46 +15539,11 @@
      "title": "Light Ceiling Single"
     },
     {
-     "creator": "Greg Zaal",
-     "licence": "CC0-1.0",
-     "line": "Carved Wooden Elephant by Greg Zaal (CC0 1.0)",
-     "source_url": "https://polyhaven.com/a/carved_wooden_elephant",
-     "title": "Carved Wooden Elephant"
-    },
-    {
-     "creator": "Rob Tuytel, Rico Cilliers",
-     "licence": "CC0-1.0",
-     "line": "Fern 02 by Rob Tuytel, Rico Cilliers (CC0 1.0)",
-     "source_url": "https://polyhaven.com/a/fern_02",
-     "title": "Fern 02"
-    },
-    {
-     "creator": "Kuutti Siitonen",
-     "licence": "CC0-1.0",
-     "line": "Lemon by Kuutti Siitonen (CC0 1.0)",
-     "source_url": "https://polyhaven.com/a/lemon",
-     "title": "Lemon"
-    },
-    {
      "creator": "Jenelle van Heerden",
      "licence": "CC0-1.0",
      "line": "Oak Veneer 01 by Jenelle van Heerden (CC0 1.0)",
      "source_url": "https://polyhaven.com/a/oak_veneer_01",
      "title": "Oak Veneer 01"
-    },
-    {
-     "creator": "Rob Tuytel, Rico Cilliers",
-     "licence": "CC0-1.0",
-     "line": "Pachira Aquatica 01 by Rob Tuytel, Rico Cilliers (CC0 1.0)",
-     "source_url": "https://polyhaven.com/a/pachira_aquatica_01",
-     "title": "Pachira Aquatica 01"
-    },
-    {
-     "creator": "Rico Cilliers",
-     "licence": "CC0-1.0",
-     "line": "Potted Plant 02 by Rico Cilliers (CC0 1.0)",
-     "source_url": "https://polyhaven.com/a/potted_plant_02",
-     "title": "Potted Plant 02"
     },
     {
      "creator": "James Ray Cock",
@@ -15592,6 +15558,76 @@
      "line": "Tea Set 01 by James Ray Cock, Rico Cilliers, Jurita Burger (CC0 1.0)",
      "source_url": "https://polyhaven.com/a/tea_set_01",
      "title": "Tea Set 01"
+    },
+    {
+     "creator": "Greg Zaal",
+     "licence": "CC0-1.0",
+     "line": "Carved Wooden Elephant by Greg Zaal (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/carved_wooden_elephant",
+     "title": "Carved Wooden Elephant"
+    },
+    {
+     "creator": "James Ray Cock",
+     "licence": "CC0-1.0",
+     "line": "Ceramic Vase 01 by James Ray Cock (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/ceramic_vase_01",
+     "title": "Ceramic Vase 01"
+    },
+    {
+     "creator": "Rob Tuytel, Rico Cilliers",
+     "licence": "CC0-1.0",
+     "line": "Fern 02 by Rob Tuytel, Rico Cilliers (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/fern_02",
+     "title": "Fern 02"
+    },
+    {
+     "creator": "James Ray Cock",
+     "licence": "CC0-1.0",
+     "line": "Ceramic Vase 04 by James Ray Cock (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/ceramic_vase_04",
+     "title": "Ceramic Vase 04"
+    },
+    {
+     "creator": "Oliver Harries",
+     "licence": "CC0-1.0",
+     "line": "Food Apple 01 by Oliver Harries (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/food_apple_01",
+     "title": "Food Apple 01"
+    },
+    {
+     "creator": "Kuutti Siitonen",
+     "licence": "CC0-1.0",
+     "line": "Lemon by Kuutti Siitonen (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/lemon",
+     "title": "Lemon"
+    },
+    {
+     "creator": "Kuutti Siitonen",
+     "licence": "CC0-1.0",
+     "line": "Wooden Bowl 02 by Kuutti Siitonen (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/wooden_bowl_02",
+     "title": "Wooden Bowl 02"
+    },
+    {
+     "creator": "Kuutti Siitonen",
+     "licence": "CC0-1.0",
+     "line": "Wooden Cutting Board by Kuutti Siitonen (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/wooden_cutting_board",
+     "title": "Wooden Cutting Board"
+    },
+    {
+     "creator": "Rob Tuytel, Rico Cilliers",
+     "licence": "CC0-1.0",
+     "line": "Pachira Aquatica 01 by Rob Tuytel, Rico Cilliers (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/pachira_aquatica_01",
+     "title": "Pachira Aquatica 01"
+    },
+    {
+     "creator": "Rico Cilliers",
+     "licence": "CC0-1.0",
+     "line": "Potted Plant 02 by Rico Cilliers (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/potted_plant_02",
+     "title": "Potted Plant 02"
     }
    ],
    "files": [
@@ -36509,6 +36545,11 @@
  },
  "whats_new": {
   "items": [
+   {
+    "date": "2026-12-25",
+    "see": "room:GF-R01",
+    "text": "Every room is now shown in fine detail, the menu is simpler, and you can tap a piece of furniture to try another one."
+   },
    {
     "after": "whats-new/outside-now.webp",
     "before": "whats-new/outside-before.webp",

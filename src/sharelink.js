@@ -6,11 +6,13 @@
 //   design=<option>:<choice>,...  the design choices that differ from the house's defaults (ADR 0074; '-' = "as designed"); the same parameter
 //   as the older review deep link, so links made before keep working. Quality and furniture amount are not carried: each device keeps its own.
 //   own=name~w~d~h~level~x~z~rot;...  the visitor's own items ("Will my furniture fit?", ADR 0079): sizes in cm, place in metres
+//   fur=id~x~z~turn~piece~colours;...  furniture that was moved, changed or taken away (ADR 0122)
 //   el=...   the socket and lighting plan (ADR 0088), in the short form of electrics-math.js
 // Everything is rounded to centimetres / tenths of a degree; no address or coordinates of the site are ever included.
 import { encodeOwn, decodeOwn } from './layout-math.js';
+import { encodeFurniture, decodeFurniture } from './choices-math.js';
 
-export const SHARE_KEYS = ['m', 'fl', 'dh', 'lt', 'led', 'rl', 'c', 't', 'y', 'p', 'f', 'design', 'own', 'el'];
+export const SHARE_KEYS = ['m', 'fl', 'dh', 'lt', 'led', 'rl', 'c', 't', 'y', 'p', 'f', 'design', 'own', 'el', 'fur'];
 const PLAN = /^[\w.~-]{1,9000}$/;
 const ID = /^[\w.-]{1,64}$/;
 
@@ -53,6 +55,8 @@ export function encodeView(state, base = '') {
   if (ds) p.set('design', ds);
   const own = encodeOwn(state.own);
   if (own) p.set('own', own);
+  const fur = encodeFurniture(state.fur);
+  if (fur) p.set('fur', fur);
   if (PLAN.test(state.el ?? '')) p.set('el', state.el);
   return p.toString().replace(/%2C/g, ',').replace(/%3A/g, ':').replace(/%7E/gi, '~').replace(/%3B/gi, ';');
 }
@@ -76,6 +80,7 @@ export function decodeView(search) {
   if (f !== null) out.fov = f;
   if (p.get('design')) out.design = decodeDesign(p.get('design'));
   if (p.get('own')) out.own = decodeOwn(p.get('own'));
+  if (p.get('fur')) out.fur = decodeFurniture(p.get('fur'));
   if (PLAN.test(p.get('el') ?? '')) out.el = p.get('el');
   return out;
 }

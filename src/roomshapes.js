@@ -16,5 +16,6 @@ export function unpack(bytes, head) {
     const ix = new Uint32Array(m.i); let v = 0; for (let i = 0; i < m.i; i++) { const z = bytes[at + i] | (bytes[at + m.i + i] << 8) | (bytes[at + 2 * m.i + i] << 16); v += (z >>> 1) ^ -(z & 1); ix[i] = v; } at += 3 * m.i;
     out.push({ material: m.material, thin: m.thin, pos, nor, uv, light: uv1, ix });
   }
+  if (at !== bytes.length) throw new Error('the shapes do not belong to this list');      // a file of another version would give a page that never ends
   return out;
 }

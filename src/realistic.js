@@ -139,9 +139,9 @@ export async function createRealistic({ url, renderer, scene, meshes, outbuildin
   /** Furniture was rebuilt: the joinery that is still the same piece gets its places back. */
   const replace = () => { if (!placed) return; furn.root.traverse((o) => { const f = o.userData.furniture, a = o.isMesh && f && (f.merged || (o.isInstancedMesh && o.count === 1)) && !o.geometry.attributes.aRl ? joints.get(nameOf(o)) : null; if (!a) return; const g = o.geometry.toNonIndexed(); if (g.attributes.position.count * 4 !== a.length) { g.dispose(); return; } g.setAttribute('aRl', new THREE.BufferAttribute(a, 4)); o.geometry = g; }); };
   const place = () => {
-    if (placed) return; placed = true;
     const lit = litMeshes(meshes, outbuildings, furn.root, manifest.visual.furniture.assets), map = unwrap(lit, index.density, index.width);
     if (map.height !== index.height) throw new Error(`the baked light belongs to another build (${map.height} rows, not ${index.height})`);
+    placed = true;
     lit.forEach((l, i) => { const own = l.o.userData.raw ?? l.o.geometry, g = own.index ? own.toNonIndexed() : own.clone(); let uv = map.uv[i]; if (l.list) { uv = new Float32Array(g.attributes.position.count * 4); l.list.forEach((c, k) => uv.set(map.uv[i].subarray(k * 4, k * 4 + 4), c * 4)); } g.setAttribute('aRl', new THREE.BufferAttribute(uv, 4)); if (l.o.userData.surface === 'stair_tread') grainSteps(l.o, g); if (l.o.userData.furniture) { joints.set(nameOf(l.o), uv); l.o.geometry = g; } else faces.set(l.o, { real: g, was: null }); });
   };
 
@@ -366,7 +366,7 @@ ${d.kind === 'render' ? `            { float old = texture2D(uRdMap, vec2(vRw.x 
     index, mirror, mir, uniforms: u, state, target, attachAll, attach, lightAt, GAIN,
     get on() { return state.on; },
     set(on) {
-      if (on === state.on) return; if (on) place(); swap(on); state.on = on; state.fresh = true; for (const m of mats.cache.values()) if (m.side === THREE.FrontSide) m.shadowSide = on || m.userData.sheet ? THREE.DoubleSide : null;      // a roof is one sheet: it keeps the sun out from both sides
+      if (on === state.on) return; if (on && !placed) furn.asDesigned(place); swap(on); state.on = on; state.fresh = true; for (const m of mats.cache.values()) if (m.side === THREE.FrontSide) m.shadowSide = on || m.userData.sheet ? THREE.DoubleSide : null;      // a roof is one sheet: it keeps the sun out from both sides
       if (on) { state.tone = renderer.toneMapping; renderer.toneMapping = THREE.CineonToneMapping; } else renderer.toneMapping = state.tone; attachAll(); for (const m of patched) m.needsUpdate = true;
       setFront(); setRound(); setOutside(); setInner(); setAnnexes(); strips?.setGain(on ? GAIN.strips : 1); if (!on) setPanes(1); light.realLook(on); leds?.setPool(!on); for (const i of outbuildings?.items ?? []) i.group.traverse((o) => { if (o.userData.outbuildingLight) o.visible = !on; }); state.dirty = true;
     },

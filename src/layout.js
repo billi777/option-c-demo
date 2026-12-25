@@ -6,13 +6,15 @@ import { partsGeometry } from './partmesh.js';
 import { keptWhenEmpty } from './emptyrooms.js';
 import { corners, rotXZ, checkPlacement, doorRects, overlapDepth, pointInPoly, assetMovable, itemMovable, newLayout, parseLayout, layoutChanges, stepRot, storageKey,
   ownItem, ownList, ownBox, ownName, OWN_MAX, roomOn, mayGo } from './layout-math.js';
+import { PREFIX, offered, lineUp, tries, ride, cleanTint, sayFurniture, HOLDS, BACKED } from './choices-math.js';
+import { firstHit } from './roomplan.js';
 
 const $ = (id) => document.getElementById(id);
 const MODE_GROUPS = { off: [], essential: ['essential'], furnished: ['essential', 'furnished'], styled: ['essential', 'furnished', 'styled'] };
 const NAME = 'Option 2';
 
 export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, furn, mats, getMode, setToolActive, requestRender, invalidate, storage = deviceStorage(),
-  getCutLevel = () => null, walls = () => [], roomNow = () => null, stand = () => null, setCarrying = () => {}, bar = null, touch = false }) {
+  getCutLevel = () => null, walls = () => [], drawn = () => false, drawnStamp = () => '', pickDrawn = () => null, builtIn = () => false, roomNow = () => null, stand = () => null, setCarrying = () => {}, bar = null, touch = false, onDrawn = () => {} }) {
   const btn = $('layout-btn'), card = $('layout-card');
   if (!btn || !card || !furn || !furn.items?.length) { if (btn) btn.hidden = true; return null; }
   const items = furn.items, assets = furn.assets, byId = new Map(items.map((i) => [i.id, i]));
@@ -21,8 +23,10 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   const movableIds = new Set();         // filled once the placement rules exist (below)
   const catalogue = Object.values(assets).filter(assetMovable).sort((a, b) => (a.category + a.label < b.category + b.label ? -1 : 1));
 
+  let choices = null, derived = {}, quietKeep = null; const listeners = new Set();      // the pieces a visitor may choose (ADR 0122), and what goes along with a changed piece
+  const isChoice = (a) => typeof a === 'string' && a.startsWith(PREFIX), here = (a) => (isChoice(a) ? (choices?.get(a.slice(PREFIX.length)) ? a : null) : a);      // a chosen piece counts once it is fetched; until then the approved one stands
   let layout = newLayout(NAME, meta), view = 'approved', editing = false, selected = null, blocked = null, dirtyKey = '';
-  try { const t = storage?.getItem(key); if (t) { const r = parseLayout(t, new Set(byId.keys()), new Set(Object.keys(assets))); if (r.layout) layout = r.layout; } } catch { /* storage blocked: Option 2 simply is not remembered */ }
+  try { const t = storage?.getItem(key); if (t) { const r = parseLayout(t, new Set(byId.keys()), { has: (a) => a in assets || a.startsWith(PREFIX) }); if (r.layout) layout = r.layout; } } catch { /* storage blocked: Option 2 simply is not remembered */ }
   layout.own = ownList(layout.own);
   const save = () => { try { storage?.setItem(key, JSON.stringify(layout)); } catch { /* private mode */ } };
 
@@ -31,7 +35,8 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   const bbOf = (assetId) => {
     if (!bbCache.has(assetId)) {
       const a = assets[assetId];
-      if (!a) { bbCache.set(assetId, null); return null; }
+      if (!a) return null;
+      if (a.bb) { bbCache.set(assetId, a.bb); return a.bb; }
       const g = partsGeometry(a.parts); g.computeBoundingBox();
       const b = g.boundingBox; g.dispose();
       bbCache.set(assetId, { minX: b.min.x, maxX: b.max.x, minZ: b.min.z, maxZ: b.max.z, h: b.max.y - b.min.y, y0: b.min.y });
@@ -43,9 +48,9 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   const levelY = (lv) => manifest.levels.find((l) => l.id === lv)?.ffl_m ?? 0;
   const stateOf = (id) => {             // the item as it currently stands (approved, or changed by Option 2 when it is shown)
     if (isOwn(id)) { const o = ownAt(id); return o ? { id, own: o, level: o.level, x: o.x, z: o.z, rot: o.rot, y: levelY(o.level), sx: 1 } : null; }
-    const it = byId.get(id), ch = view === 'option2' ? layout.items[id] : null;
-    if (ch?.deleted) return null;
-    return { id, level: it.level, asset: ch?.asset ?? it.asset, x: ch?.x ?? it.position[0], z: ch?.z ?? it.position[2], rot: ch?.rot ?? (it.rotation_deg || 0), y: it.position[1], sx: it.scale_x || 1, group: it.group };
+    const it = byId.get(id), ch = view === 'option2' ? layout.items[id] ?? derived[id] : null; if (!it) return null;
+    if (ch?.deleted) return null; const other = ch?.asset && here(ch.asset);
+    return { id, level: it.level, asset: other || it.asset, x: ch?.x ?? it.position[0], z: ch?.z ?? it.position[2], rot: ch?.rot ?? (it.rotation_deg || 0), y: ch?.y ?? it.position[1], sx: isChoice(other) ? 1 : it.scale_x || 1, group: it.group, tint: other ? ch.tint ?? null : null };
   };
   const quadOf = (s) => { const bb = s.own ? ownBox(s.own) : bbOf(s.asset); return bb ? corners(bb, [s.x, s.z], s.rot, s.sx) : null; };
   const solid = (s) => { const bb = bbOf(s.asset), a = assets[s.asset]; return !!bb && bb.h > 0.05 && a.category !== 'lighting' && !a.mount && s.y - levelY(s.level) < 0.3; };      // height above its own floor: measured from the ground, nothing upstairs was ever solid (ADR 0095)
@@ -71,7 +76,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   };
   /** Where the approved furniture stands on a floor, whatever is switched on: { name, category, quad, y0, y1 } (metres above the floor). For the planners (ADR 0088). */
   const footprint = (s) => { const bb = bbOf(s.asset), a = assets[s.asset]; if (!bb || bb.h < 0.05) return null;
-    const y = s.y - levelY(s.level) + bb.y0; return { id: s.id, asset: s.asset, name: String(a.label ?? s.asset).replace(/\s*[(,].*$/, '').replace(/\s+\d.*$/, ''), category: a.category, mount: a.mount ?? null, quad: quadOf(s), y0: y, y1: y + bb.h };
+    const y = s.y - levelY(s.level) + bb.y0; return { id: s.id, asset: s.asset, name: a.called ?? String(a.label ?? s.asset).replace(/\s*[(,].*$/, '').replace(/\s+\d.*$/, ''), category: a.category, mount: a.mount ?? null, quad: quadOf(s), y0: y, y1: y + bb.h };
   };
   const footprints = (levelId) => items.filter((it) => it.level === levelId).map((it) => { const s = stateOf(it.id); return s && footprint(s); }).filter(Boolean);
   /** What stands on a floor, piece by piece (a corner sofa is two or three rectangles, not one): { id, name, category, room, quad, polys }. For the space check (ADR 0095). */
@@ -112,6 +117,17 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     }
     return g;
   };
+  /** What stands on a piece that was moved, changed or taken away goes along with it, unless it was changed itself. */
+  const follow = () => {
+    derived = {}; if (view !== 'option2') return; const out = {};
+    for (const id of Object.keys(layout.items)) {
+      const it = byId.get(id), bb = it && bbOf(it.asset); if (!bb || assets[it.asset].mount) continue; const was = { x: it.position[0], y: it.position[1], z: it.position[2], rot: it.rotation_deg || 0, bb }, s = stateOf(id), now = s && { ...s, bb: bbOf(s.asset), holds: HOLDS.has(assets[s.asset].kind) || !isChoice(s.asset) }, quad = corners(bb, [was.x, was.z], was.rot, it.scale_x || 1);
+      if (now && now.bb === bb && now.x === was.x && now.z === was.z && now.rot === was.rot) continue;
+      for (const r of items) { const a = assets[r.asset]; if (r.id === id || r.id in layout.items || r.level !== it.level || a.mount || a.fixed || r.id in out) continue; const b = bbOf(r.asset); if (!b) continue; const to = ride({ was, now, quad }, { x: r.position[0], y: r.position[1], z: r.position[2], rot: r.rotation_deg || 0, foot: r.position[1] + b.y0 - was.y }); if (to) out[r.id] = to; }
+    }
+    derived = out;
+  };
+  const changedIds = () => [...Object.keys(layout.items).filter((id) => byId.has(id)), ...Object.keys(derived)], drawKey = (id) => { const s = stateOf(id); return s ? `${s.asset}|${JSON.stringify(s.tint)}` : ''; };
   const buildObj = (id) => {
     const s = stateOf(id), it = byId.get(id);
     const g = new THREE.Group(); g.userData.itemId = id; g.userData.group = it.group; g.userData.level = it.level;
@@ -121,7 +137,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
       ext.obj.position.set(dx, ext.offset[1], dz); ext.obj.rotation.set(0, 0, 0); ext.obj.visible = true;
       ext.obj.traverse((o) => { if (o.isMesh) o.userData.furniture = { ...(o.userData.furniture ?? {}), layout: true }; });
       g.add(ext.obj);
-    } else g.add(procedural(s.asset));
+    } else if (isChoice(s.asset)) { g.add(choices.group(s.asset.slice(PREFIX.length), s.tint)); onDrawn(g); } else g.add(procedural(s.asset));
     return g;
   };
   const place = (id) => {
@@ -131,13 +147,13 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     o.updateMatrixWorld(true);
   };
   const syncLayer = () => {
-    const want = view === 'option2' ? Object.keys(layout.items).filter((id) => byId.has(id) && !layout.items[id].deleted) : [];
-    for (const [id, o] of objs) if (!want.includes(id) || o.userData.asset !== (layout.items[id]?.asset ?? null)) { root.remove(o); objs.delete(id); }
+    follow(); const want = view === 'option2' ? changedIds().filter((id) => stateOf(id)) : [];
+    for (const [id, o] of objs) if (!want.includes(id) || o.userData.key !== drawKey(id)) { root.remove(o); objs.delete(id); }
     for (const id of want) {
-      if (!objs.has(id)) { const o = buildObj(id); o.userData.asset = layout.items[id].asset ?? null; objs.set(id, o); root.add(o); }
+      if (!objs.has(id)) { const o = buildObj(id), s = stateOf(id); o.userData.asset = s.asset === byId.get(id).asset ? null : s.asset; o.userData.key = drawKey(id); objs.set(id, o); root.add(o); }
       place(id);
     }
-    furn.setSuppressed(view === 'option2' ? Object.keys(layout.items).filter((id) => byId.has(id)) : []);
+    furn.setSuppressed(view === 'option2' ? changedIds() : []);
     root.visible = view === 'option2';
     visKey = '';
   };
@@ -146,7 +162,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   const updateVisibility = () => {
     const m = getMode();
     if (m !== lastMode) { lastMode = m; if (drag) endDrag(); refresh(); }         // the furniture mode and the floor cut apply to Option 2's items exactly as to the approved ones
-    const mode = furn.root.userData.mode ?? 'off', lv = furn.getLevels(), empty = !!furn.root.userData.empty, k = `${mode}|${lv?.join()}|${view}|${objs.size}|${empty}`;
+    const mode = furn.root.userData.mode ?? 'off', lv = furn.getLevels(), empty = !!furn.root.userData.empty, k = `${mode}|${lv?.join()}|${view}|${objs.size}|${empty}|${drawnStamp()}`;
     const deps = `${mode}|${view}|${empty}`;
     if (deps !== ownDeps) { ownDeps = deps; syncOwn(); }          // own items: what they can hit changed (the furniture shown)
     const ok = `${lv?.join()}|${ownRev}`;
@@ -159,7 +175,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     visKey = k;
     const groups = MODE_GROUPS[mode] ?? [];
     // Empty rooms (ADR 0072) hides Option 2's loose pieces as it hides the approved ones
-    for (const o of objs.values()) o.visible = groups.includes(o.userData.group) && (lv === null || lv.includes(o.userData.level)) && !(empty && !keptWhenEmpty(assets[o.userData.asset ?? byId.get(o.userData.itemId)?.asset], o.userData.asset ?? byId.get(o.userData.itemId)?.asset));
+    for (const o of objs.values()) o.visible = !(drawn(o.userData.itemId) && (!o.userData.asset || isChoice(o.userData.asset))) && groups.includes(o.userData.group) && (lv === null || lv.includes(o.userData.level)) && !(empty && !keptWhenEmpty(assets[o.userData.asset ?? byId.get(o.userData.itemId)?.asset], o.userData.asset ?? byId.get(o.userData.itemId)?.asset));
   };
 
   const ownRoot = new THREE.Group(); ownRoot.name = 'own-items'; ownRoot.userData.noCollide = true; scene.add(ownRoot);
@@ -210,7 +226,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   scene.add(outline);
   const drawOutline = () => {
     const s = selected && stateOf(selected), q = s && quadOf(s);
-    outline.visible = !!q && editing;
+    outline.visible = !!q && editing && !choices;
     if (!q) return;
     const pos = outline.geometry.attributes.position;
     q.forEach((p, i) => pos.setXYZ(i, p[0], s.y + 0.03, p[1]));
@@ -247,7 +263,10 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     requestRender(100);
   };
   let cardOpen = false;
-  const commit = () => { save(); syncLayer(); syncOwn(); refresh(); invalidate(); };
+  // every change can be taken back, one after the other
+  const steps = [], shot = () => JSON.stringify([layout.items, layout.own]); let last = shot(); const STEPS = 40;
+  const commit = () => { const now = shot(); if (now !== last) { steps.push(last); if (steps.length > STEPS) steps.shift(); last = now; } save(); syncLayer(); syncOwn(); refresh(); invalidate(); for (const f of listeners) f(); };
+  const undo = () => { if (!steps.length) return false; const [i, o] = JSON.parse(steps.pop()); layout.items = i; layout.own = ownList(o); last = shot(); blocked = null; if (view !== 'option2') view = 'option2'; commit(); return true; };
 
   // ---- picking and dragging: above the open floor, or what the walker sees
   const ray = new THREE.Raycaster(); ray.layers.enableAll();
@@ -259,9 +278,11 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     if (oh && oh.distance < wall + 0.02) return `own:${oh.object.userData.own}`;
     const cands = [...furn.shown(), ...(view === 'option2' ? root.children.filter((c) => c.visible) : [])];
     const h = ray.intersectObjects(cands, true)[0];
+    const fixed = choices && firstHit(ray.ray.origin.toArray(), ray.ray.direction.toArray(), items.filter((i) => fixedKind(i.id) && builtIn(i.id)).map((i) => { const s = stateOf(i.id), b = bbOf(i.asset); return { id: i.id, at: [s.x, s.y, s.z], turn: s.rot, sx: s.sx, boxes: [[(b.minX + b.maxX) / 2, b.y0 + b.h / 2, (b.minZ + b.maxZ) / 2, (b.maxX - b.minX) / 2, b.h / 2, (b.maxZ - b.minZ) / 2]] }; }));
+    const own = pickDrawn(ray.ray, (id) => mayPick(id)), inRoom = fixed && fixed.distance < (own?.distance ?? Infinity) ? fixed : own; if (inRoom && inRoom.distance < wall + 0.02 && inRoom.distance < (h?.distance ?? Infinity) + 0.02) return inRoom.id;      // a detailed room draws its own pieces
     if (!h || h.distance > wall + 0.02) return null;
     let best = null, bestA = Infinity;
-    for (const id of movableIds) {
+    for (const id of pickable()) {
       const s = stateOf(id); if (!s) continue;
       const q = quadOf(s), bb = bbOf(s.asset);
       if (!q || h.point.y < s.y - 0.05 || h.point.y > s.y + bb.h + bb.y0 + 0.15) continue;
@@ -273,18 +294,20 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     }
     return best;
   };
-  let drag = null, tap = null;
+  let drag = null, tap = null, hold = false;      // hold: the Move button is on, a drag anywhere moves the picked piece
+  const mayMove = (id) => isOwn(id) || movableIds.has(id), offers = (id) => !!choices && !!byId.get(id) && offered(choices.index, byId.get(id).asset).length > 0, fixedKind = (id) => (choices && ['kitchen', 'bathroom', 'sanitary'].includes(assets[byId.get(id)?.asset]?.category) ? id : null);
+  const mayPick = (id) => movableIds.has(id) || offers(id) || !!fixedKind(id), pickable = () => [...movableIds, ...(choices ? items.filter((i) => !movableIds.has(i.id) && (offers(i.id) || fixedKind(i.id))).map((i) => i.id) : [])];
   /** Walking, a piece is held by the middle of its foot on the floor, wherever it was taken: the pointer is on a wardrobe's door, level with the eye, where a ray never meets the floor. */
   const footOf = (s) => { const r = canvas.getBoundingClientRect(), p = new THREE.Vector3(s.x, s.y, s.z).project(camera); return p.z > 1 || p.z < -1 ? null : [r.left + ((p.x + 1) / 2) * r.width, r.top + ((1 - p.y) / 2) * r.height]; };
   canvas.addEventListener('pointerdown', (e) => {
     if (!editing || e.button > 0) return; const walking = getMode() === 'walk';
-    const id = pickItem(e);
+    const id = hold && selected && mayMove(selected) && stateOf(selected) ? selected : pickItem(e);
     if (!id && walking) { tap = { x: e.clientX, y: e.clientY }; return; }      // a drag looks round and keeps the piece picked; a click on nothing lets go of it
-    if (!id) { if (selected) { selected = null; blocked = null; refresh(); } return; }
+    if (!id) { if (selected) { selected = null; blocked = null; refresh(); for (const f of listeners) f(); } return; }
     e.stopImmediatePropagation();
     if (view !== 'option2' && !isOwn(id)) return;
     const s = stateOf(id);
-    selected = id; blocked = null;
+    selected = id; blocked = null; for (const f of listeners) f(); if (!mayMove(id)) { refresh(); return; }
     plane.constant = -s.y; const foot = walking ? footOf(s) : null; if (walking && !foot) { refresh(); return; }
     setRay(e);
     if (!walking && !ray.ray.intersectPlane(plane, hit)) return;
@@ -304,7 +327,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     let moved = false, why = null;
     for (const [x, z] of [[nx, nz], [nx, s.z], [s.x, nz]]) {            // straight there, else slide along what is in the way
       const r = check({ ...s, x, z }, drag.id);
-      if (r.ok) { set(drag.id, { x, z, rot: s.rot }); moved = true; why = null; break; }
+      if (r.ok) { set(drag.id, keep(s, { x, z, rot: s.rot })); moved = true; why = null; break; }
       why ??= r.reason;
     }
     blocked = moved ? null : why;
@@ -312,16 +335,17 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     refresh();
   });
   const endDrag = () => { if (!drag) return; const was = drag.moved; drag = null; setCarrying(false); orbit.enabled = getMode() === 'orbit'; if (was) commit(); else refresh(); };
-  canvas.addEventListener('pointerup', (e) => { if (tap && editing && selected && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) { selected = null; blocked = null; refresh(); } tap = null; endDrag(); }); canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerup', (e) => { if (tap && editing && selected && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) { selected = null; blocked = null; refresh(); for (const f of listeners) f(); } tap = null; endDrag(); }); canvas.addEventListener('pointercancel', endDrag);
   const syncLayerLight = () => { syncLayer(); };       // while dragging: the layer follows (no save until the drop)
 
   const ensureOption = () => { if (view !== 'option2') { view = 'option2'; syncLayer(); } };
+  const keep = (s, to) => ({ ...to, ...(s.asset !== byId.get(s.id).asset ? { asset: s.asset, ...(s.tint ? { tint: s.tint } : {}) } : {}) });
   const rotate = (dir) => {
-    if (!selected) return;
+    if (!selected || !mayMove(selected) || !stateOf(selected)) return;
     if (isOwn(selected)) { const k = Number(selected.slice(4)), o = layout.own[k]; if (o) { layout.own[k] = { ...o, rot: stepRot(o.rot, dir) }; commit(); } return; }
     const s = stateOf(selected), rot = stepRot(s.rot, dir), r = check({ ...s, rot }, selected);
     if (!r.ok) { blocked = `no room to turn here (${r.reason})`; refresh(); return; }
-    blocked = null; set(selected, { x: s.x, z: s.z, rot }); commit();
+    blocked = null; set(selected, keep(s, { x: s.x, z: s.z, rot })); commit();
   };
   const remove = () => {
     if (!selected) return;
@@ -403,11 +427,11 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   };
   const setEditing = (on) => {
     editing = on; setToolActive(on);
-    if (on) { ensureOption(); cardOpen = true; } else { selected = null; blocked = null; tap = null; if (drag) { drag = null; setCarrying(false); } orbit.enabled = getMode() === 'orbit'; }
-    refresh(); invalidate();
+    if (on) { ensureOption(); cardOpen = true; } else { hold = false; selected = null; blocked = null; tap = null; if (drag) { drag = null; setCarrying(false); } orbit.enabled = getMode() === 'orbit'; }
+    refresh(); invalidate(); for (const f of listeners) f();
   };
   q$('#lo-edit').onclick = () => setEditing(!editing);
-  btn.onclick = () => { if (cardOpen || editing) { if (editing) setEditing(false); cardOpen = false; } else cardOpen = true; refresh(); };
+  btn.onclick = () => { if (cardOpen || editing) { if (editing) setEditing(false); cardOpen = false; } else if (choices) setEditing(true); else cardOpen = true; refresh(); };
   q$('#lo-close').onclick = () => { if (editing) setEditing(false); cardOpen = false; refresh(); };
   addEventListener('keydown', (e) => {
     if (!editing || e.target?.closest?.('input,select,textarea')) return;
@@ -421,7 +445,36 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     if (r.ok || r.reason === 'overlapping other furniture') movableIds.add(it.id);
   }
   syncLayer(); syncOwn(); refresh();
-  return { footprints, solids,
+  const stateOfApproved = (it) => ({ id: it.id, level: it.level, asset: it.asset, x: it.position[0], z: it.position[2], rot: it.rotation_deg || 0, y: it.position[1], sx: it.scale_x || 1, group: it.group });
+  const api2 = { footprints, solids,
+    /** Where Option 2 puts the approved pieces: { id: { at, turn } | { gone } }; a piece that was swapped is gone (its stand-in is drawn here). */
+    changes: () => (view !== 'option2' ? {} : Object.fromEntries(changedIds().map((id) => { const s = stateOf(id), it = byId.get(id); if (!s) return [id, { gone: true }]; const at = [s.x, s.y, s.z], turn = s.rot; if (s.asset === it.asset) return [id, { at, turn }]; if (!isChoice(s.asset)) return [id, { gone: true }];
+      const a = assets[s.asset], old = bbOf(it.asset); return [id, { gone: true, stand: { id: s.asset.slice(PREFIX.length), key: `${s.asset}|${JSON.stringify(s.tint)}`, at, turn, tint: s.tint, holds: HOLDS.has(a.kind), dy: a.bb.h - old.h - old.y0, half: [a.dims[0] / 2000, a.dims[1] / 2000] } }]; }))),
+    listeners, undo, steps: () => steps.length, offers, mayMove, stateOf, roomName, labelOf, remove: () => { if (selected && stateOf(selected)) remove(); }, isFixed: (id) => !!fixedKind(id), box: bbOf, hangs: (id) => { const it = byId.get(id), bb = bbOf(it.asset); return it.position[1] - levelY(it.level) > 0.4 && bb.maxZ - bb.minZ < 0.1; }, approvedOf: (id) => byId.get(id) ?? null, assets, message: () => blocked,
+    root, approvedObject: (id) => { const it = byId.get(id), ext = furn.drawnClone(id); return ext ? ext.obj : procedural(it.asset); },
+    /** What was changed, for a message: ['Sofa in Living room 1: Slim arms, 3 seats (Sage)']. */
+    summary: () => sayFurniture(Object.entries(layout.items).filter(([id]) => byId.has(id)).map(([id, v]) => { const it = byId.get(id), p = v.asset?.startsWith(PREFIX) ? choices?.index.pieces[v.asset.slice(PREFIX.length)] : null; return { what: footprint(stateOfApproved(it))?.name ?? labelOf(it.asset), room: roomName(it.room), gone: !!v.deleted, name: p?.name ?? (v.asset && v.asset !== it.asset ? labelOf(v.asset) : null), colours: p && v.tint ? p.tones.flatMap((t) => t.tones.filter((c) => c[1].toLowerCase() === v.tint[t.finish]).map((c) => c[0])) : [] }; })),
+    /** Count as if this layout were shown, without drawing it (the space check compares the two). */
+    quietly: (v) => { const d = derived; view = v; if (v === 'option2') { derived = quietKeep ?? d; quietKeep = null; } else { quietKeep = d; derived = {}; } },
+    get hold() { return hold; }, set hold(v) { hold = !!v; refresh(); },
+    /** The list of pieces has arrived: what was chosen before is fetched, then shown. */
+    async setChoices(c) { choices = c; Object.assign(assets, c.assets); for (const it of items) if (offers(it.id) && assets[it.asset].category === 'lighting' && it.position[1] - levelY(it.level) < 0.25) movableIds.add(it.id); await api2.fetch(Object.values(layout.items)); syncLayer(); refresh(); invalidate(); },
+    fetch: (list) => Promise.allSettled(list.filter((v) => isChoice(v.asset)).map((v) => choices.load(v.asset.slice(PREFIX.length)))),
+    /** Where a choice would stand instead of a piece: { ok, x, z, rot, reason }. */
+    fit(id, choice) {
+      const it = byId.get(id), k = PREFIX + choice, a = assets[k], s = stateOf(id) ?? { id, level: it.level, asset: it.asset, x: it.position[0], z: it.position[2], rot: it.rotation_deg || 0, y: it.position[1], sx: 1 }, from = bbOf(s.asset), at = lineUp(from, a.bb, [s.x, s.z], s.rot, BACKED.has(a.kind)), to = { ...s, asset: k, sx: 1, tint: null };
+      if (s.y - levelY(s.level) > 0.25) return { ok: a.bb.maxX * 2 <= (from.maxX - from.minX) * 1.3, x: at[0], z: at[1], rot: s.rot, reason: 'too wide for its place' };
+      let why = null; for (const [x, z] of tries(at, s.rot)) { const r = check({ ...to, x, z }, id); if (r.ok) return { ok: true, x, z, rot: s.rot }; why ??= r.reason; } return { ok: false, reason: why };
+    },
+    /** Put a choice in the place of a piece (fetched first, so the change is seen at once). null: the approved piece again, where it stood. */
+    async choose(id, choice, tint = null) {
+      if (choice === null) { const it = byId.get(id), r = check({ ...stateOfApproved(it) }, id); if (!r.ok) { blocked = `the approved piece does not fit back (${r.reason})`; refresh(); return { ok: false, reason: blocked }; } delete layout.items[id]; selected = id; blocked = null; ensureOption(); commit(); return { ok: true }; }
+      const f = api2.fit(id, choice); if (!f.ok) return f; await choices.load(choice); blocked = null; ensureOption(); const t = cleanTint(tint); layout.items[id] = { x: f.x, z: f.z, rot: f.rot, asset: PREFIX + choice, ...(t ? { tint: t } : {}) }; selected = id; commit(); return f;
+    },
+    tint(id, t) { const v = layout.items[id]; if (!v?.asset) return; const c = cleanTint(t), { tint: _t, ...rest } = v; layout.items[id] = { ...rest, ...(c ? { tint: c } : {}) }; commit(); },
+    /** The next quarter turn that fits, else the next eighth. */
+    turn() { if (!selected || !mayMove(selected)) return false; if (isOwn(selected)) { rotate(1); return true; } const s = stateOf(selected); if (!s) return false; for (const d of [90, 180, 270, 45, 135, 225, 315]) { const rot = (((Math.round(s.rot) + d) % 360) + 360) % 360; for (const [x, z] of tries([s.x, s.z], s.rot, 0.3, 0.1)) if (check({ ...s, x, z, rot }, selected).ok) { blocked = null; set(selected, keep(s, { x, z, rot })); commit(); return true; } } blocked = 'there is no room to turn it here'; refresh(); return false; },
+    edits: () => layout.items, setEdits: async (list) => { const r = parseLayout(JSON.stringify({ format: layout.format, items: list }), new Set(byId.keys()), { has: (a) => a in assets || a.startsWith(PREFIX) }); if (r.layout) { layout.items = r.layout.items; view = 'option2'; if (choices) await api2.fetch(Object.values(layout.items)); commit(); } },
     get editing() { return editing; }, get view() { return view; }, get layout() { return layout; }, get selected() { return selected; },
     movable: () => [...movableIds], catalogue: () => catalogue.map((a) => a.id),
     update: updateVisibility,
@@ -444,4 +497,5 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
       addOwn, checkOwn: (k, x, z, rot) => { const o = layout.own[k]; return o ? ownCheck({ ...o, x: x ?? o.x, z: z ?? o.z, rot: rot ?? o.rot }, k) : null; }, moveOwn: (k, x, z) => { const o = layout.own[k]; if (o) { layout.own[k] = ownItem({ ...o, x, z }); commit(); } return ownState[k] ? { ok: ownState[k].ok, reason: ownState[k].reason } : null; },
     },
   };
+  return api2;
 }

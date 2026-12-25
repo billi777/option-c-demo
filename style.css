@@ -48,13 +48,37 @@ html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); c
   max-width: calc(100vw - 20px); }
 .group { display: flex; gap: 2px; }
 .group[hidden] { display: none; }                       /* a hidden group (no existing model, ADR 0049) must not be shown by its flex rule */
-#more-wrap { position: relative; }
-#more-menu { position: absolute; right: 0; bottom: calc(100% + 14px); width: max-content; max-width: min(420px, calc(100vw - 20px)); max-height: 60vh; overflow: auto;
-  display: flex; flex-wrap: wrap; gap: 4px; padding: 8px; border-radius: 10px; background: rgba(22, 27, 32, 0.97); box-shadow: 0 4px 24px rgba(0, 0, 0, 0.5); z-index: 12; }
-#more-menu[hidden] { display: none; }
+/* ---- the More menu (ADR 0119): five tiles, then one short page. moremenu.js says where it stands; everything here is inside the toolbar's own box */
+#more-menu { position: absolute; right: 0; bottom: calc(100% + 14px); width: min(420px, calc(100vw - 12px)); max-height: 60vh; overflow: auto; overscroll-behavior: contain;
+  padding: 10px; border-radius: 14px; background: rgba(22, 27, 32, 0.97); box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5); z-index: 12; }
+#more-menu[hidden], #more-menu [hidden], #more-menu button:disabled { display: none; }      /* what cannot be used now is not there */
 #toolbar:has(#more-menu:not([hidden])) { z-index: 13; }       /* the open menu sits above the minimap and the other cards */
-#more-menu .group { flex-wrap: wrap; }
-#more-menu button[hidden] { display: none; }
+#more-home, .more-page { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.more-tile { display: grid; grid-template-columns: 34px 1fr; column-gap: 10px; align-content: center; align-items: center; text-align: left; min-height: 68px; padding: 8px 10px; border-radius: 12px; }
+.more-tile svg { width: 30px; height: 30px; color: var(--accent); }
+.more-tile b { font-size: 14.5px; font-weight: 600; line-height: 1.2; }
+.more-tile:last-child:nth-child(odd) { grid-column: 1 / -1; }
+#more-head { display: grid; grid-template-columns: auto 1fr; align-items: center; gap: 12px; margin-bottom: 8px; }
+#more-head h2 { margin: 0; font-size: 15px; }
+#more-back { padding: 0 14px 0 10px; }
+#more-back span { font-size: 20px; line-height: 1; vertical-align: -1px; }
+.more-page > button { min-height: 46px; padding: 6px 12px; border-radius: 10px; text-align: left; font-size: 14px; line-height: 1.2; }
+.more-page > .sw { position: relative; padding-right: 58px; }                               /* on or off: a switch, never a lit button */
+.more-page > .sw.active, .more-page > .sw[aria-pressed="true"] { background: var(--btn); color: var(--fg); font-weight: inherit; }
+.more-page > .sw::before, .more-page > .sw::after { content: ''; position: absolute; top: 50%; transform: translateY(-50%); transition: 0.15s ease; }
+.more-page > .sw::before { right: 10px; width: 38px; height: 22px; border-radius: 11px; background: rgba(255, 255, 255, 0.22); }
+.more-page > .sw::after { right: 28px; width: 18px; height: 18px; border-radius: 50%; background: #fff; }
+.more-page > .sw[aria-pressed="true"]::before { background: var(--accent); }
+.more-page > .sw[aria-pressed="true"]::after { right: 12px; }
+.seg { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(96px, auto) 1fr; align-items: center; gap: 10px; }
+.seg-name { font-size: 13px; color: var(--muted); padding-left: 4px; }
+.seg-row { display: flex; background: rgba(255, 255, 255, 0.06); border-radius: 10px; padding: 3px; }
+.seg-row button { flex: 1 1 auto; min-height: 40px; padding: 0 8px; font-size: 13px; background: none; }
+.seg-row button.active { background: var(--btn-on); }
+@media (max-width: 420px) { .seg { grid-template-columns: 1fr; gap: 4px; } }
+#floors-wrap { display: flex; }
+#floors-btn { display: none; }
+#room-wrap { display: flex; position: relative; }
 @media (min-width: 641px) { #toolbar { max-width: calc(100vw - 440px); } }      /* leave the corners to the minimap and the panels */
 button, select { font: inherit; font-size: 14px; color: var(--fg); background: var(--btn); border: 0;
   border-radius: 7px; min-height: 40px; min-width: 40px; padding: 0 12px; cursor: pointer; }
@@ -199,8 +223,6 @@ body.capture #load-more { display: none; }
 
 @media (max-width: 640px) {
   #toolbar { left: 6px; right: 6px; transform: none; max-width: none; gap: 4px; padding: 6px; }
-  #more-wrap { position: static; }
-  #more-menu { left: 6px; right: 6px; width: auto; max-width: none; }
   button, select { font-size: 13px; padding: 0 8px; }
   select { max-width: 104px; }            /* Go to room + Photos + Lights + Tour + More fit one row at 390 px */
   #help { bottom: auto; top: calc(56px + env(safe-area-inset-top)); }
@@ -445,12 +467,13 @@ body.capture #vr-btn { display: none !important; }
 #pv-open { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Crect x='3' y='5' width='18' height='14' rx='2'/%3E%3Ccircle cx='9' cy='10' r='1.6'/%3E%3Cpath d='M3 17l5-4 4 3 3-2 6 4'/%3E%3C/svg%3E"); }
 #lights-btn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9V16h7v-2.1A6 6 0 0 0 12 3z'/%3E%3C/svg%3E"); }
 #tour-btn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='12' cy='12' r='9'/%3E%3Cpath d='M10 8l6 4-6 4z'/%3E%3C/svg%3E"); }
+#floors-btn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l9 5-9 5-9-5zM3 12.5l9 5 9-5M3 17l9 5 9-5'/%3E%3C/svg%3E"); }
 #more-btn { --ic: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='12' r='1.7' fill='%23000'/%3E%3Ccircle cx='12' cy='12' r='1.7' fill='%23000'/%3E%3Ccircle cx='19' cy='12' r='1.7' fill='%23000'/%3E%3C/svg%3E"); }
 #room { --pin: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23e8ecef' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z'/%3E%3Ccircle cx='12' cy='9.5' r='2.5'/%3E%3C/svg%3E"); }
 
 :is(#mode-orbit, #mode-walk, #pv-open, #lights-btn, #tour-btn, #more-btn) { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px;
   min-width: 52px; min-height: 46px; padding: 0 6px; font-size: 10.5px; line-height: 1; }
-:is(#mode-orbit, #mode-walk, #pv-open, #lights-btn, #tour-btn, #more-btn)::before { content: ''; width: 20px; height: 20px; background: currentColor;
+:is(#mode-orbit, #mode-walk, #pv-open, #lights-btn, #tour-btn, #more-btn, #floors-btn)::before { content: ''; width: 20px; height: 20px; background: currentColor;
   -webkit-mask: var(--ic) center / contain no-repeat; mask: var(--ic) center / contain no-repeat; }
 #levels button { min-width: 38px; min-height: 46px; padding: 0 6px; font-size: 12px; }
 #toolbar { flex-wrap: nowrap; gap: 4px; padding: 6px 8px; align-items: stretch; }
@@ -469,13 +492,20 @@ body.capture #tb-restore, body.capture .tb-tab { display: none !important; }
 #more-wrap, #main-actions { display: flex; }
 @media (min-width: 641px) { #toolbar { max-width: calc(100vw - 20px); } }
 @media (min-width: 1101px) { #toolbar { max-width: calc(100vw - 440px); } }
-@media (max-width: 640px) {
-  :is(#mode-orbit, #mode-walk, #pv-open, #lights-btn, #tour-btn, #more-btn) { font-size: 0; min-width: 34px; min-height: 40px; padding: 0 4px; gap: 0; }
-  #levels button { min-width: 29px; min-height: 40px; padding: 0 3px; font-size: 12px; }
-  #toolbar { gap: 2px; padding: 4px; justify-content: space-between; }
-  #room { width: 40px; min-height: 40px; padding: 0; font-size: 0; background-position: center; background-size: 18px 18px; -webkit-appearance: none; appearance: none; }
-  #levels, #toolbar .group { gap: 1px; }
-}
+/* narrow (or simply full): every button takes an equal share, so the row always fits; the floors wait behind one button (moremenu.js sets tb-compact) */
+.tb-compact #toolbar { left: max(6px, env(safe-area-inset-left)); right: max(6px, env(safe-area-inset-right)); transform: none; max-width: none; gap: 2px; padding: 4px; }
+.tb-compact #toolbar > *, .tb-compact #toolbar .group > button, .tb-compact #more-wrap > button, .tb-compact #floors-wrap > button { flex: 1 1 0; min-width: 0; }
+.tb-compact #toolbar > .tb-tab { flex: none; min-width: 40px; }
+.tb-compact #toolbar > .group { flex-grow: 2; gap: 2px; }
+.tb-compact :is(#mode-orbit, #mode-walk, #pv-open, #lights-btn, #tour-btn, #more-btn, #floors-btn) { font-size: 10px; min-height: 46px; padding: 0 1px; gap: 3px; }
+.tb-compact #floors-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.tb-compact #room { width: 100%; min-width: 0; min-height: 46px; padding: 0; font-size: 0; background-position: center 7px; background-size: 20px 20px; -webkit-appearance: none; appearance: none; }
+.tb-compact #room-wrap::after { content: 'Rooms'; position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-size: 10px; line-height: 1; pointer-events: none; }
+.tb-compact #levels { display: none; }
+.tb-compact.floors-open #levels { display: flex; flex-direction: column-reverse; gap: 4px; position: absolute; left: 6px; bottom: calc(100% + 14px); padding: 8px; border-radius: 14px; background: rgba(22, 27, 32, 0.97); box-shadow: 0 6px 30px rgba(0, 0, 0, 0.5); }
+.tb-compact #levels button { flex: none; min-width: 176px; min-height: 46px; padding: 0 14px; text-align: left; font-size: 14px; }
+.tb-compact #levels button::after { content: attr(data-name); margin-left: 10px; }
+.tb-compact.floors-open #toolbar { z-index: 13; }
 /* phones and tablets: the corner furniture takes less room so the house fills the screen (ADR 0058) */
 @media (max-width: 1100px), (pointer: coarse) {
   #panel.collapsed { padding: 3px; border-radius: 8px; }
@@ -619,3 +649,20 @@ body.rec-portrait { background: #0d1013; }
 /* bottom-left cards never cover the information panel: they end 10 px below it and scroll inside (ui.js sets --panel-bottom) */
 :is(#sun-card, #lt-card, #measure-card, #layout-card, #el-card, #cost-card, #pvw-card) {
   max-height: max(200px, calc(100dvh - var(--hud-gap, 70px) - 6px - var(--panel-bottom, 0px) - 10px)); overflow-y: auto; }
+/* ---- tap a piece, choose another (ADR 0122): a strip that slides up from the bottom while furniture is being changed */
+#pick-strip { position: fixed; left: 50%; bottom: 0; z-index: 14; width: min(920px, 100vw); transform: translateX(-50%); box-sizing: border-box; padding: 10px 14px calc(10px + env(safe-area-inset-bottom)); border-radius: 18px 18px 0 0; background: rgba(22, 27, 32, 0.96); box-shadow: 0 -6px 30px rgba(0, 0, 0, 0.45); font-size: 14px; }
+#pick-strip.up { animation: ps-up .24s ease-out; } @keyframes ps-up { from { transform: translate(-50%, 100%); } } @media (prefers-reduced-motion: reduce) { #pick-strip.up { animation: none; } }
+#pick-strip [hidden], #pick-strip[hidden] { display: none; }
+#ps-head { display: flex; align-items: center; gap: 8px; min-height: 40px; } #ps-name { font-size: 15.5px; } #ps-room { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } #ps-head button { flex: none; min-height: 40px; } #ps-done { background: #f0a63a; color: #1a1a1a; font-weight: 600; min-width: 64px; }
+#ps-row { display: flex; gap: 10px; overflow-x: auto; overscroll-behavior: contain; scroll-snap-type: x proximity; padding: 8px 2px 6px; scrollbar-width: thin; -webkit-overflow-scrolling: touch; }
+.ps-tile { flex: 0 0 132px; scroll-snap-align: center; display: grid; gap: 1px; padding: 4px 4px 7px; border-radius: 12px; background: var(--btn); text-align: left; border: 2px solid transparent; } .ps-tile.on { border-color: #f0a63a; }
+.ps-pic { display: block; height: 88px; border-radius: 8px; background: #cfcac1 center / cover no-repeat; } .ps-tile b { font-size: 13px; font-weight: 600; padding: 5px 5px 0; line-height: 1.2; } .ps-tile small { font-size: 12px; opacity: .75; padding: 0 5px; }
+.ps-tile.wait .ps-pic { opacity: .45; animation: ps-wait 1s ease-in-out infinite alternate; } @keyframes ps-wait { to { opacity: .85; } }
+.ps-kind, .ps-no { flex: none; align-self: center; max-width: 84px; font-size: 12.5px; opacity: .8; line-height: 1.3; }
+#ps-dots { display: flex; flex-wrap: wrap; gap: 6px 18px; padding: 4px 2px; max-height: 108px; overflow: auto; } .ps-tones { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ps-dot { width: 34px; height: 34px; min-width: 34px; min-height: 34px; padding: 0; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .35); } .ps-dot.on { border-color: #fff; box-shadow: 0 0 0 2px #f0a63a; }
+#ps-acts { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 6px; } #ps-acts button { flex: 1 1 auto; min-height: 42px; } #ps-acts button:disabled { opacity: .4; } #ps-acts button.on { background: #f0a63a; color: #1a1a1a; }
+#ps-note { margin: 8px 2px 2px; color: #ffd08a; }
+body.picking :is(#layout-card, #tool-bar, #toolbar, #hud-br, #walk-hint) { display: none !important; } body.capture #pick-strip { display: none; }
+@media (max-width: 640px) { #pick-strip { padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); } .ps-tile { flex-basis: 112px; } .ps-pic { height: 72px; } #ps-acts { gap: 5px; flex-wrap: nowrap; } #ps-acts button { padding: 0 6px; font-size: 13px; flex: 1 1 0; } #ps-back { flex: 1.5 1 0 !important; line-height: 1.1; } #ps-room { display: none; } #ps-name { flex: 1 1 auto; } #ps-dots { flex-wrap: nowrap; overflow-x: auto; } .ps-tones { flex-wrap: nowrap; } }
+@media (max-height: 480px) { .ps-pic { height: 52px; } #ps-head { min-height: 34px; } #pick-strip { padding-top: 4px; } }
