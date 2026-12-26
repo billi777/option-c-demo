@@ -8,13 +8,14 @@ import { corners, rotXZ, checkPlacement, doorRects, overlapDepth, pointInPoly, a
   ownItem, ownList, ownBox, ownName, OWN_MAX, roomOn, mayGo } from './layout-math.js';
 import { PREFIX, offered, lineUp, tries, ride, cleanTint, sayFurniture, HOLDS, BACKED } from './choices-math.js';
 import { firstHit } from './roomplan.js';
+import { choose as chooseWall, cleanWalls, sayWalls } from './wallpaint-math.js';
 
 const $ = (id) => document.getElementById(id);
 const MODE_GROUPS = { off: [], essential: ['essential'], furnished: ['essential', 'furnished'], styled: ['essential', 'furnished', 'styled'] };
 const NAME = 'Option 2';
 
 export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, furn, mats, getMode, setToolActive, requestRender, invalidate, storage = deviceStorage(),
-  getCutLevel = () => null, walls = () => [], drawn = () => false, drawnStamp = () => '', pickDrawn = () => null, builtIn = () => false, roomNow = () => null, stand = () => null, setCarrying = () => {}, bar = null, touch = false, onDrawn = () => {} }) {
+  getCutLevel = () => null, walls = () => [], drawn = () => false, drawnStamp = () => '', pickDrawn = () => null, builtIn = () => false, roomNow = () => null, stand = () => null, setCarrying = () => {}, bar = null, touch = false, onDrawn = () => {}, paint = null, clipY = () => null }) {
   const btn = $('layout-btn'), card = $('layout-card');
   if (!btn || !card || !furn || !furn.items?.length) { if (btn) btn.hidden = true; return null; }
   const items = furn.items, assets = furn.assets, byId = new Map(items.map((i) => [i.id, i]));
@@ -27,7 +28,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   const isChoice = (a) => typeof a === 'string' && a.startsWith(PREFIX), here = (a) => (isChoice(a) ? (choices?.get(a.slice(PREFIX.length)) ? a : null) : a);      // a chosen piece counts once it is fetched; until then the approved one stands
   let layout = newLayout(NAME, meta), view = 'approved', editing = false, selected = null, blocked = null, dirtyKey = '';
   try { const t = storage?.getItem(key); if (t) { const r = parseLayout(t, new Set(byId.keys()), { has: (a) => a in assets || a.startsWith(PREFIX) }); if (r.layout) layout = r.layout; } } catch { /* storage blocked: Option 2 simply is not remembered */ }
-  layout.own = ownList(layout.own);
+  layout.own = ownList(layout.own); layout.walls = cleanWalls(layout.walls, paint?.sides ?? []); let wall = null;      // the picked wall (ADR 0123): { side, at: [x, y, z] }; a piece or a wall is picked, never both
   const save = () => { try { storage?.setItem(key, JSON.stringify(layout)); } catch { /* private mode */ } };
 
   // ---- geometry helpers: footprints from the library assets' own geometry (the approved placement is the source of truth)
@@ -155,7 +156,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     }
     furn.setSuppressed(view === 'option2' ? changedIds() : []);
     root.visible = view === 'option2';
-    visKey = '';
+    paint?.show(view === 'option2' ? layout.walls : {}); visKey = '';
   };
   let visKey = '', ownDeps = '', ownVisKey = '', ownRev = 0;
   let lastMode = null;
@@ -264,9 +265,9 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   };
   let cardOpen = false;
   // every change can be taken back, one after the other
-  const steps = [], shot = () => JSON.stringify([layout.items, layout.own]); let last = shot(); const STEPS = 40;
+  const steps = [], shot = () => JSON.stringify([layout.items, layout.own, layout.walls]); let last = shot(); const STEPS = 40;
   const commit = () => { const now = shot(); if (now !== last) { steps.push(last); if (steps.length > STEPS) steps.shift(); last = now; } save(); syncLayer(); syncOwn(); refresh(); invalidate(); for (const f of listeners) f(); };
-  const undo = () => { if (!steps.length) return false; const [i, o] = JSON.parse(steps.pop()); layout.items = i; layout.own = ownList(o); last = shot(); blocked = null; if (view !== 'option2') view = 'option2'; commit(); return true; };
+  const undo = () => { if (!steps.length) return false; const [i, o, w] = JSON.parse(steps.pop()); layout.items = i; layout.own = ownList(o); layout.walls = w ?? {}; last = shot(); blocked = null; if (view !== 'option2') view = 'option2'; commit(); return true; };
 
   // ---- picking and dragging: above the open floor, or what the walker sees
   const ray = new THREE.Raycaster(); ray.layers.enableAll();
@@ -294,6 +295,11 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     }
     return best;
   };
+  /** The wall under the pointer: what is seen first must be a painted wall. */
+  const pickWall = (e) => {
+    if (!paint) return null; setRay(e); const top = clipY() ?? Infinity, h = ray.intersectObjects(walls(), false).find((x) => x.point.y < top && (!x.object.material?.visible || x.object.material.visible)); if (!h || h.object.userData.surface !== 'interior_wall' || !h.face) return null;
+    const n = h.face.normal.clone().transformDirection(h.object.matrixWorld); if (n.dot(ray.ray.direction) > 0) n.negate(); if (Math.abs(n.y) > 0.3) return null; const side = paint.at(h.point, n); return side ? { side, at: h.point.toArray() } : null;
+  };
   let drag = null, tap = null, hold = false;      // hold: the Move button is on, a drag anywhere moves the picked piece
   const mayMove = (id) => isOwn(id) || movableIds.has(id), offers = (id) => !!choices && !!byId.get(id) && offered(choices.index, byId.get(id).asset).length > 0, fixedKind = (id) => (choices && ['kitchen', 'bathroom', 'sanitary'].includes(assets[byId.get(id)?.asset]?.category) ? id : null);
   const mayPick = (id) => movableIds.has(id) || offers(id) || !!fixedKind(id), pickable = () => [...movableIds, ...(choices ? items.filter((i) => !movableIds.has(i.id) && (offers(i.id) || fixedKind(i.id))).map((i) => i.id) : [])];
@@ -302,12 +308,11 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   canvas.addEventListener('pointerdown', (e) => {
     if (!editing || e.button > 0) return; const walking = getMode() === 'walk';
     const id = hold && selected && mayMove(selected) && stateOf(selected) ? selected : pickItem(e);
-    if (!id && walking) { tap = { x: e.clientX, y: e.clientY }; return; }      // a drag looks round and keeps the piece picked; a click on nothing lets go of it
-    if (!id) { if (selected) { selected = null; blocked = null; refresh(); for (const f of listeners) f(); } return; }
+    if (!id) { tap = { x: e.clientX, y: e.clientY }; return; }      // a drag looks round and keeps what is picked; a click takes the wall there, or lets go
     e.stopImmediatePropagation();
     if (view !== 'option2' && !isOwn(id)) return;
     const s = stateOf(id);
-    selected = id; blocked = null; for (const f of listeners) f(); if (!mayMove(id)) { refresh(); return; }
+    selected = id; wall = null; blocked = null; for (const f of listeners) f(); if (!mayMove(id)) { refresh(); return; }
     plane.constant = -s.y; const foot = walking ? footOf(s) : null; if (walking && !foot) { refresh(); return; }
     setRay(e);
     if (!walking && !ray.ray.intersectPlane(plane, hit)) return;
@@ -335,7 +340,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     refresh();
   });
   const endDrag = () => { if (!drag) return; const was = drag.moved; drag = null; setCarrying(false); orbit.enabled = getMode() === 'orbit'; if (was) commit(); else refresh(); };
-  canvas.addEventListener('pointerup', (e) => { if (tap && editing && selected && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 6) { selected = null; blocked = null; refresh(); for (const f of listeners) f(); } tap = null; endDrag(); }); canvas.addEventListener('pointercancel', endDrag);
+  canvas.addEventListener('pointerup', (e) => { if (tap && editing && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < (touch ? 12 : 6)) { const w = pickWall(e); if (w || selected || wall) { selected = null; wall = w; blocked = null; refresh(); for (const f of listeners) f(); } } tap = null; endDrag(); }); canvas.addEventListener('pointercancel', endDrag);
   const syncLayerLight = () => { syncLayer(); };       // while dragging: the layer follows (no save until the drop)
 
   const ensureOption = () => { if (view !== 'option2') { view = 'option2'; syncLayer(); } };
@@ -379,7 +384,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
       const it = byId.get(id), s = { ...stateOf(id), x: v.x, z: v.z, rot: v.rot, asset: v.asset ?? it.asset };
       if (check(s, id).ok) layout.items[id] = v; else skipped++;
     }
-    layout.name = r.layout.name;
+    layout.name = r.layout.name; layout.walls = cleanWalls(r.layout.walls, paint?.sides ?? []);
     selected = null; blocked = null; commit();
     q$('#lo-msg').textContent = `Imported ${layoutChanges(layout)} change${layoutChanges(layout) === 1 ? '' : 's'}${skipped ? `; ${skipped} ignored (unknown piece, or it would not fit)` : ''}.`;
     return { ...r, skipped, prev, prevView };
@@ -427,7 +432,7 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
   };
   const setEditing = (on) => {
     editing = on; setToolActive(on);
-    if (on) { ensureOption(); cardOpen = true; } else { hold = false; selected = null; blocked = null; tap = null; if (drag) { drag = null; setCarrying(false); } orbit.enabled = getMode() === 'orbit'; }
+    if (on) { ensureOption(); cardOpen = true; } else { hold = false; selected = null; wall = null; blocked = null; tap = null; if (drag) { drag = null; setCarrying(false); } orbit.enabled = getMode() === 'orbit'; }
     refresh(); invalidate(); for (const f of listeners) f();
   };
   q$('#lo-edit').onclick = () => setEditing(!editing);
@@ -450,10 +455,14 @@ export function setupLayout({ THREE, scene, camera, canvas, orbit, manifest, fur
     /** Where Option 2 puts the approved pieces: { id: { at, turn } | { gone } }; a piece that was swapped is gone (its stand-in is drawn here). */
     changes: () => (view !== 'option2' ? {} : Object.fromEntries(changedIds().map((id) => { const s = stateOf(id), it = byId.get(id); if (!s) return [id, { gone: true }]; const at = [s.x, s.y, s.z], turn = s.rot; if (s.asset === it.asset) return [id, { at, turn }]; if (!isChoice(s.asset)) return [id, { gone: true }];
       const a = assets[s.asset], old = bbOf(it.asset); return [id, { gone: true, stand: { id: s.asset.slice(PREFIX.length), key: `${s.asset}|${JSON.stringify(s.tint)}`, at, turn, tint: s.tint, holds: HOLDS.has(a.kind), dy: a.bb.h - old.h - old.y0, half: [a.dims[0] / 2000, a.dims[1] / 2000] } }]; }))),
+    /** The picked wall, the walls' own colours, and choosing one (null: as approved). was: the choices to start from, when a choice is only being looked at in another form. */
+    get wall() { return wall; }, walls: () => ({ ...layout.walls }), pickWall: (clientX, clientY) => pickWall({ clientX, clientY }), selectWall(w) { wall = w; selected = null; blocked = null; refresh(); for (const f of listeners) f(); },
+    paintWall(side, whole, what, was = layout.walls) { layout.walls = chooseWall(was, side, whole, what); ensureOption(); commit(); },
+    setWalls(w) { layout.walls = cleanWalls(w, paint?.sides ?? []); view = 'option2'; commit(); }, clearWalls() { if (!Object.keys(layout.walls).length) return; layout.walls = {}; commit(); },
     listeners, undo, steps: () => steps.length, offers, mayMove, stateOf, roomName, labelOf, remove: () => { if (selected && stateOf(selected)) remove(); }, isFixed: (id) => !!fixedKind(id), box: bbOf, hangs: (id) => { const it = byId.get(id), bb = bbOf(it.asset); return it.position[1] - levelY(it.level) > 0.4 && bb.maxZ - bb.minZ < 0.1; }, approvedOf: (id) => byId.get(id) ?? null, assets, message: () => blocked,
     root, approvedObject: (id) => { const it = byId.get(id), ext = furn.drawnClone(id); return ext ? ext.obj : procedural(it.asset); },
     /** What was changed, for a message: ['Sofa in Living room 1: Slim arms, 3 seats (Sage)']. */
-    summary: () => sayFurniture(Object.entries(layout.items).filter(([id]) => byId.has(id)).map(([id, v]) => { const it = byId.get(id), p = v.asset?.startsWith(PREFIX) ? choices?.index.pieces[v.asset.slice(PREFIX.length)] : null; return { what: footprint(stateOfApproved(it))?.name ?? labelOf(it.asset), room: roomName(it.room), gone: !!v.deleted, name: p?.name ?? (v.asset && v.asset !== it.asset ? labelOf(v.asset) : null), colours: p && v.tint ? p.tones.flatMap((t) => t.tones.filter((c) => c[1].toLowerCase() === v.tint[t.finish]).map((c) => c[0])) : [] }; })),
+    summary: () => [...sayWalls(layout.walls, paint?.sides ?? [], paint?.openings?.() ?? [], roomName), ...sayFurniture(Object.entries(layout.items).filter(([id]) => byId.has(id)).map(([id, v]) => { const it = byId.get(id), p = v.asset?.startsWith(PREFIX) ? choices?.index.pieces[v.asset.slice(PREFIX.length)] : null; return { what: footprint(stateOfApproved(it))?.name ?? labelOf(it.asset), room: roomName(it.room), gone: !!v.deleted, name: p?.name ?? (v.asset && v.asset !== it.asset ? labelOf(v.asset) : null), colours: p && v.tint ? p.tones.flatMap((t) => t.tones.filter((c) => c[1].toLowerCase() === v.tint[t.finish]).map((c) => c[0])) : [] }; }))],
     /** Count as if this layout were shown, without drawing it (the space check compares the two). */
     quietly: (v) => { const d = derived; view = v; if (v === 'option2') { derived = quietKeep ?? d; quietKeep = null; } else { quietKeep = d; derived = {}; } },
     get hold() { return hold; }, set hold(v) { hold = !!v; refresh(); },

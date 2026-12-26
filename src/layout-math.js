@@ -1,5 +1,6 @@
 // Furniture layout maths (ADR 0052). Pure (no DOM, no Three.js): footprints, collisions, placement rules and the Option 2 file format.
 // Everything is in the viewer's frame: x, z in metres on the floor plane, rotation about the vertical axis in degrees (as Three.js rotation.y).
+import { cleanWalls } from './wallpaint-math.js';
 export const FORMAT = 'dsg-layout/1';
 export const STEP_DEG = 15;
 const DEG = Math.PI / 180;
@@ -85,7 +86,7 @@ export const itemMovable = (it, assets) => assetMovable(assets?.[it.asset]) && (
 
 // ---- Option 2 file
 /** layout: { format, name, model: {title, state}, items: { id: { x, z, rot, asset?, deleted? } }, own: [own item] (ADR 0079) } */
-export function newLayout(name, model) { return { format: FORMAT, name, model, items: {}, own: [] }; }
+export function newLayout(name, model) { return { format: FORMAT, name, model, items: {}, own: [], walls: {} }; }
 export function parseLayout(text, knownIds = null, knownAssets = null) {
   let doc; try { doc = JSON.parse(text); } catch { return { error: 'This is not a layout file (it is not valid JSON).' }; }
   if (!doc || doc.format !== FORMAT || typeof doc.items !== 'object' || doc.items === null) return { error: 'This is not a Digital Showhome layout file.' };
@@ -96,11 +97,11 @@ export function parseLayout(text, knownIds = null, knownAssets = null) {
     if (bad) { ignored.push(id); continue; }
     items[id] = v.deleted === true ? { deleted: true } : { x: Math.round(v.x * 1000) / 1000, z: Math.round(v.z * 1000) / 1000, rot: ((Math.round(v.rot) % 360) + 360) % 360, ...(v.asset ? { asset: v.asset } : {}), ...(tintOf(v.tint) ?? {}) };
   }
-  return { layout: { format: FORMAT, name: typeof doc.name === 'string' && doc.name ? doc.name.slice(0, 60) : 'Option 2', model: doc.model ?? null, items, own: ownList(doc.own) }, ignored };
+  return { layout: { format: FORMAT, name: typeof doc.name === 'string' && doc.name ? doc.name.slice(0, 60) : 'Option 2', model: doc.model ?? null, items, own: ownList(doc.own), walls: cleanWalls(doc.walls) }, ignored };
 }
 /** Colours chosen for a piece (ADR 0122): { finish: '#rrggbb' }, only well-formed ones. */
 const tintOf = (t) => { const e = t && typeof t === 'object' ? Object.entries(t).filter(([k, v]) => /^\w{1,40}$/.test(k) && /^#[0-9a-f]{6}$/i.test(v)).slice(0, 6) : []; return e.length ? { tint: Object.fromEntries(e) } : null; };
-export const layoutChanges = (layout) => Object.keys(layout?.items ?? {}).length;
+export const layoutChanges = (layout) => Object.keys(layout?.items ?? {}).length + Object.keys(layout?.walls ?? {}).length;
 export const stepRot = (deg, dir) => ((Math.round(deg / STEP_DEG) * STEP_DEG + dir * STEP_DEG) % 360 + 360) % 360;
 /** The storage key for a property's saved layout: its title and state only (no address or personal data). */
 export const storageKey = (model) => `dsg-layout:${model?.title ?? 'house'}:${model?.state ?? 'proposed'}`;

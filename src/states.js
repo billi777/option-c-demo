@@ -4,17 +4,18 @@
 //   current view carried across (the share-link parameters), so the camera, floor and lighting stay where they were. It only appears when
 //   the other model exists: the manifest says so (`other_states`, written by the local server and the publish packager), so a property with no
 //   existing model shows nothing and makes no request that could fail.
-//   The highlight is a soft amber tint over the parts that are new in the Proposed model, as one merged mesh per floor, built when it is switched on.
+//   The highlight is a soft amber tint over the parts that are new in the Proposed model, as one merged mesh per floor, built when it is switched on. It is never on by itself (a visitor did not know why the
+//   walls were yellow): only its button turns it on, a label says what the yellow is and turns it off, and so does every Reset. The old address parameter hl=1 does nothing any more.
 import { encodeView } from './sharelink.js';
 
 const $ = (id) => document.getElementById(id);
 
 /** Address of the other state's page with the current view: pure, so it is Node-testable. */
-export function otherStateUrl({ origin, pathname, search, state, view, highlight = false, otherManifest = 'model-existing/viewer.json' }) {
+export function otherStateUrl({ origin, pathname, search, state, view, otherManifest = 'model-existing/viewer.json' }) {
   const p = new URLSearchParams(encodeView(view, search));
   p.delete('hl'); p.delete('el');                                                        // a socket plan belongs to one model
   if (state === 'proposed') { p.set('manifest', otherManifest); p.set('pv', '0'); }       // the other model: no photos that belong to this one
-  else { p.delete('manifest'); p.delete('pv'); if (highlight) p.set('hl', '1'); }
+  else { p.delete('manifest'); p.delete('pv'); }
   return `${origin}${pathname}?${p.toString().replace(/%2C/g, ',').replace(/%2F/g, '/')}`;
 }
 
@@ -26,9 +27,9 @@ export async function setupStateToggle({ manifest, getView, navigate = (u) => { 
   grp.hidden = false;
   bEx.classList.toggle('active', manifest.state === 'existing');
   bPr.classList.toggle('active', manifest.state === 'proposed');
-  const go = (highlight) => navigate(otherStateUrl({ origin: location.origin, pathname: location.pathname, search: location.search, state: manifest.state, view: getView(), highlight, otherManifest: other }));
-  bEx.onclick = () => { if (manifest.state !== 'existing') go(false); };
-  bPr.onclick = () => { if (manifest.state !== 'proposed') go(true); };       // arriving in Proposed from Existing: new work highlighted (switchable)
+  const go = () => navigate(otherStateUrl({ origin: location.origin, pathname: location.pathname, search: location.search, state: manifest.state, view: getView(), otherManifest: other }));
+  bEx.onclick = () => { if (manifest.state !== 'existing') go(); };
+  bPr.onclick = () => { if (manifest.state !== 'proposed') go(); };
   return { available: true, go };
 }
 

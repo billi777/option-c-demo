@@ -2,6 +2,7 @@
 // stone you can come close to, and light worked out for every fitting apart, so the presets and the sliders mix it at once. The sun, its shadow and all reflections stay
 // live. The ordinary room is still there underneath and comes back with one switch, and by itself when a piece is moved, the room is emptied or a floor is opened.
 import * as THREE from 'three';
+import { PARS as WALL_PARS, useAt as wallColour } from './wallpaint.js';
 import { unpack } from './roomshapes.js';
 import { LAYER } from './roommirror.js';
 import { lampCentres, shadeGlow } from './floorreflect.js';
@@ -61,7 +62,7 @@ export const unpackBeside = (blob, head) => new Promise((done, fail) => {
 const frame = () => new Promise((r) => { let hit = false; const go = () => { if (!hit) { hit = true; r(); } }; requestAnimationFrame(go); setTimeout(go, 60); });      // a page in the background draws no frames
 
 /** shared: a Map kept by whoever loads several rooms: a cloth or wood picture is fetched and held once for all of them. */
-export async function createRoomset({ url, room, renderer, scene, light, leds, mats, manifest, furn, meshes, small = false, leavesHidden = () => false, fits = () => true, shared = new Map(), onShown = null, choiceOf = () => null }) {
+export async function createRoomset({ url, room, renderer, scene, light, leds, mats, manifest, furn, meshes, small = false, leavesHidden = () => false, fits = () => true, shared = new Map(), onShown = null, choiceOf = () => null, paint = null }) {
   let stamp = ''; const get = async (f) => { const r = await fetch(new URL(f.startsWith(room) ? f + stamp : f, url)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
   const told = await (await get(`${room}.json`)).text(); { let h = 5381; for (let i = 0; i < told.length; i++) h = (h * 33 ^ told.charCodeAt(i)) >>> 0; stamp = `?v=${h.toString(36)}`; }      // the files that belong to this list, never older ones a browser has kept
   const doc = JSON.parse(told), shapes = small ? doc.shapes_small : doc.shapes; let bytes = 0;
@@ -127,14 +128,15 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
     const m = new THREE.MeshStandardMaterial({ name: `room:${name}`, color: 0xffffff, roughness: kind === 'metal' ? Math.max(0.5, spec.rough ?? 0.5) : spec.rough ?? 0.8, metalness: kind === 'metal' ? 1 : 0, envMap: env.texture, side: thin || kind === 'leaf' ? THREE.DoubleSide : THREE.FrontSide });
     if (spec.picked?.map) m.userData.picked = true;
     const own = { uRsCol: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uRsTex: { value: pic?.map ?? null }, uRsNor: { value: pic?.normal ?? null }, uRsTile: { value: e?.tile_m ?? 1 }, uRsLiftBy: { value: LIFT_SHARE[spec.surface] ?? (kind === 'shade' || kind === 'bulb' ? 0 : TUNE.liftrest ?? 0.5) }, uRsSlab: { value: spec.slab_m ?? 0.6 }, uRsGloss: { value: spec.gloss ?? 1 }, uRsDeep: { value: { cloth: 1, velvet: 0.9, curtain: 0.8, shade: 0.6, wood: 0.8, leaf: 1, thing: 1, paint: 0.8 }[kind] ?? 0.9 }, uRsFuzz: { value: { cloth: 0.35, velvet: 1.5, curtain: 0.15 }[kind] ?? 0 }, uRsShine: { value: { cloth: 0.35, velvet: 0.3, curtain: 0.2, shade: 0.2, paper: 0.4, paint: 0.7, leaf: 0.8, metal: 1.7 }[kind] ?? 1 } };
+    const walls = kind === 'paint' && !!paint; if (walls) Object.assign(own, paint.room(spec.surface === 'interior_wall'));      // a wall may have a colour of its own (ADR 0123)
     if (spec.picked) Object.assign(own, { uRsLight: { value: spec.picked.light }, uRsLeanOn: { value: 0 }, uRsTex: { value: spec.picked.map ?? null }, uRsNor: { value: spec.picked.normal ?? null }, uRsTile: { value: 1 } });
     if (name.startsWith('surface:')) { m.polygonOffset = true; m.polygonOffsetFactor = name === 'surface:floor' ? -1 : 0; m.polygonOffsetUnits = -4; }      // by slope only where the floor of the house has that too: a stair tread seen edge-on came right through the wall before it
     m.userData = { roomset: name, spec, own, mean: e?.mean ?? null, finish: spec.finish };
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u, own);
       s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nattribute vec2 aLight; attribute float aThru; varying vec3 vRsP, vRsN; varying vec2 vRsUv, vRsL; varying float vRsT;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvRsP = (modelMatrix * vec4(position, 1.0)).xyz; vRsN = mat3(modelMatrix) * normal; vRsUv = uv; vRsL = aLight; vRsT = aThru;');
-      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}`)
-        .replace('#include <map_fragment>', `vec3 rsN = normalize(vRsN) * (gl_FrontFacing ? 1.0 : -1.0), rsM = rsN, rsC = uRsCol; float rsJoint = 0.0; { ${SURFACE[how]} } diffuseColor.rgb = rsC;
+      s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}${walls ? WALL_PARS : ''}`)
+        .replace('#include <map_fragment>', `vec3 rsN = normalize(vRsN) * (gl_FrontFacing ? 1.0 : -1.0), rsM = rsN, rsC = uRsCol; float rsJoint = 0.0; { ${SURFACE[how]} } ${walls ? wallColour('rsC', 'vRsP', 'rsN', 'normalize(vRsP - cameraPosition)') : ''} diffuseColor.rgb = rsC;
           vec3 rsE = texture2D(uRsLight, vRsL).rgb; if (uRsLeanOn > 0.5) { vec3 l = texture2D(uRsLean, vRsL).rgb; rsFrame(rsN, vRsL); float up = max(0.35, dot(rsM, rsN)); rsE *= clamp(1.0 + (l.r * dot(rsM, rsT) + l.g * dot(rsM, rsB)) / (max(l.b, 1e-6) * up), ${kind === 'paint' ? '0.965, 1.035' : '0.2, 2.4'}); } vec3 rsV = normalize(cameraPosition - vRsP);`)
         .replace('#include <normal_fragment_maps>', 'normal = normalize((viewMatrix * vec4(rsM, 0.0)).xyz);')
         .replace('#include <lights_fragment_begin>', only(THREE.ShaderChunk.lights_fragment_begin) + `\n${kind === 'curtain' || kind === 'shade' ? 'reflectedLight.directDiffuse = reflectedLight.directSpecular = vec3(0.0);' : 'reflectedLight.directDiffuse *= uRsGain; reflectedLight.directSpecular *= uRsGain;'}`)
@@ -185,7 +187,7 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
   const col = new THREE.Color(), SHOWN = doc.shown ?? {}, chosen = new Map(); for (const o of meshes) { const s = o.userData.surface; if (s && (o.userData.dsg?.id?.startsWith(`${room}.`) || !chosen.has(s))) chosen.set(s, o); }
   const tint = () => {
     for (const m of made) { const { spec, own, mean } = m.userData; if (spec.picked) continue; let id = spec.finish; if (spec.surface) id = chosen.get(spec.surface)?.userData.finish ?? chosen.get(spec.surface)?.material?.userData?.finish ?? spec.finish; const f = F[id];
-      if (spec.kind === 'leaf' || spec.kind === 'thing') { own.uRsCol.value.set(1, 1, 1); continue; } col.set(mats?.recolour?.get(id) ?? spec.color ?? SHOWN[id] ?? f?.color ?? '#888888'); const c = [col.r, col.g, col.b].map((x, i) => (mean ? Math.min(3, x / Math.max(0.02, mean[i])) : x)); own.uRsCol.value.set(...c); if (m.metalness) m.color.set(0xffffff);
+      if (spec.kind === 'leaf' || spec.kind === 'thing') { own.uRsCol.value.set(1, 1, 1); continue; } col.set(mats?.recolour?.get(id) ?? spec.color ?? SHOWN[id] ?? f?.color ?? '#888888'); const c = [col.r, col.g, col.b].map((x, i) => (mean ? Math.min(3, x / Math.max(0.02, mean[i])) : x)); own.uRsCol.value.set(...c); own.uWpBase?.value.set(col.r, col.g, col.b); if (m.metalness) m.color.set(0xffffff);
       if (spec.surface === 'floor') state.floorFits = id === spec.finish; }
   };
 
@@ -232,6 +234,8 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
     ready() { relightJob ??= import('./relight.js').then((R) => R.createRelight({ url, doc, renderer, quiet, meshes: parts.map((p) => ({ geometry: p.geometry })), size: px, leanSize: doc.size >> 1, small, image })).then((r) => { relight = r; state.dirty = true; light.requestRender(300); return r; }); return relightJob; },
     /** Show the detailed room, or the ordinary one. */
     set(on) { if (on === state.on) return; state.on = on; group.visible = on; if (onShown) onShown(); else furn.setReplaced(on ? doc.items : null); state.dirty = true; light.invalidate(); light.requestRender(300); },
+    /** A wall has another colour: the picture taken all round is taken anew. */
+    relook() { if (state.on && face < 0) { face = 0; rounds = 1; api.settled = false; light.requestRender(400); } },
     /** Before a frame: is the room as it was made, and has its light changed? */
     update(camera) {
       const now = performance.now(); if (now - state.last > 150 || state.dirty) { state.last = now; const want = api.wanted && fits(); if (want !== state.on) api.set(want); if (state.on) { tint(); const hide = leavesHidden(); for (const o of group.children) { const s = o.material.userData.spec.surface; if (s === 'internal_door' || s === 'ironmongery') o.visible = !hide; else if (s === 'floor') o.visible = state.floorFits; } } }

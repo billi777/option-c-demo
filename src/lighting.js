@@ -196,12 +196,13 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
     const at = pos.clone();
     probe.dirty = false;                          // a change during the capture sets it again and a new capture follows
     const face = (i, env, intensity) => {
+      if (!ctl.real?.on) ctl.asApproved?.(true);      // the light a room throws back is that of its approved walls: a visitor's colour must not tint its doors (ADR 0123)
       const keep = [scene.environment, scene.environmentIntensity, hemi.intensity];
       scene.environment = env;
       scene.environmentIntensity = intensity;
       hemi.intensity = 0;
       renderer.setRenderTarget(probe.rt, i);
-      renderer.render(scene, probe.cam.children[i]);
+      renderer.render(scene, probe.cam.children[i]); ctl.asApproved?.(false);
       renderer.setRenderTarget(null);
       [scene.environment, scene.environmentIntensity, hemi.intensity] = keep;
     };

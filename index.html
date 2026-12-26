@@ -37,6 +37,7 @@
   <link rel="modulepreload" href="src/photoview-ui.js">
   <link rel="modulepreload" href="src/batch.js">
   <link rel="modulepreload" href="src/sharelink.js">
+  <link rel="modulepreload" href="src/wallpaint.js">
   <link rel="modulepreload" href="src/measure.js">
   <link rel="modulepreload" href="src/floorplan.js">
   <link rel="modulepreload" href="src/states.js">
@@ -94,6 +95,7 @@
   <link rel="modulepreload" href="src/dollhouse.js">
   <link rel="modulepreload" href="src/layout-math.js">
   <link rel="modulepreload" href="src/choices-math.js">
+  <link rel="modulepreload" href="src/wallpaint-math.js">
   <link rel="modulepreload" href="src/measure-math.js">
   <link rel="modulepreload" href="src/pdf.js">
   <link rel="modulepreload" href="src/sunpath.js">
@@ -227,7 +229,8 @@
         <div id="more-head" hidden><button id="more-back" type="button" title="Back to all tools"><span aria-hidden="true">&#8249;</span> Back</button><h2 id="more-title"></h2></div>
         <div class="more-page" data-page="change" role="group" aria-label="Change it" hidden>
           <button id="layout-btn" title="Move, rotate, swap or remove furniture as a separate Option 2, in Drone or while walking">Furniture</button>
-          <button id="design-toggle" title="Design preview: finishes, furniture, quality">Colours and finishes</button>
+          <button id="design-toggle" title="Floors, wall colour of the whole house, kitchen, fabrics">Colours and floors</button>
+          <button id="walls-btn" title="Tap a wall and give it a colour of its own: this wall or the whole room" hidden>Wall colours</button>
           <button id="el-btn" title="Electrics: plan sockets, switches, lights, TV points and radiators (planning aid only)" hidden>Electrics</button>
           <button id="partition-toggle" class="sw" title="Show or hide the glass partition (proposed design option)" hidden>Glass partition</button>
           <button id="doors-toggle" class="sw" title="Show or hide the internal door leaves" hidden>Internal doors</button>
@@ -484,7 +487,8 @@
     <div class="pvw-actions"><button id="lo-reset" title="Empty Option 2 and show the approved layout again">Reset to approved layout</button><button id="lo-export">Export</button><button id="lo-import">Import</button></div>
     <input id="lo-file" type="file" accept="application/json,.json" hidden>
   </section>
-  <section id="pick-strip" hidden aria-label="Change the furniture">
+  <div id="nw-label" role="status" hidden><i aria-hidden="true"></i><span>New parts shown in yellow</span><button id="nw-off" type="button">Off</button></div>
+  <section id="pick-strip" hidden aria-label="Change furniture and walls">
     <div id="ps-head"><b id="ps-name"></b><span id="ps-room" class="muted"></span><button id="ps-approved" title="Show the approved layout; your changes are kept">Approved layout</button><button id="ps-done" class="primary">Done</button></div>
     <div id="ps-row" role="listbox" aria-label="Pieces to choose from"></div>
     <div id="ps-dots" aria-label="Colours"></div>

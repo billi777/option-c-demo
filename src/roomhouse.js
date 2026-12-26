@@ -45,6 +45,7 @@ export async function createRoomHouse(ctx) {
     pick(ray, known = () => true) { const list = [], by = new Map(); for (const r of rooms.values()) if (r.state.on) for (const p of r.standing()) { list.push(p); by.set(p.id, p); } const h = firstHit(ray.origin.toArray(), ray.direction.toArray(), list); while (h && !known(h.id)) { h.id = by.get(h.id)?.on ?? null; if (!h.id) return null; } return h; },
     /** Fetch a room now (a test, or a view that jumps there). */
     async open(id) { while (busy) await busy; if (!rooms.has(id) && index.rooms.includes(id)) { busy = load(id).catch((e) => missed(id, e)); await busy; busy = null; } return rooms.get(id) ?? null; },
+    relook() { for (const r of rooms.values()) r.relook(); },
     get mean() { return cur.state.mean; },
     /** Before a frame: which rooms are wanted, and is each as it should be? */
     update(camera, dt = 0.016) {
