@@ -16,6 +16,7 @@ import { meanLuminance, roomLightLimit } from './roomlight.js';
 import { createSky } from './sky.js';
 import { sway } from './noise.js';
 import { calm } from './a11y.js';
+import { acesFilmic } from './film.js';
 
 export const TIER_OF = { mobile: 'performance', performance: 'performance', desktop: 'high', high: 'high', realistic: 'high' };
 export const LEGACY_ID = { performance: 'mobile', high: 'desktop' };
@@ -33,12 +34,6 @@ const AO_SCALE = TUNE.aoscale ?? 0.5, AO_SAMPLES = TUNE.aosamples ?? 8, MSAA = T
 const AO_WHILE_MOVING = TUNE.aomove ?? 0;   // 0: while the camera moves High draws without AO (full frame rate), AO at rest
 const REST_MS = 120;          // the camera has to be still this long before the full-quality frame is drawn
 const SETTLE_MS = 400;        // after a content change keep drawing (and refreshing shadows) this long: swaps and loads are async
-/** three.js's ACES film curve for one colour (linear in, linear out), so a backdrop can be cleared to what the curve would make of it. */
-export function acesFilmic([r, g, b], exposure) {
-  const k = exposure / 0.6, m = (M, v) => M.map((q) => q[0] * v[0] + q[1] * v[1] + q[2] * v[2]);
-  const c = m([[0.59719, 0.35458, 0.04823], [0.076, 0.90834, 0.01566], [0.0284, 0.13383, 0.83777]], [r * k, g * k, b * k]).map((v) => (v * (v + 0.0245786) - 0.000090537) / (v * (0.983729 * v + 0.432951) + 0.238081));
-  return m([[1.60475, -0.53108, -0.07367], [-0.10208, 1.10813, -0.00605], [-0.00327, -0.07276, 1.07602]], c).map((v) => Math.min(1, Math.max(0, v)));
-}
 const asShown = new THREE.Color();
 let LOOK = {};   // the property's owner-preferred look (viewer-config defaults.look, ADR 0038): exposure, sun, hemi, probe, colours
 const SETTINGS = {
@@ -312,6 +307,8 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
     real: null,
     /** Realistic has its corners shaded already: the screen-space shading keeps only the smallest gaps, without dark rims round lamps and curtains. */
     realLook(on) { if (!aoPass) return; const mt = ctl.real?.meter; if (mt) { if (!composer.passes.includes(mt)) composer.insertPass(mt, composer.passes.indexOf(bloomPass)); mt.enabled = on; } const sp = ctl.real?.still?.pass; if (sp && !composer.passes.includes(sp)) composer.insertPass(sp, composer.passes.indexOf(bloomPass)); aoPass.updateGtaoMaterial(on ? { radius: 0.14, distanceExponent: 1.4, thickness: 0.35, scale: 1.0, samples: AO_SAMPLES } : { radius: 0.5, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: AO_SAMPLES }); aoPass.blendIntensity = on ? 0.45 : TUNE.ao ?? LOOK.ao ?? 0.9; if (!on) { renderer.toneMappingExposure = exposure(); ctl.setBloom(bloomStrength); probe.dirty = true; if (night || tier === 'performance' || !probe.env || !probe.inside) useSky(); else applyProbe(); } },
+    /** The exposure by day of the ordinary picture; null in Realistic. */
+    filmExposure: () => (ctl.real?.on ? null : SETTINGS[tier].exposure),
     outsideExposure() { return night ? 1.0 : SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight)) * skyNow().out * dusk() * (skyNow() === EVENING_SKY ? 1.35 : 1); },
     sun, hemi, probe,
     get quality() { return quality; },          // legacy id: 'mobile' | 'desktop'

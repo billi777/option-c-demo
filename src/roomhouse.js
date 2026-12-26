@@ -6,9 +6,9 @@ import { createRoomset } from './roomset.js';
 import { createFloorMirror } from './roommirror.js';
 import { carry, doorsOf, firstHit, nextTo, plan, seenFrom } from './roomplan.js';
 
-/** ctx: what createRoomset needs, and { index, where(): the room of the camera or null, inside(p): is this point inside the house, outside(): may the made-up street be shown, groundY, onFirst(house) }. */
+/** ctx: what createRoomset needs, and { index, where(): the room of the camera or null, inside(p): is this point inside the house, onStairs(p): someone on the stairs: { room, other } or null, outside(): may the made-up street be shown, groundY, onFirst(house) }. */
 export async function createRoomHouse(ctx) {
-  const { index, renderer, scene, light, leds, furn, url, manifest, small } = ctx, shared = new Map(), rooms = new Map(), next = nextTo(manifest, index.rooms), doors = doorsOf(manifest, index.rooms), KEEP = small ? 3 : 6;
+  const { index, renderer, scene, light, leds, furn, url, manifest, small } = ctx, shared = new Map(), rooms = new Map(), next = nextTo(manifest, index.rooms), doors = doorsOf(manifest, index.rooms), KEEP = small ? 3 : 7;
   const cc = new THREE.Color(), quiet = (fn) => { const rt = renderer.getRenderTarget(), auto = renderer.shadowMap.autoUpdate, need = renderer.shadowMap.needsUpdate, clear = renderer.autoClear; renderer.shadowMap.autoUpdate = false; renderer.shadowMap.needsUpdate = false; fn(); renderer.setRenderTarget(rt); renderer.shadowMap.autoUpdate = auto; renderer.shadowMap.needsUpdate = need; renderer.autoClear = clear; };
   const empty = (rt) => { renderer.getClearColor(cc); const a = renderer.getClearAlpha(); renderer.setRenderTarget(rt); renderer.setClearColor(0x000000, 0); renderer.clear(); renderer.setClearColor(cc, a); };
   const mirror = createFloorMirror({ renderer, scene, light, leds, quiet, empty });
@@ -50,7 +50,7 @@ export async function createRoomHouse(ctx) {
     /** Before a frame: which rooms are wanted, and is each as it should be? */
     update(camera, dt = 0.016) {
       const now = performance.now(), here = ctx.where(); if (here && rooms.has(here) && cur !== rooms.get(here)) cur = rooms.get(here); if (here) used.set(here, now);
-      if (now - last > 250 && !busy && wanted) { last = now; const p = plan({ here, loaded: [...rooms.keys()], used, next, seen: here ? seenFrom(doors, here, camera.position.x, camera.position.z) : [], all: index.rooms, failed, keep: KEEP, now }); if (p.drop) drop(p.drop); if (p.load) { busy = load(p.load).catch((e) => missed(p.load, e)).then(() => { busy = null; light.requestRender(400); }); }
+      if (now - last > 250 && !busy && wanted) { last = now; const p = plan({ here, ahead: ctx.onStairs?.(camera.position)?.other ?? null, loaded: [...rooms.keys()], used, next, seen: here ? seenFrom(doors, here, camera.position.x, camera.position.z) : [], all: index.rooms, failed, keep: KEEP, now }); if (p.drop) drop(p.drop); if (p.load) { busy = load(p.load).catch((e) => missed(p.load, e)).then(() => { busy = null; light.requestRender(400); }); }
         if (!p.load && cur?.settled) for (const r of rooms.values()) if (r !== cur && r.sleep()) break; }
       indoors = ctx.inside(camera.position); let lids = false; for (const r of rooms.values()) lids = r.lid(indoors) || lids; if (lids) { light.invalidate(); light.requestRender(100); }
       for (const r of rooms.values()) r.update(camera);

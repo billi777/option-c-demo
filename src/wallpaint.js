@@ -3,11 +3,9 @@
 // wall (doors, skirting, sockets, frames) has other materials and never looks; the other side of the wall faces the other way and finds its own number. Slats are drawn as grooves with real depth INTO the wall, with
 // the sizes of the house's own slatted walls (22 x 28 mm, one every 50 mm): so a socket, a picture or the skirting stays where it is, in front of them.
 import * as THREE from 'three';
-import { COLOURS, CELL, REACH, WAYS, codeOf, planOf, shownOn, sideAt, sidesOf, stamp } from './wallpaint-math.js';
+import { asSeen, COLOURS, CELL, REACH, WAYS, codeOf, planOf, shownOn, sideAt, sidesOf, stamp } from './wallpaint-math.js';
 
 export const MOST_LEVELS = 4;
-/** A colour as it has to be painted to look like its swatch on a wall: the picture's film curve makes dark colours darker and stronger, so they are lifted a little; light ones stay as they are. Linear [r, g, b]. */
-export const asSeen = (hex) => [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255, v = c + 0.12 * (1 - c) ** 3; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
 const f3 = (x) => x.toFixed(4);
 export const PARS = /* glsl */`
 uniform highp sampler2DArray uWpMap; uniform vec4 uWpAt; uniform float uWpMine; uniform vec3 uWpBase; uniform int uWpLay[${MOST_LEVELS * WAYS}]; uniform float uWpFfl[${MOST_LEVELS}]; uniform vec3 uWpCol[${COLOURS.length}];
@@ -40,7 +38,7 @@ export function createWallPaint({ manifest, requestRender = () => {} }) {
   const visual = manifest.visual ?? {}, wall = new Set([visual.surfaces?.interior_wall, ...(visual.options ?? []).filter((o) => o.target?.surface === 'interior_wall').flatMap((o) => o.choices)].filter((id) => visual.finishes?.[id]?.family === 'paint'));
   const picture = (data, w, h, d) => { const t = new THREE.DataArrayTexture(data, w, h, d); Object.assign(t, { format: THREE.RedFormat, type: THREE.UnsignedByteType, minFilter: THREE.NearestFilter, magFilter: THREE.NearestFilter, unpackAlignment: 1, needsUpdate: true }); return t; };
   const u = { uWpMap: { value: picture(new Uint8Array(1), 1, 1, 1) }, uWpAt: { value: new THREE.Vector4(0, 0, 1 / CELL, 0) }, uWpLay: { value: new Array(MOST_LEVELS * WAYS).fill(-1) }, uWpFfl: { value: Array.from({ length: MOST_LEVELS }, (_, i) => levels[i]?.ffl_m ?? 1e6) }, uWpCol: { value: COLOURS.map((c) => new THREE.Vector3(...asSeen(c.hex))) } };
-  let plan = null, now = {}, key = '{}'; const last = new Map();
+  let plan = null, now = {}, key = '{}', film = null; const last = new Map();
   const own = (hex) => { const k = new THREE.Color(hex); return { uWpMine: { value: 1 }, uWpBase: { value: new THREE.Vector3(k.r, k.g, k.b) } }; };
   return {
     sides, wall, uniforms: u, listeners: new Set(), get now() { return now; }, get memory() { return plan?.data.length ?? 0; },
@@ -61,6 +59,8 @@ export function createWallPaint({ manifest, requestRender = () => {} }) {
     room: (isWall) => ({ ...u, uWpMine: { value: isWall ? 1 : 0 }, uWpBase: { value: new THREE.Vector3(0.5, 0.5, 0.5) } }),
     /** While the light of a room is captured, or measured for the exposure, the walls are the approved ones. Returns whether any wall is painted at all. */
     asApproved(yes) { const any = !!plan && Object.keys(now).length > 0; u.uWpAt.value.w = !yes && any ? 1 : 0; return any; },
+    /** The exposure of the picture as it is made now, null in Realistic and in detailed rooms: the colours are mixed for it. */
+    filmed(exposure) { if (exposure === film) return; film = exposure; COLOURS.forEach((c, i) => u.uWpCol.value[i].set(...asSeen(c.hex, film))); if (Object.keys(now).length) requestRender(300); },
     /** Show these choices (wallpaint-math.js); nothing: the approved walls, to the dot. */
     show(walls) {
       const k = JSON.stringify(walls ?? {}); if (k === key) return false; key = k; now = walls ?? {}; const any = Object.keys(now).length > 0;

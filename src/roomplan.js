@@ -1,11 +1,24 @@
 // Which detailed rooms to fetch and which to let go (ADR 0121). Pure, tested without a browser.
 import { roomOn } from './layout-math.js';
 
-/** Which room below and which above every flight of stairs joins: [[below, above, places on it]]. */
-function stairsOf(manifest) {
-  const out = [], levels = manifest.minimap?.levels ?? {}, order = (manifest.levels ?? []).map((l) => l.id); for (let i = 0; i + 1 < order.length; i++) for (const s of levels[order[i]]?.stairs ?? []) { const c = [0, 1].map((k) => s.rect.reduce((a, p) => a + p[k], 0) / s.rect.length), a = roomOn(levels[order[i]].rooms, ...c), up = levels[order[i + 1]]?.rooms ?? []; const b = roomOn(up, ...c) ?? s.rect.map((p) => roomOn(up, ...p)).find(Boolean); if (a && b) out.push([a, b, [c, ...s.rect, ...s.rect.map((p, i) => [0, 1].map((k) => (p[k] + s.rect[(i + 1) % s.rect.length][k]) / 2))]]); }
+/** Every flight of stairs: { below, above, places, start, end, lo, hi }. below and above: the rooms at its foot and its head. */
+export function flightsOf(manifest) {
+  const out = [], levels = manifest.minimap?.levels ?? {}, order = manifest.levels ?? [];
+  for (let i = 0; i + 1 < order.length; i++) for (const s of levels[order[i].id]?.stairs ?? []) {
+    const f = (manifest.stairs ?? []).find((q) => q.id && q.id === s.id), low = levels[order[i].id].rooms, up = levels[order[i + 1].id]?.rooms ?? [], c = [0, 1].map((k) => s.rect.reduce((a, p) => a + p[k], 0) / s.rect.length), off = (p, d, k) => [p[0] + (d?.[0] ?? 0) * k, p[2] + (d?.[2] ?? 0) * k];
+    const round = roomOn(up, ...c) ?? s.rect.map((p) => roomOn(up, ...p)).find(Boolean), below = (f && roomOn(low, ...off(f.start, f.start_dir, -0.3))) ?? roomOn(low, ...c), above = (f && roomOn(up, ...off(f.end, f.end_dir, 0.3))) ?? round; if (!below || !above) continue;
+    out.push({ below, above, places: [c, ...s.rect, ...s.rect.map((p, i) => [0, 1].map((k) => (p[k] + s.rect[(i + 1) % s.rect.length][k]) / 2))], start: f?.start ?? null, end: f?.end ?? null, lo: order[i].ffl_m, hi: order[i + 1].ffl_m, rect: s.rect });
+  }
   return out;
 }
+/** The room of someone on the stairs, whose eye is at p: over a flight there is no floor of a room. { room: the one at the nearer end, other: the one at the far end } or null. eye: how high above the tread. */
+export function roomOnStairs(flights, p, eye = 1.6) {
+  let best = null; for (const f of flights) { if (!f.start || !f.end) continue; const x = f.rect.map((q) => q[0]), z = f.rect.map((q) => q[1]), e = 0.12; if (p.x < Math.min(...x) - e || p.x > Math.max(...x) + e || p.z < Math.min(...z) - e || p.z > Math.max(...z) + e) continue;
+    const dx = f.end[0] - f.start[0], dz = f.end[2] - f.start[2], t = Math.min(1, Math.max(0, ((p.x - f.start[0]) * dx + (p.z - f.start[2]) * dz) / (dx * dx + dz * dz || 1))), off = Math.abs(p.y - eye - f.lo - t * (f.hi - f.lo)); if (off < 0.9 && (!best || off < best.off)) best = { off, room: t < 0.5 ? f.below : f.above, other: t < 0.5 ? f.above : f.below }; }
+  return best && { room: best.room, other: best.other };
+}
+/** Which rooms the stairs join: [[below, above, places on them]]. */
+const stairsOf = (manifest) => flightsOf(manifest).map((f) => [f.below, f.above, f.places]);
 /** Every door and opening from the side of each room it joins: { id: [{ to, x, z, nx, nz, half }] }; stairs are { to, stairs: places on them }. */
 export function doorsOf(manifest, ids) {
   const out = Object.fromEntries(ids.map((id) => [id, []])), levels = manifest.minimap?.levels ?? {};
@@ -27,11 +40,11 @@ export function nextTo(manifest, ids) {
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].filter((x) => x in out)]));
 }
 /**
- * What to do next: { load, drop }, one of each at most. The room the visitor is in comes first, then the rooms next to it, nearest neighbours in the order of the plan, and last what can be seen (`seen`) through two doors.
+ * What to do next: { load, drop }, one of each at most. The room the visitor is in comes first, then, on the stairs, the one they lead to (`ahead`), then the rooms next to it, nearest neighbours in the order of the plan, and last what can be seen (`seen`) through two doors.
  * A room is let go when more than `keep` are held, the one longest out of reach first; never the room of the visitor or one next to it (unless there are too many of those).
  */
-export function plan({ here, loaded, used, next, all, seen = [], failed = new Set(), keep = 6, now = 0, rest = 4000 }) {
-  const known = here && all.includes(here), want = known ? [here, ...(next[here] ?? []), ...seen].slice(0, keep) : [], load = want.find((id) => !loaded.includes(id) && !failed.has(id)) ?? null;
+export function plan({ here, loaded, used, next, all, seen = [], ahead = null, failed = new Set(), keep = 6, now = 0, rest = 4000 }) {
+  const known = here && all.includes(here), want = known ? [...new Set([here, ...(ahead && all.includes(ahead) ? [ahead] : []), ...(next[here] ?? []), ...seen])].slice(0, keep) : [], load = want.find((id) => !loaded.includes(id) && !failed.has(id)) ?? null;
   const spare = loaded.filter((id) => !want.includes(id)).sort((a, b) => (used.get(a) ?? 0) - (used.get(b) ?? 0)), over = loaded.length + (load ? 1 : 0) > keep;
   return { load, drop: over && spare.length && now - (used.get(spare[0]) ?? 0) > (load ? 0 : rest) ? spare[0] : null };
 }

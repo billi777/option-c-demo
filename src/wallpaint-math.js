@@ -3,6 +3,7 @@
 // origin (metres, along that direction), runs: [[from, to]] along the wall. The key holds the room, deg and off in centimetres, so a link still fits after the house was built anew.
 
 /** Our own colours, with plain names. dark: the tick and the edge of the swatch are drawn light. */
+import { acesFilmic } from './film.js';
 export const PAINTS = [
   { group: 'Whites', list: [['white', 'Plain white', '#f4f3ef'], ['cream', 'Cream', '#ede3cf'], ['shell', 'Shell white', '#ecdfd5']] },
   { group: 'Greiges', list: [['stone', 'Pale stone', '#d8cdbc'], ['mushroom', 'Mushroom', '#b8aa99'], ['sand', 'Sand brown', '#a18c74']] },
@@ -19,6 +20,16 @@ export const colourOf = (id) => BY_ID.get(id) ?? null;
 export const nameOf = (id) => (id === SLATS ? SLATS_NAME : id === AS_IS ? 'As approved' : BY_ID.get(id)?.name ?? null);
 /** The number a colour has in the picture the graphics card reads: 0 as approved, 1.. the colours, 255 slats. */
 export const codeOf = (id) => (id === SLATS ? 255 : COLOURS.findIndex((c) => c.id === id) + 1);
+
+const linear = (hex) => [1, 3, 5].map((i) => { const v = parseInt(hex.slice(i, i + 2), 16) / 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+const LIT = 0.256, PALE = 0.8;         // the light on a wall in an ordinary lit room, measured, and how much of it a pale approved wall gives back
+/** A colour as it has to be painted to look like its swatch on a wall: the picture's film curve makes dark colours darker and stronger, the more so in a house with a low exposure. So the curve is worked backwards: the
+ *  paint that comes out as much darker than a pale wall as the swatch is. exposure: of the picture; null: Realistic (a curve and a meter of its own) and the detailed rooms (brighter light): there dark colours are lifted a little. Linear [r, g, b]. */
+export function asSeen(hex, exposure = null) {
+  if (exposure === null) return [1, 3, 5].map((i) => { const c = parseInt(hex.slice(i, i + 2), 16) / 255, v = c + 0.12 * (1 - c) ** 3; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
+  const film = (c) => acesFilmic(c.map((x) => x * LIT), exposure), pale = film([PALE, PALE, PALE])[1] / PALE, want = linear(hex).map((x) => x * pale); let a = linear(hex);
+  for (let n = 0; n < 60; n++) { const out = film(a); a = a.map((x, i) => Math.min(1, Math.max(0.0005, x * (want[i] / Math.max(1e-5, out[i])) ** 0.6))); } return a;
+}
 
 const near = (a, b) => { const d = Math.abs(((a - b) % 360 + 540) % 360 - 180); return d; };
 const LINE = { deg: 1.5, off: 0.015 };

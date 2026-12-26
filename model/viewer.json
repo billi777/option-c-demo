@@ -36540,6 +36540,11 @@
   "items": [
    {
     "date": "2026-12-26",
+    "see": "room:FF-R06",
+    "text": "The stairs up to the loft are now well lit in the evening too."
+   },
+   {
+    "date": "2026-12-26",
     "see": "room:GF-R05",
     "text": "Tap a wall to change its colour: this wall or the whole room, or timber slats. More > Change it > Wall colours."
    },

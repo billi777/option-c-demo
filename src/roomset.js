@@ -62,7 +62,7 @@ export const unpackBeside = (blob, head) => new Promise((done, fail) => {
 const frame = () => new Promise((r) => { let hit = false; const go = () => { if (!hit) { hit = true; r(); } }; requestAnimationFrame(go); setTimeout(go, 60); });      // a page in the background draws no frames
 
 /** shared: a Map kept by whoever loads several rooms: a cloth or wood picture is fetched and held once for all of them. */
-export async function createRoomset({ url, room, renderer, scene, light, leds, mats, manifest, furn, meshes, small = false, leavesHidden = () => false, fits = () => true, shared = new Map(), onShown = null, choiceOf = () => null, paint = null }) {
+export async function createRoomset({ url, room, renderer, scene, light, leds, mats, manifest, furn, meshes, small = false, leavesHidden = () => false, fits = () => true, shared = new Map(), onShown = null, choiceOf = () => null, paint = null, onStairs = () => null }) {
   let stamp = ''; const get = async (f) => { const r = await fetch(new URL(f.startsWith(room) ? f + stamp : f, url)); if (!r.ok) throw new Error(`${f}: ${r.status}`); return r; };
   const told = await (await get(`${room}.json`)).text(); { let h = 5381; for (let i = 0; i < told.length; i++) h = (h * 33 ^ told.charCodeAt(i)) >>> 0; stamp = `?v=${h.toString(36)}`; }      // the files that belong to this list, never older ones a browser has kept
   const doc = JSON.parse(told), shapes = small ? doc.shapes_small : doc.shapes; let bytes = 0;
@@ -198,7 +198,7 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
   // ---- the polished floor (drawn by roommirror.js)
   const slab = new THREE.Box3(new THREE.Vector3(...doc.box.lo), new THREE.Vector3(doc.box.hi[0], doc.box.lo[1] + 0.02, doc.box.hi[2]));
   const poly = (x, z) => doc.floor.some(([a, b, c]) => { const s = (p, q) => (q[0] - p[0]) * (z - p[1]) - (q[1] - p[1]) * (x - p[0]), d = [s(a, b), s(b, c), s(c, a)]; return d.every((v) => v >= -1e-6) || d.every((v) => v <= 1e-6); });
-  const within = (p) => p.y > doc.box.lo[1] && p.y < doc.box.hi[1] + 0.05 && poly(p.x, p.z);
+  const within = (p) => p.y > doc.box.lo[1] && p.y < doc.box.hi[1] + 0.05 && poly(p.x, p.z) || onStairs(p)?.room === room;      // on the stairs there is no floor of a room underfoot
   const near = (p) => p.y > doc.box.lo[1] && p.y < doc.box.hi[1] + 0.05 && p.x > doc.box.lo[0] - 4 && p.x < doc.box.hi[0] + 4 && p.z > doc.box.lo[2] - 4 && p.z < doc.box.hi[2] + 4;
   const uploads = async () => { for (const l of layers) for (const t of [l.map, l.leanMap]) if (t) { await frame(); quiet(() => renderer.initTexture(t)); } }, wake = async () => { await Promise.all(layers.map(decode)); await uploads(); state.asleep = false; };
   const api = {

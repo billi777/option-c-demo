@@ -1224,9 +1224,9 @@ async function main() {
     const ask = q.get('rooms'); if (ask === '0' || !(ask || defs.rooms) || !leds) return;
     try {
       const base = new URL('rooms/index.json', url), index = await (await fetch(base)).json(); if (index.format !== 'dsg-rooms/1' || !index.rooms.length) return;
-      const { createRoomHouse } = await import('./roomhouse.js'), { createFloorChoice } = await import('./floorreflect.js');
-      const under = (p) => { const lv = m.minimap && indoorsAt(p) ? levelAt(m.levels, p.y - 0.4) : null; return lv && p.y > lv.ffl_m && p.y < lv.ffl_m + 2.9 ? lv : null; }, where = () => { const p = camera.position, lv = under(p); return lv ? roomAt(m.minimap, lv.id, p.x, p.z) ?? null : null; };
-      roomset = await createRoomHouse({ url: base, index, renderer, scene, light, leds, mats, manifest: m, furn, meshes, groundY: ground.position.y, small: touch || light.tier !== 'high', leavesHidden: () => leavesHidden, choiceOf: (id) => choicesCtl?.get(id) ?? null, paint: wallPaint, where, inside: (p) => !!under(p), first: where() ?? index.first,
+      const { createRoomHouse } = await import('./roomhouse.js'), { flightsOf, roomOnStairs } = await import('./roomplan.js'), flights = flightsOf(m), { createFloorChoice } = await import('./floorreflect.js');
+      const under = (p) => { const lv = m.minimap && indoorsAt(p) ? levelAt(m.levels, p.y - 0.4) : null; return lv && p.y > lv.ffl_m && p.y < lv.ffl_m + 2.9 ? lv : null; }, onStairs = (p) => (under(p) ? null : roomOnStairs(flights, p)), where = () => { const p = camera.position, lv = under(p); return lv ? roomAt(m.minimap, lv.id, p.x, p.z) ?? null : onStairs(p)?.room ?? null; };
+      roomset = await createRoomHouse({ url: base, index, renderer, scene, light, leds, mats, manifest: m, furn, meshes, groundY: ground.position.y, small: touch || light.tier !== 'high', leavesHidden: () => leavesHidden, choiceOf: (id) => choicesCtl?.get(id) ?? null, paint: wallPaint, where, inside: (p) => !!under(p) || !!onStairs(p), onStairs, first: where() ?? index.first,
         outside: () => exterior.root.visible && !neighboursCtl?.on,                                    // the real neighbours are never mixed with a street that exists nowhere
         fits: (house, r) => cut === null && !dollhouse && !stagesCtl?.on && !vrCtl?.active && choices.furniture === 'styled' && (!r || r.takes(r.doc.items.filter((id) => furn.isSuppressed(id) || furn.isEmptied(id)))) });
       furnitureNow();
@@ -1514,7 +1514,7 @@ async function main() {
     if (batcher.update()) light.requestRender(100);
     if (leds?.update(camera.position)) light.requestRender();
     if (real) realSync();
-    if (real?.update()) light.invalidate();
+    wallPaint?.filmed(roomset?.on ? null : light.filmExposure()); if (real?.update()) light.invalidate();
     if (real?.expose(camera, dt, dollhouse || cut !== null, roomset?.allow ?? 1)) light.redrawOnly();
     roomset?.update(camera, dt);
     light.covered = !!startMenu?.open && loading.done;               // nothing is drawn behind the start menu
