@@ -128,7 +128,7 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
     if (spec.picked?.map) m.userData.picked = true;
     const own = { uRsCol: { value: new THREE.Vector3(0.5, 0.5, 0.5) }, uRsTex: { value: pic?.map ?? null }, uRsNor: { value: pic?.normal ?? null }, uRsTile: { value: e?.tile_m ?? 1 }, uRsLiftBy: { value: LIFT_SHARE[spec.surface] ?? (kind === 'shade' || kind === 'bulb' ? 0 : TUNE.liftrest ?? 0.5) }, uRsSlab: { value: spec.slab_m ?? 0.6 }, uRsGloss: { value: spec.gloss ?? 1 }, uRsDeep: { value: { cloth: 1, velvet: 0.9, curtain: 0.8, shade: 0.6, wood: 0.8, leaf: 1, thing: 1, paint: 0.8 }[kind] ?? 0.9 }, uRsFuzz: { value: { cloth: 0.35, velvet: 1.5, curtain: 0.15 }[kind] ?? 0 }, uRsShine: { value: { cloth: 0.35, velvet: 0.3, curtain: 0.2, shade: 0.2, paper: 0.4, paint: 0.7, leaf: 0.8, metal: 1.7 }[kind] ?? 1 } };
     if (spec.picked) Object.assign(own, { uRsLight: { value: spec.picked.light }, uRsLeanOn: { value: 0 }, uRsTex: { value: spec.picked.map ?? null }, uRsNor: { value: spec.picked.normal ?? null }, uRsTile: { value: 1 } });
-    if (name.startsWith('surface:')) { m.polygonOffset = true; m.polygonOffsetFactor = -1; m.polygonOffsetUnits = -2; }
+    if (name.startsWith('surface:')) { m.polygonOffset = true; m.polygonOffsetFactor = name === 'surface:floor' ? -1 : 0; m.polygonOffsetUnits = -4; }      // by slope only where the floor of the house has that too: a stair tread seen edge-on came right through the wall before it
     m.userData = { roomset: name, spec, own, mean: e?.mean ?? null, finish: spec.finish };
     m.onBeforeCompile = (s) => {
       Object.assign(s.uniforms, u, own);

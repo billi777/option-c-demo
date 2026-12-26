@@ -36540,6 +36540,11 @@
   "items": [
    {
     "date": "2026-12-26",
+    "see": "room:GF-R05",
+    "text": "Walls and ceilings are cleaner in all four bedrooms, both living rooms and the hall."
+   },
+   {
+    "date": "2026-12-26",
     "see": "room:GF-R01",
     "text": "The dining table is dressed, its corner is brighter in the evening, and the loft and Bedroom 2 have cleaner ceiling lines."
    },
