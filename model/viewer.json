@@ -15604,13 +15604,6 @@
     {
      "creator": "Kuutti Siitonen",
      "licence": "CC0-1.0",
-     "line": "Wooden Bowl 02 by Kuutti Siitonen (CC0 1.0)",
-     "source_url": "https://polyhaven.com/a/wooden_bowl_02",
-     "title": "Wooden Bowl 02"
-    },
-    {
-     "creator": "Kuutti Siitonen",
-     "licence": "CC0-1.0",
      "line": "Wooden Cutting Board by Kuutti Siitonen (CC0 1.0)",
      "source_url": "https://polyhaven.com/a/wooden_cutting_board",
      "title": "Wooden Cutting Board"
@@ -36545,6 +36538,11 @@
  },
  "whats_new": {
   "items": [
+   {
+    "date": "2026-12-26",
+    "see": "room:GF-R01",
+    "text": "The dining table is dressed, its corner is brighter in the evening, and the loft and Bedroom 2 have cleaner ceiling lines."
+   },
    {
     "date": "2026-12-25",
     "see": "room:GF-R01",
