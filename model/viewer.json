@@ -8610,7 +8610,7 @@
  "model": {
   "file": "model.glb",
   "mapping": "glTF (x, y, z) = plan (X, Z, -Y)",
-  "sha256": "4a30d745bfb9bc9058e261409fe1a44fbc4b91698b84ea5222da3158575b86fe",
+  "sha256": "e674913b49ef9461146c56e18ed1da34f8bbbc9922187e40306a4218364b1bf0",
   "units": "m",
   "up_axis": "Y"
  },
@@ -36538,6 +36538,11 @@
  },
  "whats_new": {
   "items": [
+   {
+    "date": "2026-12-26",
+    "see": "room:FF-R08",
+    "text": "The top of the loft stairs and the wall beside the bay in Bedroom 1 are finished more neatly."
+   },
    {
     "date": "2026-12-26",
     "see": "room:FF-R06",
