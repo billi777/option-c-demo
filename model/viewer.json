@@ -36539,6 +36539,11 @@
  "whats_new": {
   "items": [
    {
+    "date": "2026-12-27",
+    "see": "room:GF-R01",
+    "text": "Tap the kitchen to change it: cupboards, worktop, splashback and handles. More > Change it > Kitchen."
+   },
+   {
     "date": "2026-12-26",
     "see": "room:FF-R04",
     "text": "The bathrooms and the utility have finer taps, showers, mirrors and towels, and a more realistic washing machine."

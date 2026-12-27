@@ -1,5 +1,5 @@
 // Which detailed rooms to fetch and which to let go (ADR 0121). Pure, tested without a browser.
-import { roomOn } from './layout-math.js';
+import { pointInPoly, roomOn } from './layout-math.js';
 
 /** Every flight of stairs: { below, above, places, start, end, lo, hi }. below and above: the rooms at its foot and its head. */
 export function flightsOf(manifest) {
@@ -23,6 +23,7 @@ const stairsOf = (manifest) => flightsOf(manifest).map((f) => [f.below, f.above,
 export function doorsOf(manifest, ids) {
   const out = Object.fromEntries(ids.map((id) => [id, []])), levels = manifest.minimap?.levels ?? {};
   for (const o of manifest.openings ?? []) { if (o.type !== 'door' && o.type !== 'opening') continue; const rooms = levels[o.level]?.rooms ?? [], n = o.normal ?? [0, 0, 1], at = (d) => { for (const k of [0.25, 0.45]) { const r = roomOn(rooms, o.center[0] + n[0] * d * k, o.center[2] + n[2] * d * k); if (r) return r; } return null; }, a = at(1), b = at(-1), d = { x: o.center[0], z: o.center[2], nx: n[0], nz: n[2], half: (o.width_m ?? 0.8) / 2 }; if (a && b && a !== b) { out[a]?.push({ ...d, to: b }); out[b]?.push({ ...d, to: a }); } }
+  for (const { a, b, x, z, nx, nz, half } of gapsOf(manifest)) if (!(out[a] ?? out[b] ?? []).some((d) => d.to === (out[a] ? b : a))) { const d = { x, z, nx, nz, half }; out[a]?.push({ ...d, to: b }); out[b]?.push({ ...d, to: a }); }
   for (const [a, b, stairs] of stairsOf(manifest)) { out[a]?.push({ to: b, stairs }); out[b]?.push({ to: a, stairs }); }
   return out;
 }
@@ -32,10 +33,29 @@ export function seenFrom(doors, here, x, z) {
     for (const [px, pz] of b.stairs ?? [-0.9, 0, 0.9].map((k) => [b.x - b.nz * b.half * k, b.z + b.nx * b.half * k])) { const dx = px - x, dz = pz - z, e = (a.x - x) * a.nx + (a.z - z) * a.nz, f = dx * a.nx + dz * a.nz, t = e / f; if (!(t > 0 && t < 1)) continue; const off = (x + dx * t - a.x) * -a.nz + (z + dz * t - a.z) * a.nx; if (Math.abs(off) < a.half) { out.push(b.to); break; } } }
   return out;
 }
+/**
+ * Where two rooms run into each other: no wall stands between them, and the plan draws no opening there either (ADR 0128). [{ level, a, b, x, z, nx, nz, half }], the widest place of each pair.
+ * Only on a level whose walls are known. gap: how far apart the edges of two such rooms may lie; least: narrower than this nobody looks through.
+ */
+export function gapsOf(manifest, { gap = 0.4, least = 0.6, step = 0.1 } = {}) {
+  const best = new Map(), levels = manifest.minimap?.levels ?? {};
+  for (const [level, L] of Object.entries(levels)) { if (!L.walls?.length) continue; const solid = (x, z) => L.walls.some((w) => pointInPoly([x, z], w));
+    for (const r of L.rooms ?? []) for (const t of r.polys ?? []) for (let i = 0; i < t.length; i++) { const p = t[i], q = t[(i + 1) % t.length], len = Math.hypot(q[0] - p[0], q[1] - p[1]); if (len < least) continue; const dx = (q[0] - p[0]) / len, dz = (q[1] - p[1]) / len, m = t.reduce((a, c) => [a[0] + c[0] / t.length, a[1] + c[1] / t.length], [0, 0]), side = (m[0] - p[0]) * -dz + (m[1] - p[1]) * dx > 0 ? -1 : 1, nx = -dz * side, nz = dx * side;
+      let run = null; const n = Math.floor(len / step), done = () => { if (run) { const wide = (run.to - run.from + 1) * step, key = [level, ...[r.id, run.b].sort()].join('|'), mid = (run.from + run.to + 1) / 2 * step; if (wide >= least - 1e-6 && wide / 2 > (best.get(key)?.half ?? 0)) best.set(key, { level, a: r.id, b: run.b, x: p[0] + dx * mid + nx * run.off / 2, z: p[1] + dz * mid + nz * run.off / 2, nx, nz, half: wide / 2 }); } run = null; };
+      for (let k = 0; k < n; k++) { const x = p[0] + dx * (k + 0.5) * step, z = p[1] + dz * (k + 0.5) * step; let b = null, off = 0; for (let d = 0.02; d <= gap && !b; d += 0.04) { const u = x + nx * d, v = z + nz * d; if (solid(u, v)) break; b = roomOn(L.rooms, u, v); off = d; } if (!b || b === r.id) { done(); continue; } if (run && run.b === b) run.to = k; else { done(); run = { b, from: k, to: k, off }; } } done(); } }
+  return [...best.values()];
+}
+/** Windows between two rooms: { id: [ids] }. What lies behind one is fetched last, after the rooms one can walk into. panes: every sheet of glass, { level, x, z, nx, nz }. */
+export function windowsOf(manifest, ids, panes) {
+  const out = Object.fromEntries(ids.map((id) => [id, []])), levels = manifest.minimap?.levels ?? {};
+  for (const o of panes) { const at = (d) => { for (const k of [0.25, 0.45]) { const r = roomOn(levels[o.level]?.rooms, o.x + o.nx * d * k, o.z + o.nz * d * k); if (r) return r; } return null; }, a = at(1), b = at(-1); if (a && b && a !== b && out[a] && out[b] && !out[a].includes(b)) { out[a].push(b); out[b].push(a); } }
+  return out;
+}
 /** Which rooms open into which: through every door and opening of the plan, and up and down the stairs. { id: [ids] } */
 export function nextTo(manifest, ids) {
   const out = Object.fromEntries(ids.map((id) => [id, new Set()])), levels = manifest.minimap?.levels ?? {}, link = (a, b) => { if (a && b && a !== b) { out[a]?.add(b); out[b]?.add(a); } };
   for (const o of manifest.openings ?? []) { if (o.type !== 'door' && o.type !== 'opening') continue; const rooms = levels[o.level]?.rooms ?? [], n = o.normal ?? [0, 0, 1], at = (d) => { for (const k of [0.25, 0.45]) { const r = roomOn(rooms, o.center[0] + n[0] * d * k, o.center[2] + n[2] * d * k); if (r) return r; } return null; }; link(at(1), at(-1)); }
+  for (const { a, b } of gapsOf(manifest)) link(a, b);
   for (const [a, b] of stairsOf(manifest)) link(a, b);
   return Object.fromEntries(Object.entries(out).map(([k, v]) => [k, [...v].filter((x) => x in out)]));
 }

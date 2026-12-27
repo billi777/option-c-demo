@@ -399,7 +399,7 @@ export async function runSelfTest({ viewer, manifest, walk, meshes, camera, walk
       if (kind === 'recolour') {   // furniture colours (ADR 0086): each choice shows its colours, then everything is as it was; no finish or shape changes
         const mine = () => [...mats.cache.values()].filter((x) => opt.choices.some((c) => opt.colors[c][x.userData.finish])).map((x) => [x, x.color.getHex()]);
         const was = mine(), fin = live.map((o) => o.userData.finish).join(); let good = was.length > 0;
-        for (const c of opt.choices) { await viewer.setChoice(opt, c); if (!mine().every(([x]) => x.userData.recoloured === (opt.colors[c][x.userData.finish] ?? null))) good = false; }
+        for (const c of opt.choices) { await viewer.setChoice(opt, c); if (opt.target.recolour === 'kitchen' && viewer.kitchenPaint ? !(viewer.kitchenPaint.now.wall && viewer.kitchenPaint.now.wall === viewer.kitchenPaint.now.base) : !mine().every(([x]) => x.userData.recoloured === (opt.colors[c][x.userData.finish] ?? null))) good = false; }
         await viewer.setChoice(opt, startChoices[opt.id] ?? null);
         const back = was.every(([x, h]) => x.color.getHex() === h) && live.map((o) => o.userData.finish).join() === fin;
         if (!good || !back) optsOk = false;

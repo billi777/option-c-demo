@@ -33,7 +33,7 @@ export function renderDesignPanel(body, options, mats, current, onChange, packs 
     body.appendChild(box);
   }
   for (const opt of options) {
-    const kind = Object.keys(opt.target || {})[0];
+    const kind = Object.keys(opt.target || {})[0]; if (kind === 'recolour' && opt.target.recolour === 'kitchen' && packs?.kitchen) { body.appendChild(packs.kitchen(opt)); continue; }      // chosen in the kitchen itself (ADR 0130)
     const row = document.createElement('label');
     row.className = 'design-row';
     const name = document.createElement('span');

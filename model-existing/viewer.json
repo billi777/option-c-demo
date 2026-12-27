@@ -78,9 +78,12 @@
   },
   "furniture": "styled",
   "lighting_scene": "warm_evening",
+  "plants": true,
   "quality": "desktop",
   "realistic": false,
-  "render_scale": "native"
+  "render_scale": "native",
+  "rooms": false,
+  "swap": false
  },
  "elements": {
   "CB-FF-1": {
@@ -1130,10 +1133,10 @@
     "label": "Ceiling perimeter"
    },
    "stair": {
-    "label": "Stair wall"
+    "label": "Stair wall and steps"
    },
    "tv_wall": {
-    "label": "TV feature wall"
+    "label": "TV feature wall and screen glow"
    }
   },
   "property": "development-property",
@@ -1243,6 +1246,20 @@
    "LR2-SLAT-2",
    "LR2-SLAT-3",
    "LR2-SLAT-4",
+   "K-DL-01",
+   "K-DL-02",
+   "K-DL-03",
+   "K-DL-04",
+   "K-DL-05",
+   "K-DL-06",
+   "K-DL-07",
+   "K-DL-08",
+   "K-DL-09",
+   "K-DL-10",
+   "FF-R01-DL-01",
+   "FF-R01-DL-02",
+   "FF-R01-DL-03",
+   "FF-R01-DL-04",
    "LF-R01-SLAT-1",
    "LF-R01-SLAT-2",
    "LF-R01-SLAT-3",
@@ -1255,10 +1272,6 @@
    "LF-R01-DL-06",
    "LF-R01-DL-07",
    "LF-R01-DL-08",
-   "FF-R01-DL-01",
-   "FF-R01-DL-02",
-   "FF-R01-DL-03",
-   "FF-R01-DL-04",
    "EXT-GABLE-F-L",
    "EXT-GABLE-F-R",
    "EXT-CANOPY",
@@ -1273,27 +1286,12 @@
    "EXT-GABLE-R-R",
    "EXT-EAVE-R",
    "EXT-HEAD-FF-REAR-L",
-   "EXT-HEAD-FF-REAR-R"
+   "EXT-HEAD-FF-REAR-R",
+   "STAIR-STEPS",
+   "LR1-TV-GLOW",
+   "LR2-TV-GLOW"
   ],
   "warnings": [
-   {
-    "code": "empty_group",
-    "id": "@group:tv_wall",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:hall",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:facade",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
    {
     "code": "empty_group",
     "id": "@group:downlights",
@@ -1302,7 +1300,7 @@
    },
    {
     "code": "empty_group",
-    "id": "@group:stair",
+    "id": "@group:tv_wall",
     "message": "group has no LEDs",
     "severity": "warning"
    },
@@ -1314,7 +1312,25 @@
    },
    {
     "code": "empty_group",
+    "id": "@group:facade",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:stair",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
     "id": "@group:accent",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:hall",
     "message": "group has no LEDs",
     "severity": "warning"
    },
@@ -3443,7 +3459,7 @@
  "model": {
   "file": "model.glb",
   "mapping": "glTF (x, y, z) = plan (X, Z, -Y)",
-  "sha256": "94f7f3006aa972cd6eda20f640050397619463da5340ba6a8908a5e7adf14053",
+  "sha256": "08f901bd27fd4c4657f6594c103f7be762853646ae069e2b6568d2729cc48cac",
   "units": "m",
   "up_axis": "Y"
  },
@@ -4824,6 +4840,37 @@
  ],
  "other_states": {
   "proposed": "model/viewer.json"
+ },
+ "photos": {
+  "first": [
+   "pv-site-20261221092253",
+   "pv-site-20261221140514",
+   "cp-lr1-window-day",
+   "cp-lr1-window-evening",
+   "cp-lr1-tv",
+   "cp-hall-rear",
+   "pv-hall-entrance"
+  ],
+  "rooms": [
+   "front",
+   "GF-R04",
+   "GF-R05",
+   "GF-R06",
+   "GF-R01",
+   "GF-R02",
+   "GF-R03",
+   "GF-R07",
+   "FF-R06",
+   "FF-R08",
+   "FF-R01",
+   "FF-R02",
+   "FF-R05",
+   "FF-R04",
+   "LF-R01",
+   "LF-R02",
+   "garden",
+   "OB-GR"
+  ]
  },
  "price_list": "price-list.json",
  "profile": "uk-residential-preliminary",

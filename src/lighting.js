@@ -52,7 +52,7 @@ const EVENING_SKY = { dir: toDir(64, 5), el: 0.6, sun: 0.10, warm: 0.9, sky: 0.4
 export function setupLighting(renderer, scene, camera, box, { shadows = true, look = null, touch = false } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   if (look) {                                  // ADR 0038: per-property look; ?tune= still wins for experiments
-    LOOK = look;
+    LOOK = look; for (const k of ['high', 'performance']) SETTINGS[k].own = SETTINGS[k].exposure;      // what the picture is made for without a look of the house
     if (look.exposure != null) { SETTINGS.high.exposure = TUNE.exposure ?? look.exposure; SETTINGS.performance.exposure = look.exposure * 0.9; }
     if (look.sun != null) { SETTINGS.high.sun = TUNE.sun ?? look.sun; SETTINGS.performance.sun = look.sun * 0.72; }
     if (look.sky != null) { SETTINGS.high.sky = look.sky; SETTINGS.performance.sky = look.sky * 0.8; }
@@ -308,6 +308,8 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
     /** Realistic has its corners shaded already: the screen-space shading keeps only the smallest gaps, without dark rims round lamps and curtains. */
     realLook(on) { if (!aoPass) return; const mt = ctl.real?.meter; if (mt) { if (!composer.passes.includes(mt)) composer.insertPass(mt, composer.passes.indexOf(bloomPass)); mt.enabled = on; } const sp = ctl.real?.still?.pass; if (sp && !composer.passes.includes(sp)) composer.insertPass(sp, composer.passes.indexOf(bloomPass)); aoPass.updateGtaoMaterial(on ? { radius: 0.14, distanceExponent: 1.4, thickness: 0.35, scale: 1.0, samples: AO_SAMPLES } : { radius: 0.5, distanceExponent: 1.6, thickness: 1.2, scale: 1.15, samples: AO_SAMPLES }); aoPass.blendIntensity = on ? 0.45 : TUNE.ao ?? LOOK.ao ?? 0.9; if (!on) { renderer.toneMappingExposure = exposure(); ctl.setBloom(bloomStrength); probe.dirty = true; if (night || tier === 'performance' || !probe.env || !probe.inside) useSky(); else applyProbe(); } },
     /** The exposure by day of the ordinary picture; null in Realistic. */
+    /** Detailed rooms bring their own light: a look that darkens the ordinary, brighter rooms (ADR 0038) is taken back for them, and only for them (ADR 0127). `film` is what their materials multiply by; `curve` the exposure at which their true colours are worked out (ADR 0129). */
+    film: { value: 1 }, curve: { value: 0 }, ownFilm: () => (ctl.real?.on ? 1 : (SETTINGS[tier].own ?? SETTINGS[tier].exposure) / SETTINGS[tier].exposure),
     filmExposure: () => (ctl.real?.on ? null : SETTINGS[tier].exposure),
     outsideExposure() { return night ? 1.0 : SETTINGS[tier].exposure * (1 + 0.2 * (1 - daylight)) * skyNow().out * dusk() * (skyNow() === EVENING_SKY ? 1.35 : 1); },
     sun, hemi, probe,
@@ -387,6 +389,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
     get sunState() { return sunOv ? { elDeg: sunOv.el, strength: sunOv.strength } : null; },
     /** Bloom strength for emissive LEDs (High Quality only; 0 switches the pass off). */
     setBloom(v) { bloomStrength = v; if (bloomPass) { bloomPass.strength = v; bloomPass.enabled = v > 0.001; bloomPass.threshold = TUNE.bloomT ?? (night ? 0.75 : 1.7); } redraw(); },
+    get bloom() { return bloomStrength; },
     get bloomActive() { return !!bloomPass?.enabled && tier === 'high'; },
     /** The scene's lit content changed (finish, furniture, floor cut): the room probe must be recaptured. */
     invalidate() { probe.dirty = true; changed(); },

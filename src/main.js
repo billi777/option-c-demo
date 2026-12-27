@@ -15,6 +15,8 @@ import { setupPhotoView } from './photoview-ui.js';
 import { RenderBatcher } from './batch.js';
 import { encodeView, decodeView, decodeDesign } from './sharelink.js';
 import { createWallPaint } from './wallpaint.js';
+import { createKitchenPaint } from './kitchenpaint.js';
+import { OLD as OLD_FRONTS } from './kitchen-math.js';
 import { setupMeasure } from './measure.js';
 import { buildFloorPlanPdf } from './floorplan.js';
 import { setupStateToggle, setupNewWork } from './states.js';
@@ -177,7 +179,7 @@ async function main() {
   const wantReal = q.get('quality') === 'realistic' && !!defs.realistic && !touch;      // Realistic (ADR 0084) starts as High and is switched on once the house stands
   const startQuality = qualityParam ?? defs.quality ?? deviceQuality;
   const mats = new MaterialSystem(m.visual, { mobile: startQuality === 'mobile', base: new URL('.', url).href, smoothPaint: !!defs.look?.smooth_paint, plan, renderer });
-  const strips = createUnderCabinet(m.visual.furniture); const wallPaint = createWallPaint({ manifest: m, requestRender: (ms) => light?.requestRender(ms) }); mats.patch = (x) => { strips?.attach(x); wallPaint?.attach(x); };      // light under cabinets; walls with a colour of their own (ADR 0123)
+  const strips = createUnderCabinet(m.visual.furniture); const wallPaint = createWallPaint({ manifest: m, requestRender: (ms) => light?.requestRender(ms) }); const kitchenPaint = createKitchenPaint({ manifest: m, requestRender: (ms) => light?.requestRender(ms) }); mats.patch = (x) => { strips?.attach(x); wallPaint?.attach(x); kitchenPaint?.attach(x); };      // light under cabinets; walls with a colour of their own (ADR 0123)
   const ghostMat = new THREE.MeshStandardMaterial({ color: 0xd04040, transparent: true, opacity: 0.3,
     side: THREE.DoubleSide, depthWrite: false });
   const floorMeshes = [];
@@ -1079,6 +1081,8 @@ async function main() {
   floorOpened = () => realSync(true);
   // ---- design controls (visual preview options from the design data)
   if (defs.realistic && !touch) for (const o of options) if (Object.keys(o.target || {})[0] === 'quality' && !o.choices.includes('realistic')) o.choices = [...o.choices, 'realistic'];
+  /** The colour of the kitchen fronts in the style of the whole house, by its name in the kitchen's own list (ADR 0130). */
+  const kitchenOpt = options.find((o) => o.target?.recolour === 'kitchen') ?? null, kitchenStyle = () => (kitchenPaint && kitchenOpt ? OLD_FRONTS[choices[kitchenOpt.id]] ?? null : null);
   const setChoice = async (opt, value) => {
     const kind = Object.keys(opt.target || {})[0];
     choices[opt.id] = value;
@@ -1100,7 +1104,8 @@ async function main() {
       exterior.root.traverse((o) => { if (o.userData.siteTarget === opt.target.site) { was = o.userData.finish; o.material = s.material; o.userData.finish = s.finish; } });
       if (mats.mobile && was && was !== s.finish && !meshes.some((o) => o.userData.finish === was)) mats.release(was);      // trying every style must not fill a phone's memory
       light.invalidate();
-    } else if (kind === 'recolour') { mats.setRecolour(Object.assign({}, ...options.filter((o) => o.colors && choices[o.id]).map((o) => o.colors[choices[o.id]]))); light.invalidate(); }
+    } else if (kind === 'recolour' && opt.target.recolour === 'kitchen' && kitchenPaint) { layoutCtl ? layoutCtl.showKitchen() : kitchenPaint.show({ wall: kitchenStyle(), base: kitchenStyle() }); light.invalidate(); }      // shown by the kitchen's own colours (ADR 0130)
+    else if (kind === 'recolour') { mats.setRecolour(Object.assign({}, ...options.filter((o) => o.colors && choices[o.id] && !(kitchenPaint && o.target.recolour === 'kitchen')).map((o) => o.colors[choices[o.id]]))); light.invalidate(); }
     else refreshFinishes();
     if (real?.on) real.attachAll();                                    // a finish that was not on the house before is a new material: it needs the Realistic light too
     light.requestRender(400);
@@ -1110,10 +1115,11 @@ async function main() {
   const styles = m.visual?.styles ?? [];
   let decideCtl = null;                            // decisions checklist (ADR 0091)
   const packs = { styles, now: () => styleOf(options, styles, choices, defs.choices), apply: async (id) => {
-    const want = styleChoices(options, styles, id, defs.choices);
+    const want = styleChoices(options, styles, id, defs.choices); layoutCtl?.clearKitchen?.();      // a style is a whole look, the kitchen included
     for (const opt of options) if (opt.id in want && (choices[opt.id] ?? null) !== want[opt.id]) await setChoice(opt, want[opt.id]);
     showDesign(); decideCtl?.chose(); for (const f of packs.listeners) f(id);
-  }, listeners: [] };
+  }, listeners: [], ...(kitchenPaint && kitchenOpt && q.get('swap') !== '0' && (q.get('swap') || defs.swap) ? { kitchen: () => { const row = document.createElement('div'), b = document.createElement('button'), t = document.createElement('span'); row.className = 'design-row'; t.textContent = 'Kitchen'; b.type = 'button'; b.dataset.option = kitchenOpt.id; b.value = choices[kitchenOpt.id] ?? ''; b.textContent = 'Change the kitchen'; b.onclick = () => startKitchen(); row.append(t, b); return row; } } : {}) };
+  let startKitchen = () => { $('design').hidden = true; toast('The kitchen colours are still being fetched: try again in a moment'); };
   const showDesign = () => { const at = document.activeElement?.dataset, s = at?.style ? `[data-style="${at.style}"]` : at?.option ? `[data-option="${at.option}"]` : null; renderDesignPanel(designBody, options, mats, choices, async (o, v) => { await setChoice(o, v); showDesign(); decideCtl?.chose(); }, packs); if (s) designBody.querySelector(s)?.focus(); };
   const designPanel = $('design');
   if (options.length) {
@@ -1137,7 +1143,7 @@ async function main() {
   // Reset Design: back to THIS property's defaults (finishes, furniture, quality, lighting scene, render scale); never the
   // camera. Options the defaults do not mention return to "as designed" / the engine default.
   const resetDesign = async () => {
-    newWorkOff(); layoutCtl?.clearWalls?.();      // first: the rest takes a moment
+    newWorkOff(); layoutCtl?.clearWalls?.(); layoutCtl?.clearKitchen?.();      // first: the rest takes a moment
     for (const opt of options) {
       const kind = Object.keys(opt.target || {})[0];
       const want = kind === 'furniture' ? (defs.furniture ?? (touch ? furnSpec?.mobile_default : furnSpec?.default_mode) ?? 'off')
@@ -1226,7 +1232,9 @@ async function main() {
       const base = new URL('rooms/index.json', url), index = await (await fetch(base)).json(); if (index.format !== 'dsg-rooms/1' || !index.rooms.length) return;
       const { createRoomHouse } = await import('./roomhouse.js'), { flightsOf, roomOnStairs } = await import('./roomplan.js'), flights = flightsOf(m), { createFloorChoice } = await import('./floorreflect.js');
       const under = (p) => { const lv = m.minimap && indoorsAt(p) ? levelAt(m.levels, p.y - 0.4) : null; return lv && p.y > lv.ffl_m && p.y < lv.ffl_m + 2.9 ? lv : null; }, onStairs = (p) => (under(p) ? null : roomOnStairs(flights, p)), where = () => { const p = camera.position, lv = under(p); return lv ? roomAt(m.minimap, lv.id, p.x, p.z) ?? null : onStairs(p)?.room ?? null; };
-      roomset = await createRoomHouse({ url: base, index, renderer, scene, light, leds, mats, manifest: m, furn, meshes, groundY: ground.position.y, small: touch || light.tier !== 'high', leavesHidden: () => leavesHidden, choiceOf: (id) => choicesCtl?.get(id) ?? null, paint: wallPaint, where, inside: (p) => !!under(p) || !!onStairs(p), onStairs, first: where() ?? index.first,
+      // the first room is the one a visitor meets first: the furnished one nearest to where a walk begins
+      const nearDoor = () => { const w = m.walk_start?.position; if (!w) return null; const has = new Set((furnSpec?.items ?? []).map((i) => i.room)), far = (r) => Math.hypot(r.spawn[0] - w[0], (r.spawn[1] - w[1]) * 4, r.spawn[2] - w[2]); return m.rooms.filter((r) => r.spawn && has.has(r.id) && index.rooms.includes(r.id)).sort((a, b) => far(a) - far(b))[0]?.id ?? null; };
+      roomset = await createRoomHouse({ url: base, index, renderer, scene, light, leds, mats, manifest: m, furn, meshes, groundY: ground.position.y, small: touch || light.tier !== 'high', leavesHidden: () => leavesHidden, choiceOf: (id) => choicesCtl?.get(id) ?? null, paint: wallPaint, kitchen: kitchenPaint, where, inside: (p) => !!under(p) || !!onStairs(p), onStairs, first: where() ?? index.first ?? nearDoor(),
         outside: () => exterior.root.visible && !neighboursCtl?.on,                                    // the real neighbours are never mixed with a street that exists nowhere
         fits: (house, r) => cut === null && !dollhouse && !stagesCtl?.on && !vrCtl?.active && choices.furniture === 'styled' && (!r || r.takes(r.doc.items.filter((id) => furn.isSuppressed(id) || furn.isEmptied(id)))) });
       furnitureNow();
@@ -1351,21 +1359,25 @@ async function main() {
   layoutCtl = setupLayout({
     THREE, scene, camera, canvas, orbit, manifest: m, furn, mats, getMode: () => mode, setToolActive: toolFor('layout'), bar: toolBar, touch, walls: inSight, drawn: (id) => !!roomset?.draws(id), drawnStamp: () => roomset?.stamp ?? '', pickDrawn: (ray, known) => roomset?.pick(ray, known) ?? null, builtIn: (id) => !!roomset?.built?.(id), roomNow, setCarrying,
     stand: () => (mode === 'walk' ? { level: levelAt(m.levels, walk.feet.y).id, x: walk.feet.x - Math.sin(walk.yaw) * 1.8, z: walk.feet.z - Math.cos(walk.yaw) * 1.8 } : null),
-    requestRender: (ms) => light.requestRender(ms), invalidate: () => light.invalidate(), getCutLevel: () => (cut !== null ? levelById[cut] : null), paint: wallPaint, clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null), onDrawn: () => { if (real?.on) queueMicrotask(() => real.attachAll()); },
+    requestRender: (ms) => light.requestRender(ms), invalidate: () => light.invalidate(), getCutLevel: () => (cut !== null ? levelById[cut] : null), paint: wallPaint, kitchen: kitchenPaint, kitchenStyle, clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null), onDrawn: () => { if (real?.on) queueMicrotask(() => real.attachAll()); },
   });
   // ---- walls with a colour of their own (ADR 0123): tapped in the furniture mode
   let wallsOpen = []; if (wallPaint) { light.asApproved = (yes) => wallPaint.asApproved(yes); wallsOpen = [...(m.openings ?? []), ...planWindows().map((w) => ({ level: w.level, type: 'window', center: [(w.x0 + w.x1) / 2, (w.y0 + w.y1) / 2, (w.z0 + w.z1) / 2] }))]; wallPaint.openings = () => wallsOpen; wallPaint.listeners.add(() => { light.invalidate(); roomset?.relook(); }); }
+  if (kitchenPaint) { const walls = light.asApproved; light.asApproved = (yes) => { const a = walls?.(yes), b = kitchenPaint.asApproved(yes); return !!a || b; }; kitchenPaint.listeners.add(() => { light.invalidate(); roomset?.relook(); decideCtl?.refresh(); }); }
   const wallTall = (side, at) => { const up = new THREE.Raycaster(), t = (side.deg * Math.PI) / 180; up.layers.enableAll(); up.set(new THREE.Vector3(at[0] + Math.cos(t) * 0.15, at[1], at[2] + Math.sin(t) * 0.15), new THREE.Vector3(0, 1, 0)); up.far = 4; const y0 = m.levels.find((l) => l.id === side.level).ffl_m, top = up.intersectObjects(meshes.filter((o) => ['ceiling', 'roof', 'dormer_roof', 'slab'].includes(o.userData.dsg?.kind) && !o.userData.dsg.ghost), true)[0]?.point.y ?? y0 + 2.4; return [y0, cut !== null && dollhouse ? Math.min(top, y0 + DOLL.cutM) : top]; };
   // ---- tap a piece, choose another (ADR 0122): the list is fetched when the house stands, a piece only when it is chosen; ?swap=1|0
   const loadSwap = async () => {
     const ask = q.get('swap'); if (!layoutCtl || ask === '0' || !(ask || defs.swap)) return;
     const { loadChoices, thumbOf } = await import('./choices.js'), { setupPick } = await import('./pick.js'); choicesCtl = await loadChoices({ base: new URL('choices/index.json', url), small: touch || light.tier !== 'high', renderer }); if (!choicesCtl) return;
-    await layoutCtl.setChoices(choicesCtl); const thumbs = new Map(), kinds = { kitchen: ['recolour', 'floor_family'], bathroom: ['floor_family', 'surface'], sanitary: ['floor_family', 'surface'] };
+    await layoutCtl.setChoices(choicesCtl); const thumbs = new Map(), kinds = { kitchen: kitchenPaint ? ['floor_family'] : ['recolour', 'floor_family'], bathroom: ['floor_family', 'surface'], sanitary: ['floor_family', 'surface'] };
     const optionsFor = (it) => { const cat = layoutCtl.assets[it.asset].category; return options.filter((o) => { const k = Object.keys(o.target ?? {})[0], v = o.target?.[k]; return kinds[cat]?.includes(k) && (k !== 'recolour' || v === 'kitchen') && (k !== 'surface' || v === 'interior_wall') && (k !== 'floor_family' || (v === 'tile') === (cat !== 'kitchen')); }).sort((a, b) => !!b.target?.recolour - !!a.target?.recolour).map((o) => ({ label: o.label, value: choices[o.id] ?? null, choices: o.choices.map((c) => ({ id: c, label: choiceLabel(o, c), color: o.colors?.[c] ? Object.values(o.colors[c])[0] : mats.finish(c).color, picture: null })), set: async (c) => { await setChoice(o, choices[o.id] === c ? defs.choices?.[o.id] ?? null : c); showDesign(); } })); };
-    const pick = setupPick({ THREE, scene, layout: layoutCtl, choices: choicesCtl, touch, walls: wallPaint && { openings: () => wallsOpen, height: wallTall, approved: () => mats.finish(chosen('interior_wall', mats.surfaceFinish('interior_wall'))).color }, requestRender: (ms) => light.requestRender(ms), options: optionsFor, warm: async (id, model) => { await roomset?.warm(id, model); }, prepare: () => { if (roomset?.pieces?.size) roomset.ready().catch(() => {}); },
+    const pick = setupPick({ THREE, scene, layout: layoutCtl, choices: choicesCtl, touch, walls: wallPaint && { openings: () => wallsOpen, height: wallTall, approved: () => mats.finish(chosen('interior_wall', mats.surfaceFinish('interior_wall'))).color }, kitchen: kitchenPaint && { room: kitchenPaint.kit.room, approved: (p) => kitchenPaint.hexOf(p), has: (p) => (p === 'wall' ? kitchenPaint.kit.walls.length > 0 : kitchenPaint.kit.use[p].size > 0) }, requestRender: (ms) => light.requestRender(ms), options: optionsFor, warm: async (id, model) => { await roomset?.warm(id, model); }, prepare: () => { if (roomset?.pieces?.size) roomset.ready().catch(() => {}); },
       tight: spaceCtl ? (level, approved) => { const was = layoutCtl.view; if (!approved) return spaceCtl.check(level).findings; layoutCtl.quietly('approved'); try { return spaceCtl.check(level).findings; } finally { layoutCtl.quietly(was); } } : null,
       thumb: async (id) => { const k = layoutCtl.approvedOf(id).asset; if (!thumbs.has(k)) thumbs.set(k, thumbOf(renderer, layoutCtl.approvedObject(id)).catch(() => null)); return thumbs.get(k); } });
     window.__dsgViewer.choices = choicesCtl; window.__dsgViewer.pick = pick; window.__dsgViewer.wallPaint = wallPaint;
+    if (pick && kitchenPaint) { const b = $('kitchen-btn'), room = kitchenPaint.kit.room; startKitchen = () => { $('design').hidden = true; if (mode === 'walk' ? roomNow() !== room : cut === null) goToKitchen(); pick.startKitchen(); };
+      /** In the kitchen, looking at the middle of its units. */
+      const goToKitchen = () => { const r = m.rooms.find((x) => x.id === room), its = kitchenPaint.kit.items; if (!r?.spawn) return; const x = its.reduce((s, i) => s + i.position[0], 0) / its.length, z = its.reduce((s, i) => s + i.position[2], 0) / its.length; if (mode !== 'walk') setMode('walk'); walk.setPose(new THREE.Vector3(...r.spawn), yawOf([x - r.spawn[0], 0, z - r.spawn[2]])); roomSel.value = room; light.invalidate(); }; b.hidden = false; b.onclick = () => startKitchen(); }
     if (pick && wallPaint) { const b = $('walls-btn'); b.hidden = false; b.onclick = () => pick.startWalls(mode === 'orbit' && cut === null ? 'Walk in, or open a floor with Floors: then a wall can be tapped.' : ''); }
   };
   // ---- socket and lighting planner (ADR 0088)
@@ -1514,7 +1526,7 @@ async function main() {
     if (batcher.update()) light.requestRender(100);
     if (leds?.update(camera.position)) light.requestRender();
     if (real) realSync();
-    wallPaint?.filmed(roomset?.on ? null : light.filmExposure()); if (real?.update()) light.invalidate();
+    wallPaint?.filmed(roomset?.on ? null : light.filmExposure()); kitchenPaint?.filmed(roomset?.on ? null : light.filmExposure()); if (real?.update()) light.invalidate();
     if (real?.expose(camera, dt, dollhouse || cut !== null, roomset?.allow ?? 1)) light.redrawOnly();
     roomset?.update(camera, dt);
     light.covered = !!startMenu?.open && loading.done;               // nothing is drawn behind the start menu
@@ -1597,6 +1609,7 @@ async function main() {
     if (own.length) st.own = own;
     if (layoutCtl?.view === 'option2' && Object.keys(layoutCtl.edits()).length) st.fur = layoutCtl.edits();
     if (layoutCtl?.view === 'option2' && Object.keys(layoutCtl.walls()).length) st.wal = layoutCtl.walls();
+    if (layoutCtl?.view === 'option2' && Object.keys(layoutCtl.kitchen()).length) st.kit = layoutCtl.kitchen();
     if (elCtl?.items.length) st.el = elCtl.encoded();
     return st;
   };
@@ -1605,6 +1618,7 @@ async function main() {
     if (sv.own && layoutCtl) layoutCtl.setOwn(sv.own);
     if (sv.fur && layoutCtl) layoutCtl.setEdits(sv.fur);
     if (sv.wal && layoutCtl) layoutCtl.setWalls(sv.wal);
+    if (sv.kit && layoutCtl) layoutCtl.setKitchen(sv.kit);
     if (sv.el && elCtl) elCtl.load(sv.el);
     if (sv.scene && leds && m.lighting.scenes[sv.scene]) { const s = $('lighting-scene'); if (s && s.value !== sv.scene) { s.value = sv.scene; s.onchange(); } }
     if (leds) { slider('lt-led', sv.led); slider('lt-room', sv.room); }
@@ -1635,19 +1649,22 @@ async function main() {
       if (ok) toast('Link copied: opens this exact view'); else window.prompt('Copy this link:', url);
     }
   };
+  window.__dsgViewer.kitchenPaint = kitchenPaint;
   window.__dsgViewer.share = { url: shareUrl, state: viewState, apply: applyShare };
   // ---- Send my choices (ADR 0089): the design in plain words, for the visitor's own app
   const choiceLabel = (o, v) => (v == null ? 'As designed' : o.labels?.[v] ?? (Object.keys(o.target)[0] === 'solar' ? (v === 'none' ? 'None' : `${v} panels`) : mats.finish(v).label));
-  const designRows = () => options.filter((o) => styled(o) || o.target?.solar).map((o) => {
+  const kitchenSays = () => layoutCtl?.sayKitchen() ?? [], designRows = () => options.filter((o) => styled(o) || o.target?.solar).map((o) => {
+    if (kitchenPaint && o === kitchenOpt) return { id: o.id, label: 'Kitchen', value: kitchenSays().join('; ').replace(/^Kitchen cupboards: /, '') || 'As designed', designed: 'As designed' };
     const first = o.target?.site || o.target?.solar ? o.choices[0] : null, d = defs.choices?.[o.id], own = d && o.choices.includes(d) ? d : first; return { id: o.id, label: o.label, value: choiceLabel(o, choices[o.id] ?? first), designed: choiceLabel(o, own) };
   });
   const sendCtl = setupSend({ house: m.start?.title ?? m.property.name, shareUrl, toast, closePanels: () => panelsCtl?.closeAll(), summary: () => {
-    const n = layoutCtl?.ownList().length ?? 0, k = elCtl?.items.length ?? 0, extras = [...(k ? [`Sockets and lighting plan: ${k} item${k > 1 ? 's' : ''}`] : []), ...(n ? [`My own furniture: ${n} item${n > 1 ? 's' : ''}`] : []), ...(layoutCtl?.view === 'option2' ? layoutCtl.summary() : [])];
-    const id = packs.now(); return { style: id === 'designed' ? 'As designed' : packs.styles.find((s) => s.id === id)?.label ?? null, rows: designRows(), extras };
+    const n = layoutCtl?.ownList().length ?? 0, k = elCtl?.items.length ?? 0, extras = [...(k ? [`Sockets and lighting plan: ${k} item${k > 1 ? 's' : ''}`] : []), ...(n ? [`My own furniture: ${n} item${n > 1 ? 's' : ''}`] : []), ...kitchenSays(), (layoutCtl?.view === 'option2' ? layoutCtl.summary() : [])].flat();
+    const id = packs.now(); return { style: id === 'designed' ? 'As designed' : packs.styles.find((s) => s.id === id)?.label ?? null, rows: designRows().filter((r) => !(kitchenPaint && r.id === kitchenOpt?.id)), extras };
   } });
   if (sendCtl) window.__dsgViewer.send = sendCtl;
   // ---- decisions checklist (ADR 0091): tapping one flies there with that choice open
   decideCtl = setupDecide({ options, manifest: m, rows: designRows, choices: () => choices, keep: q.get('kiosk') !== '1' && q.get('selftest') !== '1' && q.get('ui') !== '0', closePanels: () => panelsCtl?.closeAll(), send: () => sendCtl?.toggle(true), visit: (place, room, id) => {
+    if (kitchenPaint && id === kitchenOpt?.id && window.__dsgViewer.pick) { startKitchen(); return; }
     if (room) { if (mode === 'walk') goToRoom(room); else flyToRoom(room); roomSel.value = room; } else { if (mode !== 'orbit') setMode('orbit'); setCut(null); resetDrone(); }
     $('design').hidden = false; const sel = $('design-body').querySelector(`[data-option="${id}"]`), row = sel?.closest('.design-row'); row?.scrollIntoView({ block: 'center' }); sel?.focus({ preventScroll: true }); row?.classList.add('asked'); setTimeout(() => row?.classList.remove('asked'), 4000);
   } });
@@ -1676,7 +1693,7 @@ async function main() {
     THREE, camera, canvas, manifest: m, getMode: () => mode, getCut: () => cut, levelOrder: Object.fromEntries(m.levels.map((l) => [l.id, l.order])),
     pickables: () => [...meshes.filter((o) => o.userData.dsg && !o.userData.dsg.ghost && o.userData.dsg.kind !== 'glazing' && visibleChain(o)), ...furn.shown()],
     clipY: () => (cut !== null && dollhouse ? m.levels.find((l) => l.order === cut).ffl_m + DOLL.cutM : null),
-    getView: () => viewState(), applyView: (v) => applyShare({ ...v, el: undefined, fur: undefined, wal: undefined }), setToolActive: toolFor('comments'), requestRender: (ms) => light.requestRender(ms),
+    getView: () => viewState(), applyView: (v) => applyShare({ ...v, el: undefined, fur: undefined, wal: undefined, kit: undefined }), setToolActive: toolFor('comments'), requestRender: (ms) => light.requestRender(ms),
   });
   if (commentsCtl) window.__dsgViewer.comments = commentsCtl;
 
@@ -1746,7 +1763,8 @@ async function main() {
     renderStill: (w, h) => renderStill({ renderer, camera, light, before: mirrors }, w, h),
     getView: viewState, setView: applyShare,
     toStart: () => { if (mode !== 'orbit') setMode('orbit'); setCut(null); resetDrone(); light.invalidate(); },
-    designRows: () => options.filter((o) => Object.keys(o.target || {})[0] !== 'quality').map((o) => {
+    designRows: () => options.filter((o) => Object.keys(o.target || {})[0] !== 'quality').flatMap((o) => {
+      if (kitchenPaint && o === kitchenOpt) return layoutCtl?.kitchenRows() ?? [];      // a row for each part: one line has no room for all of it
       const kind = Object.keys(o.target || {})[0], c = choices[o.id] ?? null;
       const value = kind === 'furniture' ? (MODE_NAMES[c ?? 'off'] ?? c) : kind === 'site' ? mats.finish(c ?? o.choices[0]).label : kind === 'solar' ? solarLabel(c ?? 'none', m.solar) : c ? (o.labels?.[c] ?? mats.finish(c).label) : 'As designed';
       return { label: o.label ?? o.id, value };
