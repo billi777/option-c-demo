@@ -3,6 +3,7 @@
 // wall (doors, skirting, sockets, frames) has other materials and never looks; the other side of the wall faces the other way and finds its own number. Slats are drawn as grooves with real depth INTO the wall, with
 // the sizes of the house's own slatted walls (22 x 28 mm, one every 50 mm): so a socket, a picture or the skirting stays where it is, in front of them.
 import * as THREE from 'three';
+import { realColour } from './cleanface.js';
 import { asSeen, COLOURS, CELL, REACH, WAYS, codeOf, planOf, shownOn, sideAt, sidesOf, stamp } from './wallpaint-math.js';
 
 export const MOST_LEVELS = 4;
@@ -51,7 +52,7 @@ export function createWallPaint({ manifest, requestRender = () => {} }) {
         prev?.call(m, s, r); Object.assign(s.uniforms, u, mine);
         s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vWp;').replace('#include <project_vertex>', '#include <project_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vWp;${PARS}`).replace('#include <color_fragment>', `#include <color_fragment>
-          { vec3 wpV = normalize(vWp - cameraPosition), wpF = normalize(cross(dFdx(vWp), dFdy(vWp))); if (dot(wpF, wpV) > 0.0) wpF = -wpF; ${useAt('diffuseColor.rgb', 'vWp', 'wpF', 'wpV')} }`);
+          { vec3 wpV = normalize(vWp - cameraPosition), wpF = normalize(cross(dFdx(vWp), dFdy(vWp))); if (dot(wpF, wpV) > 0.0) wpF = -wpF; ${useAt('diffuseColor.rgb', 'vWp', 'wpF', 'wpV')} }`).replace('#include <opaque_fragment>', `${realColour('outgoingLight')}\n#include <opaque_fragment>`);
       };
       m.customProgramCacheKey = () => `${was ? was() : ''}|wall`; return m;
     },

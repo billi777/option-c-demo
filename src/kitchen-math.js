@@ -65,6 +65,31 @@ export function boxOf(item, parts, whole = null) {
   const t = ((item.rotation_deg || 0) * Math.PI) / 180, way = [Math.cos(t), -Math.sin(t)], out = [Math.sin(t), Math.cos(t)], a = mm((lo[0] + hi[0]) / 2) * sx, o = -mm((lo[1] + hi[1]) / 2);
   return { at: [item.position[0] + way[0] * a + out[0] * o, item.position[2] + way[1] * a + out[1] * o], way, half: [mm((hi[0] - lo[0]) / 2) * sx, mm((hi[1] - lo[1]) / 2)], y: [item.position[1] + mm(lo[2]), item.position[1] + mm(hi[2])] };
 }
+// ---- where to stand to choose its colours
+const crosses = (p, q, a, b) => { const s = (u, v, w) => (v[0] - u[0]) * (w[1] - u[1]) - (v[1] - u[1]) * (w[0] - u[0]); return s(p, q, a) * s(p, q, b) < 0 && s(a, b, p) * s(a, b, q) < 0; };
+const within = (p, poly) => { let c = false; for (let i = 0, j = poly.length - 1; i < poly.length; j = i++) { const [xi, zi] = poly[i], [xj, zj] = poly[j]; if ((zi > p[1]) !== (zj > p[1]) && p[0] < ((xj - xi) * (p[1] - zi)) / (zj - zi) + xi) c = !c; } return c; };
+const awayFrom = (p, a, b) => { const d = [b[0] - a[0], b[1] - a[1]], t = Math.max(0, Math.min(1, ((p[0] - a[0]) * d[0] + (p[1] - a[1]) * d[1]) / (d[0] ** 2 + d[1] ** 2 || 1))); return Math.hypot(p[0] - a[0] - d[0] * t, p[1] - a[1] - d[1] * t); };
+const edges = (poly) => poly.map((a, i) => [a, poly[(i + 1) % poly.length]]);
+/** The cupboards seen from p, looking along dir ([x, z], length 1) with this much to either side (radians): [{ at, worth }]; near and from the front counts most, behind a wall not at all. */
+export function cupboardsSeen(p, dir, side, fronts, walls) {
+  const out = []; for (const f of fronts) { const d = [f.at[0] - p[0], f.at[1] - p[1]], far = Math.hypot(...d); if (far < 0.5 || (d[0] * dir[0] + d[1] * dir[1]) / far < Math.cos(side)) continue; const flat = -(d[0] * f.out[0] + d[1] * f.out[1]) / far; if (flat <= 0.05 || walls.some((w) => edges(w).some(([a, b]) => crosses(p, f.at, a, b)))) continue; out.push({ at: f.at, worth: flat * Math.min(1, 2.4 / far) }); } return out;
+}
+/** Everything needed to look for a place: the middle of every cupboard's front, the floor of the room, its walls, and what stands on the floor. */
+export function kitchenPlan(furniture, minimap, level, room) {
+  const A = furniture.assets, here = furniture.items.filter((i) => i.room === room), fronts = here.filter((i) => partOf(i) === 'fronts' && !['end_panel', 'filler'].includes(i.kitchen.role) && A[i.asset]?.dims).map((i) => { const t = ((i.rotation_deg || 0) * Math.PI) / 180, out = [Math.sin(t), Math.cos(t)], deep = mm(A[i.asset].dims[1] / 2); return { at: [i.position[0] + out[0] * deep, i.position[2] + out[1] * deep], out }; });
+  const things = here.filter((i) => A[i.asset]?.dims?.[2] > 60 && !['wall', 'light'].includes(i.kitchen?.role) && i.position[1] >= 0 && !(A[i.asset].parts ?? []).every((p) => p.at[2] > 1200)).map((i) => boxOf(i, [{ at: [0, 0, 0], size: A[i.asset].dims }])), plan = minimap?.levels?.[level];
+  return { fronts, things, floor: plan?.rooms.find((r) => r.id === room)?.polys ?? [], walls: plan?.walls ?? [] };
+}
+/** The place in the room, and the way to look, with the most of the kitchen in view; null when there is none. Free floor only: 0.4 m from walls, 0.35 m from furniture. */
+export function placeFor({ fronts, things, floor, walls }, side = 0.5, step = 0.25) {
+  const pts = floor.flat(); if (!fronts.length || !pts.length) return null; const xs = pts.map((p) => p[0]), zs = pts.map((p) => p[1]), mid = [0, 1].map((k) => fronts.reduce((s, f) => s + f.at[k], 0) / fronts.length); let best = null;
+  const free = (p) => floor.some((q) => within(p, q)) && !walls.some((w) => within(p, w) || edges(w).some(([a, b]) => awayFrom(p, a, b) < 0.4)) && !things.some((b) => { const d = [p[0] - b.at[0], p[1] - b.at[1]], a = Math.abs(d[0] * b.way[0] + d[1] * b.way[1]) - b.half[0], o = Math.abs(-d[0] * b.way[1] + d[1] * b.way[0]) - b.half[1]; return Math.hypot(Math.max(a, 0), Math.max(o, 0)) < 0.35; });
+  for (let x = Math.min(...xs) + step; x < Math.max(...xs); x += step) for (let z = Math.min(...zs) + step; z < Math.max(...zs); z += step) {
+    const p = [x, z]; if (Math.hypot(x - mid[0], z - mid[1]) > 6 || !free(p)) continue; const all = cupboardsSeen(p, [1, 0], Math.PI, fronts, walls); if (!all.length) continue;
+    for (const { at } of all) { const d = [at[0] - x, at[1] - z], l = Math.hypot(...d), dir = [d[0] / l, d[1] / l], seen = all.filter((f) => { const e = [f.at[0] - x, f.at[1] - z]; return (e[0] * dir[0] + e[1] * dir[1]) / Math.hypot(...e) >= Math.cos(side); }), worth = seen.reduce((s, f) => s + f.worth, 0); if (!best || worth > best.worth + 1e-6) best = { at: p, dir, worth, seen: seen.length }; }
+  }
+  return best && { ...best, of: fronts.length };
+}
 /** Boxes that continue each other become one. */
 export function joined(boxes, gap = 0.12) {
   const list = boxes.map((b) => ({ ...b }));

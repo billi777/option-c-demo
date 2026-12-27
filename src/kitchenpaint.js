@@ -2,6 +2,7 @@
 // and give it the chosen colour or pattern. So no shape, no size and no stored light changes: the same light falls on another surface, in the ordinary house, in Realistic and in the detailed rooms. Appliances and the
 // sink have other materials; the metal they share with the handles is told apart by its place, just in front of the cupboards.
 import * as THREE from 'three';
+import { realColour } from './cleanface.js';
 import { asSeen } from './wallpaint-math.js';
 import { JOINT, KIND, KEYS, MATCH, TILE, kitchenOf, lookOf } from './kitchen-math.js';
 
@@ -19,8 +20,8 @@ float kcNoise(vec2 p) { vec2 i = floor(p), g = p - i; g = g * g * (3.0 - 2.0 * g
 float kcCloud(vec2 p) { return kcNoise(p) * 0.5 + kcNoise(p * 2.03 + vec2(7.1, 3.7)) * 0.27 + kcNoise(p * 4.1 + vec2(1.3, 9.2)) * 0.15 + kcNoise(p * 8.3 + vec2(5.5, 2.9)) * 0.08; }
 /** p: the point, n: the way the surface faces, wide: how much of it one dot of the picture covers (metres). */
 vec3 kcLook(int s, vec3 p, vec3 n, float wide) {
-  vec3 c = uKcCol[s]; int kind = int(uKcKind[s] + 0.5); if (kind == 1) return c; bool light = dot(c, vec3(0.2126, 0.7152, 0.0722)) > 0.3, flat_ = abs(n.y) > 0.6; vec2 way = vec2(1.0, 0.0), t; 
-  if (flat_) { int k = kcBox(p, ${z[1]}, ${n}); if (k >= 0) way = uKcA[k].zw; t = vec2(dot(p.xz, way), dot(p.xz, vec2(-way.y, way.x))); } else { vec2 m = normalize(n.xz); m = abs(m.x) > 0.98 ? vec2(sign(m.x), 0.0) : abs(m.y) > 0.98 ? vec2(0.0, sign(m.y)) : m; t = vec2(dot(p.xz, vec2(-m.y, m.x)), p.y); if (s < 2 && kind == 2) t = t.yx; }      // the grain of a door stands upright, that of a worktop runs along it
+  vec3 c = uKcCol[s]; int kind = int(uKcKind[s] + 0.5); if (kind == 1) return c; n = dot(n, n) > 0.25 ? n : vec3(0.0, 1.0, 0.0); bool light = dot(c, vec3(0.2126, 0.7152, 0.0722)) > 0.3, flat_ = abs(n.y) > 0.6; vec2 way = vec2(1.0, 0.0), t; 
+  if (flat_) { int k = kcBox(p, ${z[1]}, ${n}); if (k >= 0) way = uKcA[k].zw; t = vec2(dot(p.xz, way), dot(p.xz, vec2(-way.y, way.x))); } else { vec2 m = n.xz / max(1e-3, length(n.xz)); m = abs(m.x) > 0.98 ? vec2(sign(m.x), 0.0) : abs(m.y) > 0.98 ? vec2(0.0, sign(m.y)) : m; t = vec2(dot(p.xz, vec2(-m.y, m.x)), p.y); if (s < 2 && kind == 2) t = t.yx; }      // the grain of a door stands upright, that of a worktop runs along it
   float fine = 1.0 - smoothstep(0.0012, 0.006, wide), mid = 1.0 - smoothstep(0.006, 0.03, wide);
   if (kind == 2) { if (flat_ || s >= 2) { float no = floor(t.y / 0.07); t.x += kcHash(vec2(no, 3.0)) * 9.0; c *= 0.90 + 0.20 * kcHash(vec2(no, 5.0)); }
     float w = kcNoise(vec2(t.x * 1.1, t.y * 7.0)) - 0.5, ring = sin((t.y * 46.0 + w * 7.0 + kcNoise(vec2(t.x * 0.7 + 3.0, t.y * 2.2)) * 9.0) * 2.0); return c * (1.0 + mid * ring * 0.055 + fine * (kcNoise(vec2(t.x * 5.0, t.y * 420.0)) - 0.5) * 0.26 + mid * (kcNoise(vec2(t.x * 1.6 + 9.0, t.y * 95.0)) - 0.5) * 0.24); }
@@ -31,7 +32,7 @@ vec3 kcLook(int s, vec3 p, vec3 n, float wide) {
   float edge = max(wide, 0.0006), gap = (1.0 - smoothstep(${f(JOINT / 2)} - edge * 0.5, ${f(JOINT / 2)} + edge, min(e.x, e.y))) * min(1.0, ${f(JOINT)} / edge); return mix(c * (0.95 + 0.10 * kcHash(vec2(floor(x), row))), light ? vec3(0.45, 0.44, 0.42) : vec3(0.5, 0.49, 0.47), gap);
 }`;
 /** kcS: the number of the choice at this point, for the lines that follow. c: the colour to change (vec3); p, n: GLSL for the point and the way it faces towards the eye. */
-export const useAt = (c, p, n) => `float kcW = max(length(dFdx(${p})), length(dFdy(${p}))); int kcS = kcSlot(${p}, ${n}); if (kcS >= 0) ${c} = kcLook(kcS, ${p}, ${n}, kcW);`;
+export const useAt = (c, p, n) => `float kcW = max(length(dFdx(${p})), length(dFdy(${p}))); kcW = kcW >= 0.0 && kcW < 1.0 ? kcW : 1.0; int kcS = kcSlot(${p}, ${n}); if (kcS >= 0) { vec3 kcC = kcLook(kcS, ${p}, ${n}, kcW); ${c} = dot(kcC, vec3(1.0)) >= 0.0 ? kcC : uKcCol[kcS]; }`;
 export const ROUGHLY = '#include <roughnessmap_fragment>\nif (kcS >= 0 && uKcRough[kcS] > 0.0) roughnessFactor = uKcRough[kcS];';
 
 /** What a surface mirrors has the colour of the room: on a dark blue door that is as much light as the door's own, and it turned the blue grey. On a chosen colour the shine keeps its strength and takes the colour's own hue. */
@@ -67,7 +68,7 @@ export function createKitchenPaint({ manifest, requestRender = () => {} }) {
         #endif
         vKc = (modelMatrix * q).xyz; }`);
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vKc;${pars}`).replace('#include <color_fragment>', `#include <color_fragment>
-          vec3 kcF = normalize(cross(dFdx(vKc), dFdy(vKc))); if (dot(kcF, vKc - cameraPosition) > 0.0) kcF = -kcF; ${useAt('diffuseColor.rgb', 'vKc', 'kcF')}`).replace('#include <roughnessmap_fragment>', ROUGHLY).replace('#include <aomap_fragment>', `${EVEN}\n${SHINE}`);
+          vec3 kcF = normalize(cross(dFdx(vKc), dFdy(vKc))); if (dot(kcF, vKc - cameraPosition) > 0.0) kcF = -kcF; ${useAt('diffuseColor.rgb', 'vKc', 'kcF')}`).replace('#include <roughnessmap_fragment>', ROUGHLY).replace('#include <aomap_fragment>', `${EVEN}\n${SHINE}`).replace('#include <opaque_fragment>', `${realColour('outgoingLight')}\n#include <opaque_fragment>`);
       };
       m.customProgramCacheKey = () => `${was ? was() : ''}|kitchen`; return m;
     },

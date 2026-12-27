@@ -16,7 +16,7 @@ import { RenderBatcher } from './batch.js';
 import { encodeView, decodeView, decodeDesign } from './sharelink.js';
 import { createWallPaint } from './wallpaint.js';
 import { createKitchenPaint } from './kitchenpaint.js';
-import { OLD as OLD_FRONTS } from './kitchen-math.js';
+import { cupboardsSeen, kitchenPlan, OLD as OLD_FRONTS, placeFor } from './kitchen-math.js';
 import { setupMeasure } from './measure.js';
 import { buildFloorPlanPdf } from './floorplan.js';
 import { setupStateToggle, setupNewWork } from './states.js';
@@ -1375,9 +1375,13 @@ async function main() {
       tight: spaceCtl ? (level, approved) => { const was = layoutCtl.view; if (!approved) return spaceCtl.check(level).findings; layoutCtl.quietly('approved'); try { return spaceCtl.check(level).findings; } finally { layoutCtl.quietly(was); } } : null,
       thumb: async (id) => { const k = layoutCtl.approvedOf(id).asset; if (!thumbs.has(k)) thumbs.set(k, thumbOf(renderer, layoutCtl.approvedObject(id)).catch(() => null)); return thumbs.get(k); } });
     window.__dsgViewer.choices = choicesCtl; window.__dsgViewer.pick = pick; window.__dsgViewer.wallPaint = wallPaint;
-    if (pick && kitchenPaint) { const b = $('kitchen-btn'), room = kitchenPaint.kit.room; startKitchen = () => { $('design').hidden = true; if (mode === 'walk' ? roomNow() !== room : cut === null) goToKitchen(); pick.startKitchen(); };
-      /** In the kitchen, looking at the middle of its units. */
-      const goToKitchen = () => { const r = m.rooms.find((x) => x.id === room), its = kitchenPaint.kit.items; if (!r?.spawn) return; const x = its.reduce((s, i) => s + i.position[0], 0) / its.length, z = its.reduce((s, i) => s + i.position[2], 0) / its.length; if (mode !== 'walk') setMode('walk'); walk.setPose(new THREE.Vector3(...r.spawn), yawOf([x - r.spawn[0], 0, z - r.spawn[2]])); roomSel.value = room; light.invalidate(); }; b.hidden = false; b.onclick = () => startKitchen(); }
+    if (pick && kitchenPaint) {
+      const b = $('kitchen-btn'), room = kitchenPaint.kit.room, r = m.rooms.find((x) => x.id === room), plan = kitchenPlan(m.visual.furniture, m.minimap, r?.level, room), side = () => Math.atan(Math.tan(THREE.MathUtils.degToRad(camera.fov) / 2) * Math.min(camera.aspect, 1.6)) * 0.85;
+      /** Is a good part of the kitchen in view already? Then the visitor stays where they are. */
+      const sees = () => roomNow() === room && cupboardsSeen([walk.feet.x, walk.feet.z], [-Math.sin(walk.yaw), -Math.cos(walk.yaw)], side(), plan.fronts, plan.walls).length >= Math.min(3, plan.fronts.length);
+      /** Where most of the cupboards are in view; the strip covers the lower part of the screen, so the look is a little down. */
+      const goToKitchen = () => { if (!r?.spawn) return; if (mode !== 'walk') setMode('walk'); const p = placeFor(plan, side()), its = kitchenPaint.kit.items, mid = (k) => its.reduce((s, i) => s + i.position[k], 0) / its.length, at = p ? [p.at[0], r.spawn[1], p.at[1]] : r.spawn; walk.setPose(new THREE.Vector3(...at), p ? yawOf([p.dir[0], 0, p.dir[1]]) : yawOf([mid(0) - at[0], 0, mid(2) - at[2]])); walk.pitch = camera.aspect < 1 ? -0.32 : -0.2; walk._apply(); roomSel.value = room; light.invalidate(); };
+      startKitchen = () => { $('design').hidden = true; if (mode === 'walk' ? !sees() : cut === null) goToKitchen(); pick.startKitchen(); }; b.hidden = false; b.onclick = () => startKitchen(); }
     if (pick && wallPaint) { const b = $('walls-btn'); b.hidden = false; b.onclick = () => pick.startWalls(mode === 'orbit' && cut === null ? 'Walk in, or open a floor with Floors: then a wall can be tapped.' : ''); }
   };
   // ---- socket and lighting planner (ADR 0088)

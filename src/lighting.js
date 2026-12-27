@@ -17,6 +17,7 @@ import { createSky } from './sky.js';
 import { sway } from './noise.js';
 import { calm } from './a11y.js';
 import { acesFilmic } from './film.js';
+import { createCleanFace } from './cleanface.js';
 
 export const TIER_OF = { mobile: 'performance', performance: 'performance', desktop: 'high', high: 'high', realistic: 'high' };
 export const LEGACY_ID = { performance: 'mobile', high: 'desktop' };
@@ -196,8 +197,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
       scene.environment = env;
       scene.environmentIntensity = intensity;
       hemi.intensity = 0;
-      renderer.setRenderTarget(probe.rt, i);
-      renderer.render(scene, probe.cam.children[i]); ctl.asApproved?.(false);
+      (probe.clean ??= createCleanFace(renderer)).take(probe.rt, i, () => renderer.render(scene, probe.cam.children[i])); ctl.asApproved?.(false);
       renderer.setRenderTarget(null);
       [scene.environment, scene.environmentIntensity, hemi.intensity] = keep;
     };

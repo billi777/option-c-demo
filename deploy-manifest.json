@@ -1,7 +1,7 @@
 {
  "base_path": "/option-c-demo/",
  "build": "proposed-9a95a92d00d02b20-preliminary",
- "file_count": 975,
+ "file_count": 976,
  "files": [
   {
    "bytes": 0,
@@ -9,9 +9,9 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 45278,
+   "bytes": 45331,
    "path": "index.html",
-   "sha256": "d2d18a914ca04d495d3110c834b7fca00acbebc9bf4f446dfb69174cc8b4a06a"
+   "sha256": "35ebed65f599034ffccae2401990b46e473230b949372f879585e8e14bda76d9"
   },
   {
    "bytes": 381152,
@@ -4309,6 +4309,11 @@
    "sha256": "9ff4f9d497dd7bd7f26b244bda96c4afe679fa097ce604cf22fc2a3c434ebb76"
   },
   {
+   "bytes": 2542,
+   "path": "src/cleanface.js",
+   "sha256": "cf0a76b87f6b2e44cce5adf829c486bd578bf2afb610ddbdb8afb63114105c58"
+  },
+  {
    "bytes": 2964,
    "path": "src/comment-math.js",
    "sha256": "7dfafa5f4bff9ce0bda025e94db77d54e2956e9a0655cf70628612ec9e23fa3e"
@@ -4429,14 +4434,14 @@
    "sha256": "1a36e40939f621d23703173e876720f26a09f6b352478e3c4fbdd90ed29d5e80"
   },
   {
-   "bytes": 14878,
+   "bytes": 19102,
    "path": "src/kitchen-math.js",
-   "sha256": "81feb0950f92ff7927df370e5e4d8bb8d3baa35477903802f7503f63c5025b8b"
+   "sha256": "1a3934dec836883d936d054d0d92ea6e34af5870b402476435ca5024df237c2f"
   },
   {
-   "bytes": 10803,
+   "bytes": 11117,
    "path": "src/kitchenpaint.js",
-   "sha256": "3ad26f81a77cb74486c50b64be678acbba468254f5ca1a3e05868d84ed5e406d"
+   "sha256": "50753ee26df4a849369655f877ade2e015146749ac4fb1f84cb9c58bafc79281"
   },
   {
    "bytes": 20944,
@@ -4464,9 +4469,9 @@
    "sha256": "084328db4b94db459d311983a0279a7a711b8a2a7912ef5b95361d940fdcfe6b"
   },
   {
-   "bytes": 33054,
+   "bytes": 33128,
    "path": "src/lighting.js",
-   "sha256": "d2a9f1e1474dbc08af95022f4fe3fb838c0de69fe1ce03aaba51fddc1e97b5bb"
+   "sha256": "6010787cb4ce0122eca15e523c19912ed48d84e55281df106b6acc3363e80608"
   },
   {
    "bytes": 5331,
@@ -4484,9 +4489,9 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 139085,
+   "bytes": 139794,
    "path": "src/main.js",
-   "sha256": "2d9db4c9d067667e406f01c8f044db6b5d26c73149ee008f5f0bce3992d5bf54"
+   "sha256": "fccfcc54359b1e27cf6155bc5337936d1a56552813846deac4ec91d170ab1f19"
   },
   {
    "bytes": 37137,
@@ -4659,9 +4664,9 @@
    "sha256": "42911953db4d2702fd0d32f1e129b7fd03ecff06bd4ce472ea084247a1a0c2f8"
   },
   {
-   "bytes": 54588,
+   "bytes": 54731,
    "path": "src/roomset.js",
-   "sha256": "f7f255b115ba249af63c237ddb7c8b81c4c7d1cef25ef6ece47288dc253ac167"
+   "sha256": "5c843e6ee6a68b2037afa9e0ef42dd192e623a6c42172a6f36b03c569a2a4f1f"
   },
   {
    "bytes": 1939,
@@ -4859,9 +4864,9 @@
    "sha256": "b23c392a14bfff7afad044663fa005d83c7d967490dae8a367b33b147eaf0363"
   },
   {
-   "bytes": 9169,
+   "bytes": 9314,
    "path": "src/wallpaint.js",
-   "sha256": "e7fa55dbbddb008a2fac8fe996b626755763bf5ab48c45238e5994b31b064f38"
+   "sha256": "7185eb112f25654cd31752d10bcb2e97630fd184bc5be265cb88073bc9ca4c46"
   },
   {
    "bytes": 1215,
