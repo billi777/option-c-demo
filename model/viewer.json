@@ -15567,18 +15567,18 @@
      "title": "Carved Wooden Elephant"
     },
     {
-     "creator": "James Ray Cock",
-     "licence": "CC0-1.0",
-     "line": "Ceramic Vase 01 by James Ray Cock (CC0 1.0)",
-     "source_url": "https://polyhaven.com/a/ceramic_vase_01",
-     "title": "Ceramic Vase 01"
-    },
-    {
      "creator": "Rob Tuytel, Rico Cilliers",
      "licence": "CC0-1.0",
      "line": "Fern 02 by Rob Tuytel, Rico Cilliers (CC0 1.0)",
      "source_url": "https://polyhaven.com/a/fern_02",
      "title": "Fern 02"
+    },
+    {
+     "creator": "James Ray Cock",
+     "licence": "CC0-1.0",
+     "line": "Ceramic Vase 01 by James Ray Cock (CC0 1.0)",
+     "source_url": "https://polyhaven.com/a/ceramic_vase_01",
+     "title": "Ceramic Vase 01"
     },
     {
      "creator": "James Ray Cock",
@@ -36538,6 +36538,11 @@
  },
  "whats_new": {
   "items": [
+   {
+    "date": "2026-12-26",
+    "see": "room:FF-R04",
+    "text": "The bathrooms and the utility have finer taps, showers, mirrors and towels, and a more realistic washing machine."
+   },
    {
     "date": "2026-12-26",
     "see": "room:FF-R08",
