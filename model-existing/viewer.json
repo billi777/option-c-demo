@@ -1294,37 +1294,19 @@
   "warnings": [
    {
     "code": "empty_group",
-    "id": "@group:downlights",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:tv_wall",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
     "id": "@group:perimeter",
     "message": "group has no LEDs",
     "severity": "warning"
    },
    {
     "code": "empty_group",
-    "id": "@group:facade",
+    "id": "@group:accent",
     "message": "group has no LEDs",
     "severity": "warning"
    },
    {
     "code": "empty_group",
     "id": "@group:stair",
-    "message": "group has no LEDs",
-    "severity": "warning"
-   },
-   {
-    "code": "empty_group",
-    "id": "@group:accent",
     "message": "group has no LEDs",
     "severity": "warning"
    },
@@ -1337,6 +1319,24 @@
    {
     "code": "empty_group",
     "id": "@group:entrance",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:tv_wall",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:downlights",
+    "message": "group has no LEDs",
+    "severity": "warning"
+   },
+   {
+    "code": "empty_group",
+    "id": "@group:facade",
     "message": "group has no LEDs",
     "severity": "warning"
    }

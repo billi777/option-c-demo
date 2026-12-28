@@ -1,6 +1,6 @@
 {
  "format": "dsg-ar/1",
- "model": "e674913b49ef9461146c56e18ed1da34f8bbbc9922187e40306a4218364b1bf0",
+ "model": "c1c08950dce5c670c243ec54493bb55139cabeb911b8dc6bf426000df7a30abd",
  "scale": 50,
  "items": [
   {
@@ -14,10 +14,10 @@
     16,
     25
    ],
-   "triangles": 8134,
+   "triangles": 8199,
    "bytes": {
-    "glb": 409188,
-    "usdz": 550655
+    "glb": 412268,
+    "usdz": 554935
    }
   },
   {
@@ -65,10 +65,10 @@
     2.7,
     12.9
    ],
-   "triangles": 3645,
+   "triangles": 3688,
    "bytes": {
-    "glb": 177172,
-    "usdz": 263173
+    "glb": 179008,
+    "usdz": 265757
    }
   }
  ]
