@@ -98,7 +98,7 @@ const glowMaterial = () => new THREE.ShaderMaterial({ transparent: true, depthWr
  * @param {THREE.Scene} scene
  * @param {object} opts { tier: 'high'|'performance', levelOf: (y) => levelId, onDaylight: (f) => void }
  */
-export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null, onDaylight = () => {}, onBloom = () => {}, indoors = () => false, onNight = () => {} } = {}) {
+export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null, onDaylight = () => {}, onBloom = () => {}, indoors = () => false, onNight = () => {}, steady = false } = {}) {
   const root = new THREE.Group();
   root.name = 'led-lighting';
   root.userData.noCollide = true;
@@ -153,7 +153,8 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
   }
 
   // ---- limited realtime lights: a small pool assigned to the nearest emitters. A light costs on every surface even at
-  // intensity 0, so the pool is only in the scene (visible) while the lighting scene uses LEDs (ADR 0036)
+  // intensity 0, so the pool is only in the scene (visible) while the lighting scene uses LEDs (ADR 0036). steady: a house with detailed rooms keeps it always: a light
+  // that leaves the scene makes every shader anew, and with those rooms the page froze for seconds when daylight was picked (ADR 0138)
   const pool = [];
   const size = POOL[tier] ?? POOL.performance;
   for (let i = 0; i < 4; i++) {          // 4 pool lights exist; how many are visible changes only with the scene or the tier
@@ -200,7 +201,7 @@ export function buildLeds(lighting, scene, { tier = 'high', levelOf = () => null
   // Pool lights are in the scene while the preset uses LEDs (ADR 0036). A slider moved up in a preset with none (Off) brings them in
   // once, and they then stay until the preset changes: sliding through 0% never switches a light on or off (that recompiles shaders).
   const showPool = () => {
-    const lit = state.poolOn || Object.values(state.base).some((v) => v > 0.001);
+    const lit = steady || state.poolOn || Object.values(state.base).some((v) => v > 0.001);
     pool.forEach((l, i) => { l.visible = lit && i < active; });
     if (state.poolOff) for (const l of pool) l.visible = false;
   };

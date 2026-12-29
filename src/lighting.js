@@ -44,6 +44,22 @@ const SETTINGS = {
     probe: true },
 };
 
+// The sun's shadow leaves out whatever is closer than SUN_BIAS to the spot it falls on (2 cm in a house), or every surface would shade itself. A real wall is thicker than
+// that. One sheet with two finishes (the cheek of a dormer, a gable, a roof) is not: beside it the sun came through, a bright line down the corner. Such a sheet
+// throws its shadow from that much nearer to the sun, and a little more: 13 mm, and the wider the light grazes it the more. Measured for nine places of the sun: halfway
+// between what closes the corner and what would make the outside of the sheet shade itself. With dots over 6.5 mm (the fast setting: 2 cm) there is no such place between
+// the two, and it fades back to the shadow as it was (ADR 0135).
+export const SUN_BIAS = 0.0004, SUN_NORMAL_BIAS = 0.03;
+export const sheetShadow = () => {
+  if (sheetShadow.made) return sheetShadow.made;
+  const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking });
+  // the slope is taken with modelViewMatrix, which is the sun's here; normalMatrix is still that of the last picture, wherever the visitor stood
+  m.onBeforeCompile = (sh) => { sh.uniforms.uSheetDots = sheetShadow.dots; sh.vertexShader = sh.vertexShader.replace('void main() {', 'uniform float uSheetDots;\nvoid main() {')
+    .replace('#include <project_vertex>', `#include <project_vertex>\n\tfloat sheetC = max(0.05, abs(normalize(mat3(modelViewMatrix) * normal).z)), sheetDot = 2.0 / (projectionMatrix[0][0] * uSheetDots);
+\tgl_Position.z -= clamp((0.0095 - sheetDot) / 0.003, 0.0, 1.0) * (${(2 * SUN_BIAS).toFixed(6)} + abs(projectionMatrix[2][2]) * min(0.1, 0.013 + 0.011 * sqrt(1.0 - sheetC * sheetC) / sheetC));`); };
+  return (sheetShadow.made = m);
+};
+sheetShadow.dots = { value: 4096 };
 const toDir = (azDeg, elDeg) => { const a = azDeg * Math.PI / 180, e = elDeg * Math.PI / 180; return new THREE.Vector3(Math.sin(a) * Math.cos(e), Math.sin(e), Math.cos(a) * Math.cos(e)); };      // azimuth from the front (+z) towards the right
 // the sky outside for each kind of preset (ADR 0082): where the sun stands, how strong and warm it is, how bright the sky is as a light source
 export const DAY_SKY = { dir: SUN_DIR, el: 46.5, sun: 1, warm: 0, sky: 1, cover: 0.46, out: 0.80 };
@@ -100,8 +116,8 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
     cam.right = cam.top = r * 1.2;
     cam.near = r * 0.5;
     cam.far = r * 6;
-    sun.shadow.bias = -0.0004;
-    sun.shadow.normalBias = 0.03;
+    sun.shadow.bias = -SUN_BIAS;
+    sun.shadow.normalBias = SUN_NORMAL_BIAS;
   }
 
   // ---- post-processing (high tier only): multisampled scene -> GTAO -> output (tone mapping)
@@ -293,6 +309,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
     redraw();
   };
 
+  let asideRt = null;      // never drawn on: it only says which shaders are meant
   const ctl = {
     /** The sky's, the day sun's and the low sun's share of the baked light (ADR 0084), each as red, green, blue. */
     realisticSky() {
@@ -328,7 +345,7 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
       if (night) sun.intensity = 0.32; else applySun();
       if (shadows) {
         if (sun.shadow.mapSize.x !== S.shadow) {
-          sun.shadow.mapSize.set(S.shadow, S.shadow);
+          sun.shadow.mapSize.set(S.shadow, S.shadow); sheetShadow.dots.value = S.shadow;
           sun.shadow.map?.dispose();
           sun.shadow.map = null;
         }
@@ -467,10 +484,11 @@ export function setupLighting(renderer, scene, camera, box, { shadows = true, lo
       redraw(3);
     },
     /** Compile the shaders of everything in the scene (or of some new materials) in the background, for both ways a frame is drawn: through the composer at rest and
-     *  straight to the canvas while moving. Resolves when the graphics driver has finished, so the next frame does not freeze the page (ADR 0062). */
-    async prepare(what = null) {
-      const before = renderer.getRenderTarget();
-      for (const target of tier === 'high' && composer ? [composer.renderTarget1, null] : [null]) {
+     *  straight to the canvas while moving. Resolves when the graphics driver has finished, so the next frame does not freeze the page (ADR 0062).
+     *  aside: for a picture that is not the canvas (a room looks all round for its reflections), which has shaders of its own; the composer's are the same ones (ADR 0139). */
+    async prepare(what = null, { aside = false } = {}) {
+      const before = renderer.getRenderTarget(), high = tier === 'high' && composer; if (aside && high) return;      // made with the rest already
+      for (const target of high ? [composer.renderTarget1, null] : aside ? [asideRt ??= new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType })] : [null]) {
         renderer.setRenderTarget(target);
         renderer.compile(what ?? scene, camera, what ? scene : null);
       }

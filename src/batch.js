@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { clipBelow, capGeometry } from './dollhouse.js';
+import { sheetShadow } from './lighting.js';
 
 export const SOURCE_LAYER = 1;   // raycasters must enable this layer (they do: layers.enableAll())
 
@@ -99,6 +100,7 @@ export class RenderBatcher {
       merged.computeBoundingSphere();
       const mesh = new THREE.Mesh(merged, b.material);
       mesh.castShadow = b.cast;
+      if (b.material.userData.sheet) mesh.customDepthMaterial = sheetShadow();      // ADR 0135
       mesh.receiveShadow = b.receive;
       mesh.matrixAutoUpdate = false;
       mesh.userData.batch = true;

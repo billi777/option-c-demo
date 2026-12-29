@@ -61,10 +61,11 @@ export function nextTo(manifest, ids) {
 }
 /**
  * What to do next: { load, drop }, one of each at most. The room the visitor is in comes first, then, on the stairs, the one they lead to (`ahead`), then the rooms next to it, nearest neighbours in the order of the plan, and last what can be seen (`seen`) through two doors.
+ * Only rooms the house has made finely (`all`): one that is seen but has only its ordinary form, a landing up the stairs, is never asked for.
  * A room is let go when more than `keep` are held, the one longest out of reach first; never the room of the visitor or one next to it (unless there are too many of those).
  */
 export function plan({ here, loaded, used, next, all, seen = [], ahead = null, failed = new Set(), keep = 6, now = 0, rest = 4000 }) {
-  const known = here && all.includes(here), want = known ? [...new Set([here, ...(ahead && all.includes(ahead) ? [ahead] : []), ...(next[here] ?? []), ...seen])].slice(0, keep) : [], load = want.find((id) => !loaded.includes(id) && !failed.has(id)) ?? null;
+  const known = here && all.includes(here), want = known ? [...new Set([here, ...(ahead && all.includes(ahead) ? [ahead] : []), ...(next[here] ?? []), ...seen.filter((id) => all.includes(id))])].slice(0, keep) : [], load = want.find((id) => !loaded.includes(id) && !failed.has(id)) ?? null;
   const spare = loaded.filter((id) => !want.includes(id)).sort((a, b) => (used.get(a) ?? 0) - (used.get(b) ?? 0)), over = loaded.length + (load ? 1 : 0) > keep;
   return { load, drop: over && spare.length && now - (used.get(spare[0]) ?? 0) > (load ? 0 : rest) ? spare[0] : null };
 }

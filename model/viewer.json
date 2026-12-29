@@ -1035,6 +1035,12 @@
    "level": "LF",
    "phase": "new"
   },
+  "LF-W11": {
+   "kind": "wall",
+   "level": "LF",
+   "phase": "new",
+   "zone": "extension"
+  },
   "LF-WN01.frame": {
    "kind": "window_frame",
    "level": "LF",
@@ -8664,6 +8670,48 @@
        1.95,
        -3.95
       ]
+     ],
+     [
+      [
+       7.9,
+       -6.75
+      ],
+      [
+       7.9,
+       -6.65
+      ],
+      [
+       7.61,
+       -6.65
+      ],
+      [
+       7.61,
+       -6.65
+      ],
+      [
+       7.61,
+       -6.65
+      ],
+      [
+       7.6,
+       -6.65
+      ],
+      [
+       7.6,
+       -6.75
+      ],
+      [
+       7.61,
+       -6.75
+      ],
+      [
+       7.61,
+       -6.75
+      ],
+      [
+       7.61,
+       -6.75
+      ]
      ]
     ]
    }
@@ -8672,7 +8720,7 @@
  "model": {
   "file": "model.glb",
   "mapping": "glTF (x, y, z) = plan (X, Z, -Y)",
-  "sha256": "c1c08950dce5c670c243ec54493bb55139cabeb911b8dc6bf426000df7a30abd",
+  "sha256": "d5fb8e93281824ff02f4af47a69bd4191b61b69a9d43e3a435e2718adb1cd9bb",
   "units": "m",
   "up_axis": "Y"
  },
@@ -10953,10 +11001,25 @@
     "needs": null,
     "note": "Graphic line weight in the Option C drawings only. Real thickness never measured (cavity brick typically 250-300, block/stud partitions 75-150).; confidence: low",
     "path": "walls/LF-W10/thickness"
+   },
+   {
+    "needs": null,
+    "note": "Meets the party wall LF-W01.",
+    "path": "walls/LF-W11/end"
+   },
+   {
+    "needs": null,
+    "note": "ASSUMED 2026-12-28 (owner's yes): a low piece of wall closes the 300 mm between the dormer face (LF-W02, OD6a placeholder) and the party wall, under the main roof slope. No source draws it; the room outline already runs to the party wall.",
+    "path": "walls/LF-W11/start"
+   },
+   {
+    "needs": null,
+    "note": "As the other loft partitions; not measured.",
+    "path": "walls/LF-W11/thickness"
    }
   ],
   "counts": {
-   "assumed": 146,
+   "assumed": 149,
    "omitted": 1,
    "placeholders": 59,
    "unknown": 5
@@ -36704,7 +36767,7 @@
   "meshopt": true,
   "ktx2": true,
   "bytes": {
-   "model.glb": 599372
+   "model.glb": 601708
   }
  }
 }

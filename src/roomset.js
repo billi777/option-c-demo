@@ -287,5 +287,5 @@ export async function createRoomset({ url, room, renderer, scene, light, leds, m
   };
   scene.traverse((o) => { if (o.isLight) o.layers.enable(LAYER); });      // the floor's mirror counts the same lights as the picture itself: one shader does for both
   for (const e of Object.values(pics)) for (const t of [e.map, e.normal]) if (t) { await frame(); quiet(() => renderer.initTexture(t)); }      // one picture at a time: the page stays alive while a room arrives
-  await uploads(); tint(); mix(); await light.prepare(group); if (state.all) api.ready(); return api;
+  await uploads(); tint(); mix(); await light.prepare(group); await light.prepare(group, { aside: true }); await light.prepare(null, { aside: true }); if (state.all) api.ready(); return api;
 }

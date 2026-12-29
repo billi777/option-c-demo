@@ -157,20 +157,21 @@ export function weathered(m, u, { stain = 0.16, wet = 1, flat = true } = {}) {
   return m;
 }
 
-/** The lit front and rear of the house at night as one picture (front left, rear right): what the damp ground mirrors. `hide` = everything that is not the house. */
+/** The lit front and rear of the house at night as one picture (front left, rear right): what the damp ground mirrors. `hide` = everything that is not the house.
+ *  The haze is moved out of reach and lamps are dimmed to nothing, not taken away: a scene with fewer lights or without fog needs every shader anew, and the page froze for seconds when Night was picked (ADR 0138). */
 export function captureFaces(renderer, scene, u, box, [fx, fz], hide) {
   const W = 1024, along = new THREE.Vector3(fz, 0, -fx), front = new THREE.Vector3(fx, 0, fz), c = box.getCenter(new THREE.Vector3()), half = box.getSize(new THREE.Vector3()).multiplyScalar(0.5);
   const hw = Math.abs(along.x) * half.x + Math.abs(along.z) * half.z + 0.6, hd = Math.abs(front.x) * half.x + Math.abs(front.z) * half.z, top = box.max.y + 0.4;
   const rt = (captureFaces.rt ??= new WeakMap()); let target = rt.get(u);
   if (!target) { target = new THREE.WebGLRenderTarget(W, W / 2, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter, magFilter: THREE.LinearFilter }); rt.set(u, target); u.uFace.value = target.texture; }
-  const cam = new THREE.OrthographicCamera(-hw, hw, top, 0, 0.1, hd * 2 + 40), was = hide.map((o) => o?.visible), bg = scene.background, fog = scene.fog, keep = renderer.getRenderTarget(), clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), auto = renderer.autoClear, wet = u.uWet.value;
-  hide.forEach((o) => { if (o) o.visible = false; }); scene.background = null; scene.fog = null; u.uWet.value = 0; renderer.setClearColor(0x000000, 1); renderer.autoClear = false;
+  const cam = new THREE.OrthographicCamera(-hw, hw, top, 0, 0.1, hd * 2 + 40), lamps = [], off = hide.flatMap((o) => { const own = [], drawn = []; o?.traverse((x) => { if (x.isLight) own.push(x); else if (x.isMesh || x.isLine || x.isPoints || x.isSprite) drawn.push(x); }); lamps.push(...own); return !o ? [] : own.length ? drawn : [o]; }), was = off.map((o) => o.visible), glow = lamps.map((l) => l.intensity), bg = scene.background, fog = scene.fog, haze = fog && [fog.near, fog.far], keep = renderer.getRenderTarget(), clear = renderer.getClearColor(new THREE.Color()), alpha = renderer.getClearAlpha(), auto = renderer.autoClear, wet = u.uWet.value;
+  off.forEach((o) => { o.visible = false; }); lamps.forEach((l) => { l.intensity = 0; }); scene.background = null; if (fog) { fog.near = 1e6; fog.far = 2e6; } u.uWet.value = 0; renderer.setClearColor(0x000000, 1); renderer.autoClear = false;
   renderer.setRenderTarget(target); target.scissorTest = true; target.scissor.set(0, 0, W, W / 2); renderer.setRenderTarget(target); renderer.clear();
   for (const side of [1, -1]) {
     cam.position.copy(c).setY(0).addScaledVector(front, side * (hd + 12)); cam.lookAt(c.x, 0, c.z); cam.updateMatrixWorld(true);
     target.viewport.set(side > 0 ? 0 : W / 2, 0, W / 2, W / 2); target.scissor.copy(target.viewport); renderer.setRenderTarget(target); renderer.render(scene, cam);
   }
-  renderer.setRenderTarget(keep); renderer.setClearColor(clear, alpha); renderer.autoClear = auto; scene.background = bg; scene.fog = fog; u.uWet.value = wet; hide.forEach((o, i) => { if (o) o.visible = was[i]; });
+  renderer.setRenderTarget(keep); renderer.setClearColor(clear, alpha); renderer.autoClear = auto; scene.background = bg; if (fog) [fog.near, fog.far] = haze; u.uWet.value = wet; off.forEach((o, i) => { o.visible = was[i]; }); lamps.forEach((l, i) => { l.intensity = glow[i]; });
   const mid = c.dot(along), cz = c.dot(front);
   u.uFaceBox.value.set(mid - hw, hw * 2, top, 0); u.uFaceZ.value.set(cz + hd, cz, cz - hd, 0); u.uFaceAxis.value.set(fx, fz);
 }

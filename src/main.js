@@ -8,7 +8,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { WalkControls } from './walk.js';
 import { renderStatus, showOverlay, showProgress, showDetailProgress } from './ui.js';
 import { MaterialSystem } from './materials.js';
-import { setupLighting, tierOf, LEGACY_ID } from './lighting.js';
+import { setupLighting, sheetShadow, tierOf, LEGACY_ID } from './lighting.js';
 import { buildFurniture } from './furniture.js';
 import { MODE_LABEL, renderDesignPanel, styleOf, styleChoices, styled } from './design.js';
 import { setupPhotoView } from './photoview-ui.js';
@@ -222,6 +222,7 @@ async function main() {
     const { finish, origin, material } = finishMaterial(o);
     o.userData.finish = finish;
     o.material = material;
+    o.customDepthMaterial = under ? sheetShadow() : undefined;
     if (under) { material.userData.sheet = true; material.shadowSide = THREE.DoubleSide; }      // one sheet, not a solid: it keeps the sun out from both sides (ADR 0105)
     if (o.userData.bake?.shared && !light?.real?.on) bakeOrigin(o.geometry, origin);
     // ceilings read white: the room probe sees mostly the warm floor, so a down-facing ceiling would pick up its colour. A property can
@@ -449,7 +450,7 @@ async function main() {
   if (m.lighting && q.get('leds') !== '0') {
     leds = buildLeds(m.lighting, scene, {
       tier: light.tier, levelOf: (p) => ledLevelOf(p),
-      indoors: (p) => indoorsAt(p),
+      indoors: (p) => indoorsAt(p), steady: q.get('rooms') !== '0' && !!(q.get('rooms') || defs.rooms),
       onNight: (on) => {
         nightOn = on;
         light.setNight(on);
