@@ -6,6 +6,7 @@ import { LoadPlan } from './loadplan.js';
 import { modelLoader, setCompression } from './modelloader.js';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { WalkControls } from './walk.js';
+import { setupGamepad } from './gamepad.js';
 import { renderStatus, showOverlay, showProgress, showDetailProgress } from './ui.js';
 import { MaterialSystem } from './materials.js';
 import { setupLighting, sheetShadow, tierOf, LEGACY_ID } from './lighting.js';
@@ -1509,12 +1510,15 @@ async function main() {
 
   let tour = null;                               // the guided tour owns the camera while it runs (ADR 0051)
   let stateTick = null;                         // the New work tint follows the floor cut (ADR 0049)
+  const padCtl = setupGamepad({ walk, walking: () => mode === 'walk' && walk.enabled, free: () => !held && !fly && !tour?.active && !vrCtl?.active, rooms: () => spawnRooms.map((r) => r.id), room: () => { const r = spawnRooms.find((x) => x.id === roomSel.value); return r && mode === 'walk' && roomPose(r).p.distanceTo(walk.feet) < 1 ? r.id : roomNow() ?? roomSel.value; },      // still where the list put them: that room, also when another room's outline goes round it
+    go: (id) => { roomSel.value = id; roomSel.onchange(); }, note: (text) => toast(text), wake: () => light.wake() });
   const clock = new THREE.Clock();
   renderer.setAnimationLoop((now) => {
     const dt = clock.getDelta();
     fps.tick(now ?? performance.now());
     perfTick(now ?? performance.now());
     pv?.update(dt);
+    if (padCtl.live) padCtl.update(dt);            // a game controller (ADR 0160): asked only once one is there
     if (held) { /* a saved camera is held still */ }
     else if (vrCtl?.update()) { /* the headset drives the camera (ADR 0055) */ }
     else if (tour?.update(dt)) { /* the guided tour drives the camera */ }
@@ -1553,7 +1557,7 @@ async function main() {
     if (emptyCtl?.update(camera)) light.requestRender();
     frontLabel?.update();
   });
-  window.__dsgViewer = { more,
+  window.__dsgViewer = { more, pad: padCtl,
     get stages() { return stagesCtl; }, get space() { return spaceCtl; },
     packs,    getRenders: () => renders, autoPerf, switchQuality, tourPose, perfTick,
     manifest: m, dollFraming, camera, walk, setMode, setCut, goToRoom, goToStart, flyToRoom, droneClick, meshes, ground,

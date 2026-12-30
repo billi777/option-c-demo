@@ -1,7 +1,7 @@
 {
  "base_path": "/option-c-demo/",
  "build": "proposed-ad045cbf70330a59-preliminary",
- "file_count": 976,
+ "file_count": 977,
  "files": [
   {
    "bytes": 0,
@@ -9,9 +9,9 @@
    "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
   },
   {
-   "bytes": 45331,
+   "bytes": 45382,
    "path": "index.html",
-   "sha256": "35ebed65f599034ffccae2401990b46e473230b949372f879585e8e14bda76d9"
+   "sha256": "cb9c075a93adc9c7d0fdb39063f691107f2005718381ed0d6820b5385fb476bb"
   },
   {
    "bytes": 381152,
@@ -3769,9 +3769,9 @@
    "sha256": "bde593e73a53f2ae71d305f7c4d554833841b617adebbc69adcce1c9e4b647c7"
   },
   {
-   "bytes": 605163,
+   "bytes": 605322,
    "path": "model/viewer.json",
-   "sha256": "5896221e40d6a903f0762f8469818a2f6e8c13d78e1b5bb21431b83c4911a2fd"
+   "sha256": "b695541cf761704c2d9fbe63218133a77a71d3fc80acd877e47192e38f4417d2"
   },
   {
    "bytes": 7568,
@@ -4419,6 +4419,11 @@
    "sha256": "90e9ac16b625d85ca03f174d251f5ccc08121d94065799371c3b7f7929334873"
   },
   {
+   "bytes": 4599,
+   "path": "src/gamepad.js",
+   "sha256": "0296e56f7d42031dff4ecbe6baaf85dc78a38a0e8f32777e72e60a9b4363a741"
+  },
+  {
    "bytes": 2695,
    "path": "src/help.js",
    "sha256": "88e759fa5ddece94fe90108ac6a352bad4b8eb58ebe990d492f7856a64417821"
@@ -4489,9 +4494,9 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 140048,
+   "bytes": 140808,
    "path": "src/main.js",
-   "sha256": "a0848bb72d9e2692a2b18a2f2e90ad89c074ac2a5efe17ef281e02cd51837017"
+   "sha256": "e8b04b135481073297066d64b5de767ced56180ca4cd4bf7171ae75f1be3ae24"
   },
   {
    "bytes": 37137,
@@ -4849,9 +4854,9 @@
    "sha256": "7bc156c66549207765f96db64b0bb00eedc83d9b663e53cccf10a501d82f7915"
   },
   {
-   "bytes": 13013,
+   "bytes": 13264,
    "path": "src/walk.js",
-   "sha256": "8c3cedd7849f0cec7f64194c0c15de3e4aa1daac56618ef40248e646d20fb2a2"
+   "sha256": "0cfdac383d952ae603f10fc12b20f638fddcdeeea66b75bf80babfb604fbbade"
   },
   {
    "bytes": 3460,

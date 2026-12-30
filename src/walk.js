@@ -33,6 +33,7 @@ export class WalkControls {
     this.carrying = false;             // something is being dragged along: the view stays still
     this.keys = new Set();
     this.stick = { x: 0, y: 0 };
+    this.pad = { x: 0, y: 0, run: 1 };      // a game controller (gamepad.js): added to the stick on the screen
     this.ray = new THREE.Raycaster();
     this.ray.layers.enableAll();   // element meshes are on the render batcher's source layer
     this.touches = new Map();     // touch id -> {kind: 'move'|'look', x0, y0, x, y}
@@ -50,11 +51,14 @@ export class WalkControls {
     this._apply();
   }
 
+  /** Look round by these angles (radians): to the left, and up. */
+  turn(left, up) {
+    this.yaw += left;
+    this.pitch = THREE.MathUtils.clamp(this.pitch + up, -1.45, 1.45);
+  }
+
   _bind() {
-    const look = (dx, dy, k) => {
-      this.yaw -= dx * k;
-      this.pitch = THREE.MathUtils.clamp(this.pitch - dy * k, -1.45, 1.45);
-    };
+    const look = (dx, dy, k) => this.turn(-dx * k, -dy * k);
     // Desktop: pointer lock when available, else drag to look.
     this.dom.addEventListener('click', () => {
       if (this.enabled && !this.isTouch && !this.mouseFree() && this.dom.requestPointerLock) this.dom.requestPointerLock()?.catch?.(() => { /* refused by the browser: dragging still looks round */ });
@@ -150,9 +154,9 @@ export class WalkControls {
     let f = (k.has('KeyW') || k.has('ArrowUp') ? 1 : 0) - (k.has('KeyS') || k.has('ArrowDown') ? 1 : 0);
     let r = (k.has('KeyD') ? 1 : 0) - (k.has('KeyA') ? 1 : 0);
     const turn = (k.has('ArrowLeft') ? 1 : 0) - (k.has('ArrowRight') ? 1 : 0);
-    f += this.stick.y;
-    r += this.stick.x;
-    const run = k.has('ShiftLeft') || k.has('ShiftRight') ? 2 : 1;
+    f += this.stick.y + this.pad.y;
+    r += this.stick.x + this.pad.x;
+    const run = k.has('ShiftLeft') || k.has('ShiftRight') ? 2 : this.pad.run;
     return { f: THREE.MathUtils.clamp(f, -1, 1), r: THREE.MathUtils.clamp(r, -1, 1), turn, run };
   }
 

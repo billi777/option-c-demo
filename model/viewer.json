@@ -36671,6 +36671,11 @@
   "items": [
    {
     "date": "2026-12-30",
+    "see": "room:GF-R05",
+    "text": "Walk round with an Xbox controller: plug it in, open Walk and use the two sticks."
+   },
+   {
+    "date": "2026-12-30",
     "see": "room:GF-R01",
     "text": "Take the inside doors off to see from room to room, and put them back. More > Change it > Internal doors."
    },
