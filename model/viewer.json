@@ -117,6 +117,22 @@
    "wet_floor_finish": "epoxy_grey_flake"
   },
   "furniture": "styled",
+  "internal_door_leaves": [
+   "FF-D01",
+   "FF-D02",
+   "FF-D03",
+   "FF-D04",
+   "FF-D05",
+   "GF-D03",
+   "GF-D04",
+   "GF-D05",
+   "GF-D06",
+   "GF-D07",
+   "GF-D08",
+   "LF-D01",
+   "LF-D03"
+  ],
+  "internal_doors": "shown",
   "lighting_scene": "warm_evening",
   "plants": true,
   "quality": "desktop",
@@ -36653,6 +36669,16 @@
  },
  "whats_new": {
   "items": [
+   {
+    "date": "2026-12-30",
+    "see": "room:GF-R01",
+    "text": "Take the inside doors off to see from room to room, and put them back. More > Change it > Internal doors."
+   },
+   {
+    "date": "2026-12-28",
+    "see": "room:LF-R01",
+    "text": "The loft bedroom: the open corner beside the window is closed, with no line of light in it."
+   },
    {
     "date": "2026-12-28",
     "see": "room:LF-R01",

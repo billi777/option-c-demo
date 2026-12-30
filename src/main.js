@@ -567,7 +567,7 @@ async function main() {
       const d = o.userData.dsg;
       if (!d || cut === null) { o.visible = !o.userData.leafHidden && !stagesCtl?.hides(o); continue; }
       // dollhouse: an external door leaf stands open and full height above the cut walls, so it is hidden there (the frame is cut with the wall)
-      const dollOpenLeaf = dollView && d.kind === 'door_leaf' && !leafIds.has(d.id);
+      const dollOpenLeaf = dollView && d.kind === 'door_leaf' && !(doorsDefaultHidden && leafIds.has(d.id));      // a house that opens with its doors shown: no inner leaf stands up there either
       o.visible = !o.userData.leafHidden && !dollOpenLeaf && cutShows(d) && !stagesCtl?.hides(o);
     }
     // furniture and every decorative / imported asset follow their level id (never their height): an isolated

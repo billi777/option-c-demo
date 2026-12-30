@@ -1,6 +1,6 @@
 {
  "base_path": "/option-c-demo/",
- "build": "proposed-abe101c93d2492e1-preliminary",
+ "build": "proposed-ad045cbf70330a59-preliminary",
  "file_count": 976,
  "files": [
   {
@@ -3769,9 +3769,9 @@
    "sha256": "bde593e73a53f2ae71d305f7c4d554833841b617adebbc69adcce1c9e4b647c7"
   },
   {
-   "bytes": 604581,
+   "bytes": 605163,
    "path": "model/viewer.json",
-   "sha256": "435e9a971b1d6005fbd32df071612928aeedfa8473af0c5651aa5bc3bde2c49e"
+   "sha256": "5896221e40d6a903f0762f8469818a2f6e8c13d78e1b5bb21431b83c4911a2fd"
   },
   {
    "bytes": 7568,
@@ -4116,7 +4116,7 @@
   {
    "bytes": 31884,
    "path": "photos/views.json",
-   "sha256": "2e5335dcbece69ce48b27728de85ce730ace0c088bf4562c17f69d9ce68d8af7"
+   "sha256": "7f4ed642322cdfe543ecd880ecb842597f6ee40345540a8714aef38a52f167a8"
   },
   {
    "bytes": 160224,
@@ -4489,9 +4489,9 @@
    "sha256": "ec1e0899e3c1d799c5124ab01ea861dd282c7cabed9059d49e376c2eb6fa8519"
   },
   {
-   "bytes": 139938,
+   "bytes": 140048,
    "path": "src/main.js",
-   "sha256": "acee63923b6a58a13b5320245ea3a74bcd093f129216629007235e00a460227e"
+   "sha256": "a0848bb72d9e2692a2b18a2f2e90ad89c074ac2a5efe17ef281e02cd51837017"
   },
   {
    "bytes": 37137,
